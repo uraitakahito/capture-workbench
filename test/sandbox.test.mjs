@@ -787,10 +787,10 @@ test("受け皿の型は台本の file の中身。台本に無ければ 404（�
   assert.equal(types.status, 200);
   assert.equal(types.body.version, 1);
   assert.equal(types.body.bytes, Buffer.byteLength(types.body.source, "utf8"));
-  // 写しは capture-scripts v0.13.1（log が在り、report は data だけを取る。変数は defineParams で読み、__bh.vars は型に無い。
+  // 写しは capture-scripts v0.14.4（log が在り、report は data だけを取る。変数は defineParams で読み、__bh.vars は型に無い。
   // secrets の注記は、WARC から既定で隠す動きと keep を言う）
-  assert.equal(types.body.sha256.slice(0, 12), "a13c44ec770e");
-  assert.equal(types.body.bytes, 4248);
+  assert.equal(types.body.sha256.slice(0, 12), "b9ccdffb005d");
+  assert.equal(types.body.bytes, 4253);
   assert.match(types.body.source, /warn\(message: string, data\?: object\): void;/);
   assert.match(types.body.source, /report\(data: object\): void;/);
   assert.match(types.body.source, /declare function defineParams</);
