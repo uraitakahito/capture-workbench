@@ -132,7 +132,8 @@ cannot call it directly, the server relays it to make it same-origin.
   [Headers that pass](#headers-that-pass)) and the bytes of the body stream through as they are.
   Read as text, the bytes that are not valid UTF-8 would be replaced and the picture broken. The
   shape is `isScreenshotRoute` in `src/lib.mjs`: a 36-character id of hex digits and hyphens, and
-  only the stages `after-load` and `after-capture-scripts`, with no query, nothing after it and no `%`
+  only the stages `after-load` and `after-capture-scripts` (capture-ledger v0.120.0 or later, which answers with
+  these names for older captures too), with no query, nothing after it and no `%`
   (anything else passes through as text, like the rest). The **Look** (見た目) of the archives
   list and of the pages table ([Screens](/screens/)) loads it with an `<img>`.
 
@@ -187,7 +188,7 @@ The checks are `writeRefusal` in `src/lib.mjs`, which the tests call directly.
 
 ## POST /api/capture-scripts/check — asking what an inline script declares
 
-The new crawl view calls this once the box has stopped changing for 800 ms, with one request at a
+This path exists from capture-ledger v0.120.0. The new crawl view calls this once the box has stopped changing for 800 ms, with one request at a
 time, and draws a field for each variable declared by `defineParams` ([Screens](/screens/)). The body
 is `{ source, phase }`. The ledger creates no row: it asks ts-compile-service and returns
 `{ params, diagnostics }`. The workbench's server passes the body and the answer through.

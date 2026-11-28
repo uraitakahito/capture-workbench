@@ -307,7 +307,7 @@ const RULES = [
   {
     find: (line) => OLD_CAPTURE_SCRIPTS.test(line),
     say:
-      "capture scripts の古い名前が残っています。タブと画面は「Capture scripts」「Capture scripts の画面」（英語は the Capture scripts view）、" +
+      "Capture scripts の古い名前が残っています。タブと画面は「Capture scripts」「Capture scripts の画面」（英語は the Capture scripts view）、" +
       "置き場は「登録済みの capture scripts」、対象サイトのある物は「サイト用の capture scripts」、capture-ledger の API は " +
       "`/api/capture-scripts…`、CLI は `pnpm run capture-scripts …` と書きます（ページの JS・乱数を記録するスクリプトはそのまま。CAPTURE-506）。",
     hits: [

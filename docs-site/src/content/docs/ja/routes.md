@@ -108,7 +108,7 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
 - **例外は、節目のスクリーンショットの `GET /api/archives/:id/screenshots/:stage` だけ。**
   答えは WebP のバイト列なので、字として読まず、状態と見出し（下の[通すヘッダ](#通すヘッダ)の allowlist）と本文のバイト列をそのまま流します。
   字として読むと、UTF-8 として読めないバイトが置き換わり、絵が壊れます。
-  形は `src/lib.mjs` の `isScreenshotRoute` に在ります。id は 36 字の 16 進の数字とハイフン、時点は `after-load` と `after-capture-scripts` だけで、query も末尾の足しも `%` も通しません（通らない形は、ほかと同じく字として素通しします）。
+  形は `src/lib.mjs` の `isScreenshotRoute` に在ります。id は 36 字の 16 進の数字とハイフン、時点は `after-load` と `after-capture-scripts` だけ（capture-ledger v0.120.0 から。古い取り込みの時点も、capture-ledger はこの名で答えます）で、query も末尾の足しも `%` も通しません（通らない形は、ほかと同じく字として素通しします）。
   アーカイブの一覧とページの表の「見た目」（[画面](/screens/)）が `<img>` で引きます。
 
 どのエンドポイントを読むかは workbench（`public/app.js`）が決め、サーバは選びません。
@@ -147,7 +147,7 @@ workbench のサーバが持つ書き込みのエンドポイントの 1 つで�
 
 ## POST /api/capture-scripts/check —— その場の TS の宣言を訊く
 
-新しいクロールの画面が、箱が 800 ms 止まると 1 本ずつ呼び、`defineParams` で宣言された変数の欄を描きます（[画面](/screens/)）。
+capture-ledger v0.120.0 から在る path です。新しいクロールの画面が、箱が 800 ms 止まると 1 本ずつ呼び、`defineParams` で宣言された変数の欄を描きます（[画面](/screens/)）。
 本文は `{ source, phase }` です。capture-ledger は行を立てず、ts-compile-service に訊いて `{ params, diagnostics }` を返します。workbench のサーバは本文と答えをそのまま渡します。
 
 - 何も書きませんが、`POST /api/crawls` と同じ門（`Origin`・JSON・1 MiB）を通り、同じトークンを付けます。source を本文で運ぶエンドポイントで、別のサイトのページから ts-compile-service を働かせられないようにするためです。
