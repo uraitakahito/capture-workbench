@@ -1016,7 +1016,7 @@ The routes are there from capture-ledger v0.116.0, and the rows take effect in c
   register or revoke", and there are no **Revoke** buttons. When the permissions cannot be decided
   (authzdesk unreachable, busy or not configured, or `/api/me` itself unreadable), the tab stays, one
   line above the table says so, and neither the form nor **Revoke** is shown. A ledger that does not
-  return the permissions (before CAPTURE-509) gets the form and buttons as before. Only buttons that
+  return the permissions (before v0.122.0) gets the form and buttons as before. Only buttons that
   cannot work are hidden; the ledger still checks every write.
 - **Revoke** (取り消す) is on active rows of organizations you can edit. It asks first, naming the number, organization, host and path pattern. A revocation takes effect from the next level
   that is sent, not for levels already sent. A revoked row cannot be restored; register a new one.
