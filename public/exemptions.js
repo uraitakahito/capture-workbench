@@ -154,10 +154,6 @@ export const exemptionBody = (fields) => {
 };
 
 /**
- * 断りの 1 行。capture-ledger の句は辞書に在れば訳し（`errorText`）、無ければ届いた字のまま。`named` は capture-ledger が
- * 名指した物で、文の後ろに添える。`status` が 0 なのは、workbench のサーバ自身に届かなかったとき。
- */
-/**
  * capture-ledger が権限を決められなかったこと（authzdesk が答えない・混んでいる・設定が無い）の文。`state` は `/api/me` の
  * `robotsExemptions.state` の字。知らない字は「届かない」にする —— 見せない・書かせないとは言い切らない。
  */
@@ -176,6 +172,10 @@ const undecidedOf = (answer) =>
 /** 答えの文。決められなかった 503 は `code` で、ほかは capture-ledger の句（`errorText`）で。 */
 const saidOf = (answer) => undecidedOf(answer) ?? errorText(answer) ?? t("common.noText");
 
+/**
+ * 断りの 1 行。capture-ledger の句は辞書に在れば訳し（`errorText`）、無ければ届いた字のまま。`named` は capture-ledger が
+ * 名指した物で、文の後ろに添える。`status` が 0 なのは、workbench のサーバ自身に届かなかったとき。
+ */
 const refusedText = (status, answer, named) => {
   const said = saidOf(answer);
   if (status === 0) return t("common.unreachable", { said });
@@ -249,8 +249,9 @@ export const ME_PATH = "/api/me";
  * 押せないボタンを先に隠すだけで、守りではない —— 書き込みは capture-ledger が authzdesk に訊き直す（403・503 は答えの 1 行）。
  */
 export const exemptionsAccess = (status, body) => {
-  // 読む前と、サインインが切れた 401（画面はサインインへ回る）は、まだ何も言わない。書き込みも、分かるまで出さない
-  if (status === undefined || status === 401) return { tab: true, table: true, editOrgs: [] };
+  // 読む前と、サインインが切れた 401（workbench の答えで `login` を持つ。画面はサインインへ回る）は、まだ何も言わない。
+  // 書き込みも、分かるまで出さない。`login` の無い 401（capture-ledger の断り）は、読めなかった 1 行にする
+  if (status === undefined || (status === 401 && typeof body?.login === "string")) return { tab: true, table: true, editOrgs: [] };
   if (status !== 200) {
     return { tab: true, table: true, editOrgs: [], note: t("exemptions.access.meFailed", { said: refusedText(status, body ?? {}) }) };
   }

@@ -227,8 +227,9 @@ workbench は答えを描くだけです。
 robots.txt の例外の画面（[画面](/screens/)）が使います。
 登録する `POST /api/robots-exemptions` と、取り消す `POST /api/robots-exemptions/:id/revoke` の 2 つの形です。
 読むのは `GET /api/robots-exemptions` で、ほかの読み取りのエンドポイントと同じ素通しです。
-画面が押せないボタンを先に隠すために読む `GET /api/me`（組織ごとの閲覧と編集の権限 `robotsExemptions`。CAPTURE-509）も、同じ素通しです。
 capture-ledger のエンドポイントは v0.116.0 からです。
+画面が押せないボタンを先に隠すために読む `GET /api/me`（組織ごとの閲覧と編集の権限 `robotsExemptions`）も、同じ素通しです。
+`robotsExemptions` は CAPTURE-509 の capture-ledger の版からで、無ければ画面は前のとおりです。
 
 - 門とアクセストークンは `POST /api/crawls` と同じです（`Origin`・JSON・1 MiB）。本文の無い取り消しも `{}` を送ります。
 - **中継するのは、この形ちょうどだけ。**

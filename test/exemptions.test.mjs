@@ -322,8 +322,8 @@ test("権限: 編集できる組織が在れば、登録の欄の組織はその
 
 test("権限を決められない（authzdesk が答えない・混んでいる・設定が無い）: タブは隠さず、1 行で言い、書き込みは出さない", () => {
   const said = {
-    unavailable: "判定のサービスに届きません（権限を確かめられません）",
-    overloaded: "判定のサービスが混んでいます（権限を確かめられません。少し待ってから開き直してください）",
+    unavailable: "権限のサービスに届きません（権限を確かめられません）",
+    overloaded: "権限のサービスが混んでいます（権限を確かめられません。少し待ってから開き直してください）",
     unconfigured: "権限のサービスが設定されていません（権限を確かめられません）",
   };
   for (const [state, text] of Object.entries(said)) {
@@ -348,6 +348,8 @@ test("権限: /api/me そのものが読めない（401 でない）ときも、
     [404, { error: "not found" }, "権限を確かめられません（404 —— 見つかりません）"],
     [500, {}, "権限を確かめられません（500 —— 答えに文がありません）"],
     [0, { error: "Failed to fetch" }, "権限を確かめられません（workbench 自身に届きません（Failed to fetch））"],
+    // `login` の無い 401（workbench のサインインへ回す答えでない。capture-ledger の断り）は、待たずに読めなかったと言う
+    [401, { error: "unauthorized" }, "権限を確かめられません（401 —— unauthorized）"],
   ]) {
     const access = exemptionsAccess(status, body);
     assert.equal(access.tab, true, String(status));
@@ -384,10 +386,10 @@ test("編集の権限が無い 403（CAPTURE-509 の句）と、決められな�
   // 旧い句（CAPTURE-509 より前の capture-ledger）も訳す
   assert.equal(revokeAnswer(403, { error: "not an organization admin" }).text, "403 —— 組織の admin ではありません");
   const undecided = [
-    [{ error: "authorization service unavailable", code: "authzUnavailable" }, "503 —— 判定のサービスに届きません（権限を確かめられません）"],
+    [{ error: "authorization service unavailable", code: "authzUnavailable" }, "503 —— 権限のサービスに届きません（権限を確かめられません）"],
     [
       { error: "authorization service overloaded", code: "authzOverloaded" },
-      "503 —— 判定のサービスが混んでいます（権限を確かめられません。少し待ってから開き直してください）",
+      "503 —— 権限のサービスが混んでいます（権限を確かめられません。少し待ってから開き直してください）",
     ],
     [{ error: "authorization service is not configured", code: "authzUnconfigured" }, "503 —— 権限のサービスが設定されていません（権限を確かめられません）"],
   ];
@@ -411,7 +413,7 @@ test("一覧の答え: 決められなかった 503 は「まだありません�
   assert.deepEqual(listAnswer(200, { exemptions: rows }), { rows });
   const failed = listAnswer(503, { error: "authorization service unavailable", code: "authzUnavailable" });
   assert.equal(failed.rows, undefined);
-  assert.equal(failed.error, "503 —— 判定のサービスに届きません（権限を確かめられません）");
+  assert.equal(failed.error, "503 —— 権限のサービスに届きません（権限を確かめられません）");
   assert.equal(failed.noRoute, false);
   // エンドポイントの無い capture-ledger は、そう言い、登録の欄を隠す印を持つ
   const old = listAnswer(404, { statusCode: 404, error: "Not Found", message: "Route GET:/api/robots-exemptions not found" });

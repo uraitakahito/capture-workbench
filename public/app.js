@@ -3780,6 +3780,11 @@ let exemptionSpot;
  * 開いた時。読めるまでは、タブは出し、書き込みは出さない。
  */
 let exemptionsMe = exemptionsAccess(undefined, undefined);
+/**
+ * いちばん新しい `/api/me` の頼みの番号。起動と画面を開いた時の 2 つが重なりうるので、古い頼みの答え（遅れて届いた
+ * 失敗など）は捨てる —— 新しい 200 を上書きしない。
+ */
+let exemptionsMeAsked = 0;
 /** 登録の欄の組織を組んだ時の組織（替わったら組み直す）。 */
 let exemptionFormOrgs;
 
@@ -3852,6 +3857,8 @@ const drawExemptions = () => {
   const said = $("exemptions-access");
   said.hidden = access.note === undefined;
   said.textContent = access.note ?? "";
+  // 見られない画面に、前の取り消しの答え（「取り消しました」）を残さない
+  if (!access.table) $("exemptions-answer").hidden = true;
   // 権限の欄の無い capture-ledger（editOrgs が undefined）は前のとおり出す（断りは capture-ledger が答えで言う）
   const writes = !exemptionsNoRoute && (access.editOrgs === undefined || access.editOrgs.length > 0);
   $("exemption-form").hidden = !access.table || !writes;
@@ -3901,6 +3908,7 @@ const loadExemptions = async () => {
  * 分かった時だけ隠す。
  */
 const loadExemptionsMe = async () => {
+  const asked = ++exemptionsMeAsked;
   let status = 0;
   let body = {};
   try {
@@ -3911,6 +3919,7 @@ const loadExemptionsMe = async () => {
   } catch (err) {
     body = { error: failedText(err) };
   }
+  if (asked !== exemptionsMeAsked) return; // 後の頼みが在る
   exemptionsMe = exemptionsAccess(status, body);
   $("tab-exemptions").hidden = !exemptionsMe.tab;
   syncExemptionForm();

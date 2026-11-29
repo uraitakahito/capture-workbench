@@ -1728,9 +1728,9 @@ export const signedUrlOf = (id, names) => {
 const SANDBOX_POOL = "/sandbox-pool";
 /** ホストから見た代役の在り処 (docker-compose.yml が 127.0.0.1:17070 に出す)。 */
 const SANDBOX_ORIGIN = "http://127.0.0.1:17070";
-/** 見本のトークン。署名は無い —— 名乗りの欄だけを workbench の上の行に出すため。 */
 /** 代役のトークンの組織。`/api/me` も同じ組織を返す。 */
 const SANDBOX_GROUPS = ["acme"];
+/** 見本のトークン。署名は無い —— 名乗りの欄だけを workbench の上の行に出すため。 */
 const SANDBOX_TOKEN = `sandbox.${Buffer.from(
   JSON.stringify({ username: "sandbox", "cognito:groups": SANDBOX_GROUPS, token_use: "access" }),
 ).toString("base64url")}.unsigned`;

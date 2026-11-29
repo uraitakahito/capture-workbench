@@ -270,9 +270,10 @@ workbench only draws the answer.
 
 These write too. The robots.txt exemptions view ([Screens](/screens/)) uses them. There are two shapes:
 `POST /api/robots-exemptions` registers a row and `POST /api/robots-exemptions/:id/revoke` revokes one.
-Reading is `GET /api/robots-exemptions`, passed through like any other read. So is `GET /api/me`, which
-the view reads for the per-organization view and edit permissions (`robotsExemptions`; CAPTURE-509) so
-it can hide buttons that cannot work. The ledger has these routes from v0.116.0.
+Reading is `GET /api/robots-exemptions`, passed through like any other read. The ledger has these routes
+from v0.116.0. `GET /api/me` is passed through the same way; the view reads its per-organization view
+and edit permissions (`robotsExemptions`) to hide buttons that cannot work. `robotsExemptions` comes with
+the ledger version of CAPTURE-509; without it the view behaves as before.
 
 - The checks and the access token are the same as `POST /api/crawls` (`Origin`, JSON, 1 MiB). A revoke
   has no body and still sends `{}`.
