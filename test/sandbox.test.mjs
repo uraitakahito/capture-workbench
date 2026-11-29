@@ -38,6 +38,7 @@ import {
   stoppedStepOf,
 } from "../public/timeline.js";
 import { isPartialBundle, replayBundleHref } from "../public/players.js";
+import { exemptionsAccess } from "../public/exemptions.js";
 import { diagnosisOf, failedOnTypes, fixAnswer, hasErrorsIn } from "../public/fix.js";
 import { asTemplate, defaultIds, seedHosts } from "../public/start.js";
 import {
@@ -59,6 +60,7 @@ import {
   exemptionList,
   exemptionRow,
   fixOf,
+  meOf,
   historyArchives,
   historyOf,
   hostTypesOf,
@@ -2535,4 +2537,23 @@ test("取り消し: 効いている行は 200 で取り消した行を返し、�
   assert.deepEqual(revokeExemption(scenario.exemptions, id("expired"), NOW), { status: 409, body: { error: "robots exemption has already expired" } });
   assert.deepEqual(revokeExemption(scenario.exemptions, "999", NOW), { status: 404, body: { error: "not found" } });
   assert.equal(revokeExemption(scenario.exemptions, "0x1", NOW).body.message, 'params/id must match pattern "^[1-9][0-9]{0,17}$"');
+});
+
+// ── 名乗りの答え（capture-ledger の GET /api/me。robots.txt の例外の権限は CAPTURE-509 段 7a から）────────────────
+
+test("/api/me: capture-ledger と同じ欄を持ち、例外の権限は名乗りの組織ごとに見られて編集できる（代役は認可を真似ない）", () => {
+  const me = meOf(["acme"]);
+  assert.deepEqual(Object.keys(me).sort(), ["canSubmit", "client", "machine", "name", "organizations", "robotsExemptions", "subject"]);
+  assert.deepEqual(me.organizations, ["acme"]);
+  assert.deepEqual(me.robotsExemptions, { state: "ok", organizations: { acme: { view: true, edit: true } } });
+  assert.deepEqual(meOf(["acme", "globex"]).robotsExemptions.organizations, {
+    acme: { view: true, edit: true },
+    globex: { view: true, edit: true },
+  });
+  // 組織の無い名乗りは、capture-ledger と同じく訊かずに空
+  assert.deepEqual(meOf([]).robotsExemptions, { state: "ok", organizations: {} });
+  // 画面は、代役の答えから、表と登録の欄と取り消しを出す
+  const access = exemptionsAccess(200, meOf(["acme"]));
+  assert.equal(access.tab, true);
+  assert.deepEqual(access.editOrgs, ["acme"]);
 });
