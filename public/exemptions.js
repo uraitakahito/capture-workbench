@@ -1,7 +1,8 @@
 /**
  * robots.txt の例外の画面（t-6bc6）の、画面に依らない部分。capture-ledger の `GET /api/robots-exemptions` の行を並べて
  * 字にし、登録の本文を組み、答えを 1 行の文にするだけで、判断はしない —— 行が効いているか（`state`）も、欄の字の
- * 決まりも、誰が登録してよいかも、決めるのは capture-ledger。ブラウザは `/exemptions.js` として読み、試験は
+ * 決まりも、誰が見て登録してよいかも、決めるのは capture-ledger（権限は capture-ledger が authzdesk に訊く。CAPTURE-509）。
+ * 画面は `GET /api/me` の `robotsExemptions` を読んで、押せないボタンを先に隠すだけ（`exemptionsAccess`）。ブラウザは `/exemptions.js` として読み、試験は
  * `node --test` から import する。字は辞書（`i18n/*.json`）に在る。capture-ledger の断りの句は `errorText` が訳す
  * （`ledger.error.<句>`）。
  */
@@ -156,8 +157,27 @@ export const exemptionBody = (fields) => {
  * 断りの 1 行。capture-ledger の句は辞書に在れば訳し（`errorText`）、無ければ届いた字のまま。`named` は capture-ledger が
  * 名指した物で、文の後ろに添える。`status` が 0 なのは、workbench のサーバ自身に届かなかったとき。
  */
+/**
+ * capture-ledger が権限を決められなかったこと（authzdesk が答えない・混んでいる・設定が無い）の文。`state` は `/api/me` の
+ * `robotsExemptions.state` の字。知らない字は「届かない」にする —— 見せない・書かせないとは言い切らない。
+ */
+const undecidedText = (state) =>
+  state === "overloaded"
+    ? t("exemptions.authz.overloaded")
+    : state === "unconfigured"
+      ? t("exemptions.authz.unconfigured")
+      : t("exemptions.authz.unavailable");
+
+/** 503 の本文の `code`（`authzUnavailable`・`authzOverloaded`・`authzUnconfigured`）を `undecidedText` の字に。ほかは undefined。 */
+const UNDECIDED_CODES = { authzUnavailable: "unavailable", authzOverloaded: "overloaded", authzUnconfigured: "unconfigured" };
+const undecidedOf = (answer) =>
+  Object.hasOwn(UNDECIDED_CODES, answer?.code) ? undecidedText(UNDECIDED_CODES[answer.code]) : undefined;
+
+/** 答えの文。決められなかった 503 は `code` で、ほかは capture-ledger の句（`errorText`）で。 */
+const saidOf = (answer) => undecidedOf(answer) ?? errorText(answer) ?? t("common.noText");
+
 const refusedText = (status, answer, named) => {
-  const said = errorText(answer) ?? t("common.noText");
+  const said = saidOf(answer);
   if (status === 0) return t("common.unreachable", { said });
   return named === undefined
     ? t("exemptions.error.statusSaid", { status: String(status), said })
@@ -165,7 +185,9 @@ const refusedText = (status, answer, named) => {
 };
 
 /**
- * 登録の答えの 1 行。断り（400・403・409）は、状態の数と capture-ledger の句の文で言う。400 は、どの欄かを `field` で
+ * 登録の答えの 1 行。断り（400・403・409）は、状態の数と capture-ledger の句の文で言う。403 の句は、編集の権限が無い
+ * （`no permission to edit robots exemptions`。CAPTURE-509 から。前の capture-ledger は `not an organization admin`）か、
+ * 機械の主体か、ヘッダで名乗る capture-ledger。権限を決められなかった 503 は `code` で言う。400 は、どの欄かを `field` で
  * 返す（画面が、その欄の下に文を出す）。409 は、重なった行の番号か、そのホストの効いている行の User-Agent を後ろに添える。
  */
 export const registerAnswer = (status, answer) => {
@@ -197,4 +219,55 @@ export const noRoute = (status, body) => status === 404 && body?.error !== "not 
 export const listError = (status, body) =>
   noRoute(status, body)
     ? t("exemptions.error.noRoute")
-    : t("exemptions.error.statusSaid", { status: String(status), said: errorText(body) ?? t("common.noText") });
+    : t("exemptions.error.statusSaid", { status: String(status), said: saidOf(body) });
+
+/**
+ * 一覧の答え。行が読めたら `{ rows }`、読めなければ `{ error, noRoute }`（文と、エンドポイントの無い capture-ledger か）。
+ * **行の空（「まだありません」）は、行の並びの在る 200 だけ** —— 権限を決められなかった 503 は、見られる行が無いのとは違う。
+ */
+export const listAnswer = (status, body) =>
+  status === 200 && Array.isArray(body?.exemptions)
+    ? { rows: body.exemptions }
+    : { error: listError(status, body), noRoute: noRoute(status, body) };
+
+// ── 権限で出し分ける（CAPTURE-509 段 7b）──────────────────────────────
+
+/** 名乗りの答え。`robotsExemptions` に、組織ごとの例外の閲覧（`view`）と編集（`edit`）が在る（capture-ledger の `api/me.ts`）。 */
+export const ME_PATH = "/api/me";
+
+/**
+ * `GET /api/me` の答えから、例外の画面に何を出すか。`status` が undefined なのは、まだ読んでいない時（0 は workbench に
+ * 届かなかった時）。返すのは:
+ *
+ * - `tab`: タブを出すか。隠すのは、見られる組織が 1 つも無いと**分かった**時だけ（決められない時は隠さない）
+ * - `table`: 表（と空・番号の印の行）を出すか。見られる組織が無ければ、代わりに `note` の 1 行
+ * - `editOrgs`: 登録と取り消しができる組織。空なら書き込みを出さない。**undefined は、権限の欄の無い capture-ledger**
+ *   （CAPTURE-509 より前）—— 前のとおり名乗りの組織で欄とボタンを出し、断りは capture-ledger が書き込みの答えで言う
+ * - `note`: 画面の上の 1 行（見られない・決められない・読めない）
+ * - `formNote`: 登録の欄の代わりの 1 行（見られるが、どの組織も編集できない）
+ *
+ * 押せないボタンを先に隠すだけで、守りではない —— 書き込みは capture-ledger が authzdesk に訊き直す（403・503 は答えの 1 行）。
+ */
+export const exemptionsAccess = (status, body) => {
+  // 読む前と、サインインが切れた 401（画面はサインインへ回る）は、まだ何も言わない。書き込みも、分かるまで出さない
+  if (status === undefined || status === 401) return { tab: true, table: true, editOrgs: [] };
+  if (status !== 200) {
+    return { tab: true, table: true, editOrgs: [], note: t("exemptions.access.meFailed", { said: refusedText(status, body ?? {}) }) };
+  }
+  const access = body?.robotsExemptions;
+  if (access === undefined || access === null) return { tab: true, table: true, editOrgs: undefined };
+  if (access.state !== "ok") return { tab: true, table: true, editOrgs: [], note: undecidedText(access.state) };
+  const orgs = Object.entries(access.organizations ?? {});
+  const editOrgs = orgs.filter(([, can]) => can?.edit === true).map(([org]) => org);
+  if (!orgs.some(([, can]) => can?.view === true)) {
+    return { tab: false, table: false, editOrgs: [], note: t("exemptions.access.denied") };
+  }
+  return { tab: true, table: true, editOrgs, ...(editOrgs.length === 0 && { formNote: t("exemptions.access.viewOnly") }) };
+};
+
+/** 登録の欄で選べる組織。権限の欄の無い capture-ledger では、名乗りの組織（`groups`）のまま。 */
+export const formOrgs = (access, groups) => access.editOrgs ?? groups;
+
+/** その行に「取り消す」を出すか。効いている行で、行の組織を編集できる時だけ。 */
+export const mayRevoke = (access, row) =>
+  row.state === "active" && (access.editOrgs === undefined || access.editOrgs.includes(row.orgId));
