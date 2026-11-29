@@ -26,7 +26,7 @@ them with the path (`#wacz/…` becomes `/archive/…`, and `#search/<words>` be
 | Archives | the WACZ files you can see, with a picture of each as captured; from a row, validate, open it in the WACZ view, or open in [replayweb-player](https://github.com/uraitakahito/replayweb-player) (which plays a WACZ back in the browser) |
 | Search | the full-text search. |
 | Capture scripts | the capture scripts that run inside the captured page and the types they are written against. |
-| robots.txt exemptions | the rows that say "capture this path pattern on this host even where robots.txt disallows it"; an organization admin registers and revokes them |
+| robots.txt exemptions | the rows that say "capture this path pattern on this host even where robots.txt disallows it"; people with edit permission register and revoke them (the tab is not shown when you can view no organization) |
 | Validation | one archive's validation, rule by rule; see [Inspecting a WACZ](/wacz/#the-validation-view) |
 | WACZ | inside one WACZ; see [Inspecting a WACZ](/wacz/) |
 
@@ -988,10 +988,11 @@ ledger that starts crawls and records what came back).
 
 ## robots.txt exemptions
 
-The rows an organization admin registered to say "capture this path pattern on this host even where
-robots.txt disallows it" (`/exemptions`). The rows belong to
+The rows that people with edit permission registered to say "capture this path pattern on this host
+even where robots.txt disallows it" (`/exemptions`). The rows belong to
 [capture-ledger](https://github.com/uraitakahito/capture-ledger); this view lists them and asks the
-ledger to register or revoke one. The ledger decides what the fields may hold and who may register.
+ledger to register or revoke one. The ledger decides what the fields may hold and who may view and
+register (it asks the authorization service authzdesk; CAPTURE-509).
 The routes are there from capture-ledger v0.116.0, and the rows take effect in crawls from v0.117.0
 (v0.116.0 only registers, lists and revokes).
 
@@ -1003,12 +1004,23 @@ The routes are there from capture-ledger v0.116.0, and the rows take effect in c
   subject's ID when there is no name) and the limits (per day / links per crawl). When the ledger
   returns it (from v0.117.0), the number of pages lifted by the row in the last 24 hours is shown too;
   it counts the pages the crawl went to capture, failed ones included, as the daily limit does.
-  Only the rows of organizations you can start crawls for are listed. When the rows belong to two or
+  Only the rows of organizations you may view are listed. When the rows belong to two or
   more organizations, an organization column appears next to the number (the overlap and User-Agent
   rules are per organization).
-- **Revoke** (取り消す) is on active rows. It asks first, naming the number, organization, host and path pattern. A revocation takes effect from the next level
+- **The view follows your permissions.** When the workbench starts and when the view opens, it reads
+  capture-ledger's `GET /api/me` for the per-organization view and edit permissions
+  (`robotsExemptions`). When you can view no organization, the tab is not shown, and opening
+  `/exemptions` directly shows one line instead of the table and the form: "You do not have permission
+  to view this screen (ask your organization's administrator)". When you can view but edit no
+  organization, the table is shown, the form is replaced by "Only people with edit permission can
+  register or revoke", and there are no **Revoke** buttons. When the permissions cannot be decided
+  (authzdesk unreachable, busy or not configured, or `/api/me` itself unreadable), the tab stays, one
+  line above the table says so, and neither the form nor **Revoke** is shown. A ledger that does not
+  return the permissions (before CAPTURE-509) gets the form and buttons as before. Only buttons that
+  cannot work are hidden; the ledger still checks every write.
+- **Revoke** (取り消す) is on active rows of organizations you can edit. It asks first, naming the number, organization, host and path pattern. A revocation takes effect from the next level
   that is sent, not for levels already sent. A revoked row cannot be restored; register a new one.
-- **Register with the form below the table**: the organization (those of the signed-in person; not a
+- **Register with the form below the table**: the organization (only those you can edit; not a
   choice when there is one), host, path pattern (`/` when empty), scope, which crawls it applies to,
   the User-Agent sent, the reason (required), the expiry (required) and the two limits (100 and 20 by default).
   When the ledger has no such routes (older than v0.116.0), the list says so and the form is not shown.
@@ -1021,10 +1033,11 @@ The routes are there from capture-ledger v0.116.0, and the rows take effect in c
   the path pattern, even on a row whose scope is "followed links too". Every lift is recorded in the
   crawl and in the WACZ. The terms of use of the site are yours to check separately (this only lifts
   the skip that robots.txt asks for).
-- **The form checks nothing, and a refusal is one line.** The button is there even when you are not an
-  admin. When the ledger refuses, the view shows the status and the ledger's phrase as a sentence. A 403
-  is one of three: not an organization admin, a machine identity (client credentials), or a ledger that
-  takes identities from headers. A 400 says which field is wrong and why; it appears under the field
+- **The form checks nothing, and a refusal is one line.** When the ledger refuses, the view shows the
+  status and the ledger's phrase as a sentence. A 403 is one of three: no permission to edit (not an
+  organization admin, on an older ledger), a machine identity (client credentials), or a ledger that
+  takes identities from headers. A 503 means the ledger could not decide the permission (authzdesk
+  unreachable, busy or not configured); the answer's `code` tells which. A 400 says which field is wrong and why; it appears under the field
   the answer names, and the field gets a red border. A 409 is either an active row that already covers
   the same host and path pattern (its number is added) or active rows for the host that use a different
   User-Agent (that string is added). Phrases are translated when the dictionary has them and shown as
@@ -1035,7 +1048,8 @@ The routes are there from capture-ledger v0.116.0, and the rows take effect in c
 - **It is fetched when opened and after registering or revoking**, not polled. The routes are
   capture-ledger's `GET /api/robots-exemptions`, `POST /api/robots-exemptions` and
   `POST /api/robots-exemptions/:id/revoke`, through the workbench's relay ([Routes](/routes/)). A ledger
-  without the routes is said in one line.
+  without the routes is said in one line. A 503 on the list (permissions undecided) is never shown as
+  "no exemptions yet"; the reason is said in one line.
 
 ## Polling
 

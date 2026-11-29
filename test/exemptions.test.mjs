@@ -14,10 +14,15 @@ import {
   exemptionsHref,
   expiresAtOf,
   expiryDates,
+  exemptionsAccess,
+  formOrgs,
   hasOrgs,
   hasUsed,
   limitsText,
+  listAnswer,
   listError,
+  mayRevoke,
+  ME_PATH,
   parseExemptionsHref,
   registerAnswer,
   revokeAnswer,
@@ -250,4 +255,170 @@ test("hasOrgs: 行の組織が 2 つ以上ある時だけ、組織の列を出�
   assert.equal(hasOrgs([]), false);
   assert.equal(hasOrgs([exemption(), exemption({ id: "13" })]), false);
   assert.equal(hasOrgs([exemption(), exemption({ id: "13", orgId: "globex" })]), true);
+});
+
+// ── 権限で出し分ける（CAPTURE-509 段 7b。capture-ledger の GET /api/me の robotsExemptions）────────────────────
+
+/** capture-ledger の `GET /api/me` の答え。 */
+const me = (robotsExemptions) => ({
+  subject: "3f1c9a52-0000-4000-8000-00000000a11c",
+  organizations: ["acme", "globex"],
+  canSubmit: true,
+  name: "alice",
+  client: null,
+  machine: false,
+  ...(robotsExemptions !== undefined && { robotsExemptions }),
+});
+const ok = (organizations) => me({ state: "ok", organizations });
+
+test("権限: 見られる組織が 1 つも無ければ、タブを隠し、画面は表の代わりに 1 行", () => {
+  assert.equal(ME_PATH, "/api/me");
+  for (const organizations of [{}, { acme: { view: false, edit: false } }]) {
+    const access = exemptionsAccess(200, ok(organizations));
+    assert.equal(access.tab, false);
+    assert.equal(access.table, false);
+    assert.deepEqual(access.editOrgs, []);
+    assert.equal(access.note, "この画面を見る権限がありません（組織の管理者に頼んでください）");
+  }
+  assert.equal(
+    inEnglish(() => exemptionsAccess(200, ok({})).note),
+    "You do not have permission to view this screen (ask your organization's administrator)",
+  );
+});
+
+test("権限: 見られて編集できない組織だけなら、表は出し、登録の欄の代わりに 1 行。取り消すは出さない", () => {
+  const access = exemptionsAccess(200, ok({ acme: { view: true, edit: false }, globex: { view: false, edit: false } }));
+  assert.equal(access.tab, true);
+  assert.equal(access.table, true);
+  assert.deepEqual(access.editOrgs, []);
+  assert.equal(access.note, undefined);
+  assert.equal(access.formNote, "登録・取り消しは、編集の権限がある人だけができます");
+  assert.equal(mayRevoke(access, exemption()), false);
+  assert.deepEqual(formOrgs(access, ["acme", "globex"]), []);
+  assert.equal(
+    inEnglish(() => exemptionsAccess(200, ok({ acme: { view: true, edit: false } })).formNote),
+    "Only people with edit permission can register or revoke",
+  );
+});
+
+test("権限: 編集できる組織が在れば、登録の欄の組織はその組織だけ。取り消すは、その組織の効いている行だけ", () => {
+  const access = exemptionsAccess(
+    200,
+    ok({ acme: { view: true, edit: false }, globex: { view: true, edit: true }, initech: { view: false, edit: true } }),
+  );
+  assert.equal(access.tab, true);
+  assert.equal(access.table, true);
+  assert.equal(access.note, undefined);
+  assert.equal(access.formNote, undefined);
+  // 見られなくても編集できる組織（authzdesk の付け方による）は、登録の欄に入れる —— 決めるのは capture-ledger
+  assert.deepEqual(access.editOrgs, ["globex", "initech"]);
+  assert.deepEqual(formOrgs(access, ["acme", "globex", "initech"]), ["globex", "initech"]);
+  assert.equal(mayRevoke(access, exemption({ orgId: "globex" })), true);
+  assert.equal(mayRevoke(access, exemption({ orgId: "acme" })), false);
+  // 効いていない行には、編集できても出さない
+  assert.equal(mayRevoke(access, exemption({ orgId: "globex", state: "revoked" })), false);
+  assert.equal(mayRevoke(access, exemption({ orgId: "globex", state: "expired" })), false);
+});
+
+test("権限を決められない（authzdesk が答えない・混んでいる・設定が無い）: タブは隠さず、1 行で言い、書き込みは出さない", () => {
+  const said = {
+    unavailable: "権限のサービスに届きません（権限を確かめられません）",
+    overloaded: "権限のサービスが混んでいます（権限を確かめられません。少し待ってから開き直してください）",
+    unconfigured: "権限のサービスが設定されていません（権限を確かめられません）",
+  };
+  for (const [state, text] of Object.entries(said)) {
+    const access = exemptionsAccess(200, me({ state }));
+    assert.equal(access.tab, true, state);
+    assert.equal(access.table, true, state);
+    assert.deepEqual(access.editOrgs, [], state);
+    assert.equal(access.note, text, state);
+    assert.equal(mayRevoke(access, exemption()), false, state);
+    assert.deepEqual(formOrgs(access, ["acme"]), [], state);
+  }
+  // 知らない state も、決められなかったことにする（見せない・書かせない、と言い切らない）
+  assert.equal(exemptionsAccess(200, me({ state: "someday" })).note, said.unavailable);
+  inEnglish(() => {
+    assert.equal(exemptionsAccess(200, me({ state: "unavailable" })).note, "Cannot reach the authorization service (permissions could not be checked)");
+    assert.equal(exemptionsAccess(200, me({ state: "unconfigured" })).note, "The authorization service is not configured (permissions could not be checked)");
+  });
+});
+
+test("権限: /api/me そのものが読めない（401 でない）ときも、タブは隠さず、1 行で言い、書き込みは出さない", () => {
+  for (const [status, body, text] of [
+    [404, { error: "not found" }, "権限を確かめられません（404 —— 見つかりません）"],
+    [500, {}, "権限を確かめられません（500 —— 答えに文がありません）"],
+    [0, { error: "Failed to fetch" }, "権限を確かめられません（workbench 自身に届きません（Failed to fetch））"],
+    // `login` の無い 401（workbench のサインインへ回す答えでない。capture-ledger の断り）は、待たずに読めなかったと言う
+    [401, { error: "unauthorized" }, "権限を確かめられません（401 —— unauthorized）"],
+  ]) {
+    const access = exemptionsAccess(status, body);
+    assert.equal(access.tab, true, String(status));
+    assert.equal(access.table, true, String(status));
+    assert.deepEqual(access.editOrgs, [], String(status));
+    assert.equal(access.note, text, String(status));
+  }
+});
+
+test("権限: 読む前と 401（サインインへ回る）は、まだ何も言わず、書き込みも出さない。欄の無い capture-ledger は前のまま", () => {
+  for (const access of [exemptionsAccess(undefined, undefined), exemptionsAccess(401, { error: "sign-in expired", login: "/login" })]) {
+    assert.equal(access.tab, true);
+    assert.equal(access.table, true);
+    assert.deepEqual(access.editOrgs, []);
+    assert.equal(access.note, undefined);
+    assert.equal(access.formNote, undefined);
+  }
+  // robotsExemptions の無い capture-ledger（CAPTURE-509 より前）: 権限は capture-ledger が書き込みの答えで言う
+  const legacy = exemptionsAccess(200, me());
+  assert.equal(legacy.tab, true);
+  assert.equal(legacy.editOrgs, undefined);
+  assert.equal(legacy.note, undefined);
+  assert.deepEqual(formOrgs(legacy, ["acme", "globex"]), ["acme", "globex"]);
+  assert.equal(mayRevoke(legacy, exemption()), true);
+  assert.equal(mayRevoke(legacy, exemption({ state: "expired" })), false);
+});
+
+test("編集の権限が無い 403（CAPTURE-509 の句）と、決められなかった 503 の 3 つを、登録・取り消し・一覧の 1 行にする", () => {
+  assert.deepEqual(registerAnswer(403, { error: "no permission to edit robots exemptions" }), {
+    kind: "bad",
+    text: "403 —— robots.txt の例外を編集する権限がありません",
+  });
+  assert.equal(revokeAnswer(403, { error: "no permission to edit robots exemptions" }).text, "403 —— robots.txt の例外を編集する権限がありません");
+  // 旧い句（CAPTURE-509 より前の capture-ledger）も訳す
+  assert.equal(revokeAnswer(403, { error: "not an organization admin" }).text, "403 —— 組織の admin ではありません");
+  const undecided = [
+    [{ error: "authorization service unavailable", code: "authzUnavailable" }, "503 —— 権限のサービスに届きません（権限を確かめられません）"],
+    [
+      { error: "authorization service overloaded", code: "authzOverloaded" },
+      "503 —— 権限のサービスが混んでいます（権限を確かめられません。少し待ってから開き直してください）",
+    ],
+    [{ error: "authorization service is not configured", code: "authzUnconfigured" }, "503 —— 権限のサービスが設定されていません（権限を確かめられません）"],
+  ];
+  for (const [body, text] of undecided) {
+    assert.deepEqual(registerAnswer(503, body), { kind: "bad", text }, body.code);
+    assert.deepEqual(revokeAnswer(503, body), { kind: "bad", text }, body.code);
+    assert.equal(listError(503, body), text, body.code);
+  }
+  inEnglish(() => {
+    assert.equal(registerAnswer(403, { error: "no permission to edit robots exemptions" }).text, "403 — No permission to edit robots.txt exemptions");
+    assert.equal(
+      listError(503, { error: "authorization service unavailable", code: "authzUnavailable" }),
+      "503 — Cannot reach the authorization service (permissions could not be checked)",
+    );
+  });
+});
+
+test("一覧の答え: 決められなかった 503 は「まだありません」（空の行）にしない。200 の空だけが空", () => {
+  assert.deepEqual(listAnswer(200, { exemptions: [] }), { rows: [] });
+  const rows = [exemption()];
+  assert.deepEqual(listAnswer(200, { exemptions: rows }), { rows });
+  const failed = listAnswer(503, { error: "authorization service unavailable", code: "authzUnavailable" });
+  assert.equal(failed.rows, undefined);
+  assert.equal(failed.error, "503 —— 権限のサービスに届きません（権限を確かめられません）");
+  assert.equal(failed.noRoute, false);
+  // エンドポイントの無い capture-ledger は、そう言い、登録の欄を隠す印を持つ
+  const old = listAnswer(404, { statusCode: 404, error: "Not Found", message: "Route GET:/api/robots-exemptions not found" });
+  assert.equal(old.rows, undefined);
+  assert.equal(old.noRoute, true);
+  // 行の無い 200（形の違う答え）も、空とは言わない
+  assert.equal(listAnswer(200, {}).rows, undefined);
 });

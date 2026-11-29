@@ -271,7 +271,9 @@ workbench only draws the answer.
 These write too. The robots.txt exemptions view ([Screens](/screens/)) uses them. There are two shapes:
 `POST /api/robots-exemptions` registers a row and `POST /api/robots-exemptions/:id/revoke` revokes one.
 Reading is `GET /api/robots-exemptions`, passed through like any other read. The ledger has these routes
-from v0.116.0.
+from v0.116.0. `GET /api/me` is passed through the same way; the view reads its per-organization view
+and edit permissions (`robotsExemptions`) to hide buttons that cannot work. `robotsExemptions` comes with
+the ledger version of CAPTURE-509; without it the view behaves as before.
 
 - The checks and the access token are the same as `POST /api/crawls` (`Origin`, JSON, 1 MiB). A revoke
   has no body and still sends `{}`.
@@ -284,7 +286,8 @@ from v0.116.0.
   `expiresAt` is ISO 8601 with an offset: the workbench sends the end of the chosen day (23:59:59 in the
   device's time) as UTC (`…Z`). Empty fields (the path pattern, the limits) are not sent, so the ledger's
   defaults apply (`/`, 100 and 20).
-- The ledger decides. The workbench does not check the fields, nor who may register. The page shows the
+- The ledger decides (it asks authzdesk for the permissions). The workbench does not check the fields,
+  nor who may register (`/api/me` only hides buttons that cannot work). The page shows the
   ledger's phrase in the screen's language when its dictionary has it (`ledger.error.<phrase>`), and as
   it arrived when it does not.
 
@@ -292,9 +295,10 @@ from v0.116.0.
 | --- | --- |
 | 201 (register), 200 (revoke) | the row registered, or the row revoked |
 | 400 `{ "error": "<phrase>", "field": "<field>" }` | a field does not follow the rules (the first one found; the workbench shows the sentence under the field named). Unknown keys and wrong types in the body are Fastify's own 400 (`message`) |
-| 403 | not an organization admin (`not an organization admin`), a machine identity (`machine identities cannot manage robots exemptions`), or a ledger that takes identities from headers (`robots exemptions are not available with header identities`) |
+| 403 | no permission to edit (`no permission to edit robots exemptions`; ledgers before CAPTURE-509 say `not an organization admin`), a machine identity (`machine identities cannot manage robots exemptions`), or a ledger that takes identities from headers (`robots exemptions are not available with header identities`) |
 | 404 `{"error":"not found"}` | no such row to revoke, or the row is not of one of the identity's organizations |
 | 409 | registering: an active row already covers the same organization, host and path pattern (with its `id`), or active rows for the host use a different User-Agent (with that `userAgent`). Revoking: already revoked, or already expired |
+| 503 `{ "error": "<phrase>", "code": "<code>" }` | the permission could not be decided (list, register or revoke). `code` is `authzUnavailable` (authzdesk unreachable), `authzOverloaded` (busy; `Retry-After: 1`) or `authzUnconfigured` (not configured). The workbench picks its sentence by `code`, and never shows a 503 list as "no exemptions yet" |
 
 ## /wacz/:id/… — routes into a WACZ
 

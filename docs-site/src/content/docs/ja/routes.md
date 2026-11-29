@@ -228,6 +228,8 @@ robots.txt の例外の画面（[画面](/screens/)）が使います。
 登録する `POST /api/robots-exemptions` と、取り消す `POST /api/robots-exemptions/:id/revoke` の 2 つの形です。
 読むのは `GET /api/robots-exemptions` で、ほかの読み取りのエンドポイントと同じ素通しです。
 capture-ledger のエンドポイントは v0.116.0 からです。
+画面が押せないボタンを先に隠すために読む `GET /api/me`（組織ごとの閲覧と編集の権限 `robotsExemptions`）も、同じ素通しです。
+`robotsExemptions` は CAPTURE-509 の capture-ledger の版からで、無ければ画面は前のとおりです。
 
 - 門とアクセストークンは `POST /api/crawls` と同じです（`Origin`・JSON・1 MiB）。本文の無い取り消しも `{}` を送ります。
 - **中継するのは、この形ちょうどだけ。**
@@ -237,16 +239,17 @@ capture-ledger のエンドポイントは v0.116.0 からです。
 - 登録の本文は `{ orgId, host, pathPattern?, scope, appliesTo?, userAgent, reason, expiresAt, dailyLimit?, linkLimit? }` です。
   `expiresAt` は offset つきの ISO 8601 で、workbench は選んだ日付の終わり（その端末の時刻の 23:59:59）を UTC の `…Z` で送ります。
   空の欄（path の型・上限）は送らず、capture-ledger の既定（`/`・100・20）になります。
-- 判断は capture-ledger がします。workbench は欄を検査せず、誰が登録してよいかも見ません。
+- 判断は capture-ledger がします（権限は authzdesk に訊きます）。workbench は欄を検査せず、誰が登録してよいかも確かめません（`/api/me` で隠すのは、押せないボタンだけ）。
   ページは、断りの句が辞書に在れば画面の言語に訳し（`ledger.error.<句>`）、無ければ届いたまま出します。
 
 | capture-ledger の答え | いつ |
 | --- | --- |
 | 201（登録）・200（取り消し） | 登録した行・取り消した行 |
 | 400 `{ "error": "<句>", "field": "<欄>" }` | 登録の欄の字が決まりに合わない（最初の 1 つ。workbench は、名指された欄の下に文を出す）。本文の知らない鍵と型の違いは Fastify の定型の 400（`message`） |
-| 403 | 組織の admin でない（`not an organization admin`）、機械の主体（`machine identities cannot manage robots exemptions`）、ヘッダで名乗る capture-ledger（`robots exemptions are not available with header identities`） |
+| 403 | 編集の権限が無い（`no permission to edit robots exemptions`。CAPTURE-509 より前の capture-ledger は `not an organization admin`）、機械の主体（`machine identities cannot manage robots exemptions`）、ヘッダで名乗る capture-ledger（`robots exemptions are not available with header identities`） |
 | 404 `{"error":"not found"}` | 取り消す行が無い、または名乗りの組織の行でない |
 | 409 | 登録: 同じ組織・ホスト・path の型で効いている行がもう在る（`id` つき）、同じホストの効いている行が別の User-Agent を使っている（`userAgent` つき）。取り消し: もう取り消してある、期限が過ぎている |
+| 503 `{ "error": "<句>", "code": "<code>" }` | 権限を決められなかった（一覧・登録・取り消しのどれも）。`code` は `authzUnavailable`（authzdesk に届かない）・`authzOverloaded`（混んでいる。`Retry-After: 1`）・`authzUnconfigured`（設定が無い）。workbench は `code` で文を選び、一覧では「まだありません」と言わない |
 
 ## /wacz/:id/… —— WACZ の中身を読む
 

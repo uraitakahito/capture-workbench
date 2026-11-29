@@ -71,13 +71,16 @@ import {
   createdByText,
   exemptionBody,
   EXEMPTIONS_PATH,
+  exemptionsAccess,
   exemptionsHref,
   expiryDates,
+  formOrgs,
   hasOrgs,
   hasUsed,
   limitsText,
-  listError,
-  noRoute,
+  listAnswer,
+  mayRevoke,
+  ME_PATH,
   parseExemptionsHref,
   registerAnswer,
   revokeAnswer,
@@ -3772,6 +3775,18 @@ let exemptionsRead = false;
 let exemptionsNoRoute = false;
 /** URL が名指した行（`/exemptions/<番号>`）。その行に印を付ける。 */
 let exemptionSpot;
+/**
+ * 例外の権限（`GET /api/me` の `robotsExemptions` から。`exemptions.js` の `exemptionsAccess`）。引くのは起動の時と、この画面を
+ * 開いた時。読めるまでは、タブは出し、書き込みは出さない。
+ */
+let exemptionsMe = exemptionsAccess(undefined, undefined);
+/**
+ * いちばん新しい `/api/me` の頼みの番号。起動と画面を開いた時の 2 つが重なりうるので、古い頼みの答え（遅れて届いた
+ * 失敗など）は捨てる —— 新しい 200 を上書きしない。
+ */
+let exemptionsMeAsked = 0;
+/** 登録の欄の組織を組んだ時の組織（替わったら組み直す）。 */
+let exemptionFormOrgs;
 
 /** 画面の上の 1 行（取り消しの答え）。 */
 const exemptionsSaid = (said) => {
@@ -3791,7 +3806,7 @@ const revokeExemption = async (row) => {
 };
 
 /**
- * 一覧の 1 行。効いていない行は薄くし（状態の欄が字で言う）、取り消すボタンは効いている行にだけ出す。**状態とボタンは
+ * 一覧の 1 行。効いていない行は薄くし（状態の欄が字で言う）、取り消すボタンは効いている行で、その組織を編集できる時だけ出す。**状態とボタンは
  * 左の端の欄** —— 列が多く、狭い窓では表が横に流れるので、右の端に置くと見えない。
  */
 const exemptionRow = (row, used, orgs) => {
@@ -3811,7 +3826,7 @@ const exemptionRow = (row, used, orgs) => {
   const word = tag("span", said.text, `state ${said.kind}`);
   if (said.title !== undefined) word.title = said.title;
   state.append(word);
-  if (row.state === "active") state.append(" ", button(t("exemptions.action.revoke"), () => void revokeExemption(row)));
+  if (mayRevoke(exemptionsMe, row)) state.append(" ", button(t("exemptions.action.revoke"), () => void revokeExemption(row)));
   tr.append(
     state,
     cell(`#${String(row.id)}`, "mono"),
@@ -3830,23 +3845,43 @@ const exemptionRow = (row, used, orgs) => {
   return tr;
 };
 
+/**
+ * 画面を描く。見られる組織が無いと分かれば、表・欄の代わりに 1 行だけ（`exemptionsMe.note`）。権限を決められない・読めない時も
+ * 1 行で言い、表は出して、書き込み（登録の欄・取り消す）は出さない。
+ */
 const drawExemptions = () => {
+  const access = exemptionsMe;
   const rows = sortExemptions(exemptions);
   const used = hasUsed(rows);
   const orgs = hasOrgs(rows);
+  const said = $("exemptions-access");
+  said.hidden = access.note === undefined;
+  said.textContent = access.note ?? "";
+  // 見られない画面に、前の取り消しの答え（「取り消しました」）を残さない
+  if (!access.table) $("exemptions-answer").hidden = true;
+  // 権限の欄の無い capture-ledger（editOrgs が undefined）は前のとおり出す（断りは capture-ledger が答えで言う）
+  const writes = !exemptionsNoRoute && (access.editOrgs === undefined || access.editOrgs.length > 0);
+  $("exemption-form").hidden = !access.table || !writes;
+  const formNote = $("exemption-form-note");
+  formNote.hidden = !access.table || exemptionsNoRoute || access.formNote === undefined;
+  formNote.textContent = access.formNote ?? "";
+  $("exemptions-revoke-note").hidden = !access.table || !writes;
   $("exemptions-col-used").hidden = !used;
   $("exemptions-col-org").hidden = !orgs;
-  $("exemption-form").hidden = exemptionsNoRoute;
-  $("exemptions-table").hidden = rows.length === 0;
-  $("exemptions-empty").hidden = rows.length > 0 || !exemptionsRead || exemptionsError !== undefined;
+  $("exemptions-table").hidden = !access.table || rows.length === 0;
+  $("exemptions-empty").hidden = !access.table || rows.length > 0 || !exemptionsRead || exemptionsError !== undefined;
   $("exemptions").replaceChildren(...rows.map((row) => exemptionRow(row, used, orgs)));
   const note = $("exemptions-note");
-  note.hidden = exemptionsError === undefined;
+  note.hidden = !access.table || exemptionsError === undefined;
   if (exemptionsError !== undefined) note.textContent = t("exemptions.error.unreadable", { said: exemptionsError });
   // URL が名指した番号が一覧に無い（無い番号・見えない組織の行）。読めてから言う
   const missing = $("exemptions-missing");
   missing.hidden =
-    exemptionSpot === undefined || !exemptionsRead || exemptionsError !== undefined || rows.some((row) => row.id === exemptionSpot);
+    !access.table ||
+    exemptionSpot === undefined ||
+    !exemptionsRead ||
+    exemptionsError !== undefined ||
+    rows.some((row) => row.id === exemptionSpot);
   if (!missing.hidden) missing.textContent = t("exemptions.missing", { id: exemptionSpot });
 };
 
@@ -3855,9 +3890,11 @@ const loadExemptions = async () => {
     const res = await ask(EXEMPTIONS_PATH);
     const body = await res.json();
     signInAgain(res, body);
-    exemptionsNoRoute = noRoute(res.status, body);
-    if (!res.ok) throw new Error(listError(res.status, body));
-    exemptions = body.exemptions;
+    // 権限を決められなかった 503 は、行の空（「まだありません」）にしない
+    const listed = listAnswer(res.status, body);
+    exemptionsNoRoute = listed.noRoute === true;
+    if (listed.rows === undefined) throw new Error(listed.error);
+    exemptions = listed.rows;
     exemptionsRead = true;
     exemptionsError = undefined;
   } catch (err) {
@@ -3866,17 +3903,45 @@ const loadExemptions = async () => {
   drawExemptions();
 };
 
-/** 登録する組織。`/healthz` の名乗りの組織が 2 つ以上なら選んだ物、1 つならそれ、無ければ空（capture-ledger が 403 で言う）。 */
-const exemptionOrg = () => $("exemption-org").querySelector("select")?.value ?? settings.signedIn?.groups?.[0] ?? "";
+/**
+ * 例外の権限を引き直す（`GET /api/me`）。読めない時は、権限が無いとは言わずに 1 行で言う。タブは、見られる組織が無いと
+ * 分かった時だけ隠す。
+ */
+const loadExemptionsMe = async () => {
+  const asked = ++exemptionsMeAsked;
+  let status = 0;
+  let body = {};
+  try {
+    const res = await ask(ME_PATH);
+    status = res.status;
+    body = await res.json().catch(() => ({}));
+    signInAgain(res, body);
+  } catch (err) {
+    body = { error: failedText(err) };
+  }
+  if (asked !== exemptionsMeAsked) return; // 後の頼みが在る
+  exemptionsMe = exemptionsAccess(status, body);
+  $("tab-exemptions").hidden = !exemptionsMe.tab;
+  syncExemptionForm();
+  drawExemptions();
+};
+
+/** 登録の欄で選べる組織（編集できる組織。権限の欄の無い capture-ledger では、`/healthz` の名乗りの組織）。 */
+const exemptionFormOrgsNow = () => formOrgs(exemptionsMe, settings.signedIn?.groups ?? []);
+
+/** 登録する組織。選べる組織が 2 つ以上なら選んだ物、1 つならそれ、無ければ空（capture-ledger が 403 で言う）。 */
+const exemptionOrg = () => $("exemption-org").querySelector("select")?.value ?? exemptionFormOrgsNow()[0] ?? "";
 
 /**
- * 登録の欄の、開くたびに決まる所: 組織（1 度だけ組む —— 選び直しを消さない）と、期限の日付の範囲（今日から数える。
- * 選んだ日付は残す）。
+ * 登録の欄の、開くたびに決まる所: 組織（選べる組織が替わった時だけ組み直す —— 選び直しを消さない）と、期限の日付の範囲
+ * （今日から数える。選んだ日付は残す）。
  */
 const syncExemptionForm = () => {
   const box = $("exemption-org");
-  if (box.childNodes.length === 0) {
-    const groups = settings.signedIn?.groups ?? [];
+  const groups = exemptionFormOrgsNow();
+  if (exemptionFormOrgs === undefined || exemptionFormOrgs.join("\n") !== groups.join("\n")) {
+    exemptionFormOrgs = groups;
+    box.replaceChildren();
     if (groups.length > 1) {
       const select = document.createElement("select");
       select.setAttribute("aria-label", t("exemptions.form.org"));
@@ -3898,7 +3963,8 @@ const syncExemptionForm = () => {
 };
 
 /**
- * いまの欄の中身で登録を頼む。**送る前に検査しない** —— 字の決まりも、admin かどうかも capture-ledger が見て、文で答える。
+ * いまの欄の中身で登録を頼む。**送る前に検査しない** —— 字の決まりも、編集できるかも capture-ledger が見て、文で答える
+ * （欄を出すのは編集できる組織が在る時だけだが、それは押せないボタンを隠すだけ）。
  * 答えは 1 行で、400 が欄を名指していれば（`field`）その欄の行の下に、ほかはボタンの下に出す。
  */
 const registerExemption = async (event) => {
@@ -3944,6 +4010,7 @@ const openExemptions = ({ id }) => {
   exemptionSpot = id;
   syncExemptionForm();
   drawExemptions();
+  void loadExemptionsMe();
   void loadExemptions();
 };
 
@@ -6276,6 +6343,7 @@ const start = async () => {
   drawRules();
   syncStart(); // 上限を知ってから、欄の下の行を出す
   void refreshSchedules(); // 別の輪。クロールの表を待たせない
+  void loadExemptionsMe(); // 例外のタブを出すか（見られる組織が無いと分かれば隠す）
   await refresh();
   route();
 };

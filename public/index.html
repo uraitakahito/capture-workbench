@@ -334,10 +334,15 @@
         名乗る User-Agent と一緒に登録する。行は capture-ledger の資源（GET /api/robots-exemptions）で、ここは並べて、登録と
         取り消しを頼むだけ。効いている行が上、切れた行と取り消した行はその下（状態は字で言う）。URL に番号を載せると
         （/exemptions/<番号>。クロールの画面の「例外 #N」から来る）、その行に印が付く。
-        登録の欄は検査しない —— 字の決まりも、誰が登録してよいかも capture-ledger が決め、断りは 1 行の文で出す（400 は、
-        答えが名指した欄の下に）。ボタンは admin でなくても出す。引くのは、この画面を開いたときと、登録・取り消しの後だけ。
+        登録の欄は検査しない —— 字の決まりも、誰が見て登録してよいかも capture-ledger が決め（権限は authzdesk に訊く。CAPTURE-509）、
+        断りは 1 行の文で出す（400 は、答えが名指した欄の下に）。押せないボタンは先に隠す: capture-ledger の GET /api/me の
+        robotsExemptions を読み、見られる組織が無ければタブを隠して #exemptions-access の 1 行だけ、編集できる組織が無ければ
+        登録の欄と取り消すを出さない（app.js の drawExemptions）。権限を決められない時はタブを隠さず、1 行で言う。
+        引くのは、この画面を開いたときと、登録・取り消しの後だけ。
       -->
       <section id="face-exemptions" hidden>
+        <!-- 権限の 1 行（見られない・決められない・読めない。exemptions.js の exemptionsAccess） -->
+        <p id="exemptions-access" class="start-answer state warn" hidden></p>
         <p id="exemptions-answer" class="start-answer" hidden></p>
         <p id="exemptions-note" class="start-answer state bad" hidden></p>
         <p id="exemptions-missing" class="start-answer state bad" hidden></p>
@@ -365,9 +370,11 @@
           </thead>
           <tbody id="exemptions"></tbody>
         </table>
-        <p class="start-hint" data-i18n="exemptions.revoke.note"></p>
+        <p id="exemptions-revoke-note" class="start-hint" hidden data-i18n="exemptions.revoke.note"></p>
+        <!-- 見られるが、どの組織も編集できない時に、登録の欄の代わりに出す 1 行 -->
+        <p id="exemption-form-note" class="start-hint" hidden></p>
         <!-- novalidate: 数と日付の範囲もブラウザに止めさせず、capture-ledger の文で言う -->
-        <form id="exemption-form" class="exemption-form" autocomplete="off" novalidate>
+        <form id="exemption-form" class="exemption-form" autocomplete="off" novalidate hidden>
           <fieldset class="start-run">
             <legend data-i18n="exemptions.form.legend"></legend>
             <!-- いつも見える注意。欄の字より先に読ませる -->
@@ -376,7 +383,7 @@
               <li data-i18n="exemptions.form.note.recorded"></li>
               <li data-i18n="exemptions.form.note.terms"></li>
             </ul>
-            <!-- 組織は /healthz の signedIn.groups から。1 つなら選ばせずに出す（app.js の syncExemptionForm） -->
+            <!-- 組織は編集できる組織（/api/me の robotsExemptions。欄の無い capture-ledger では /healthz の signedIn.groups）。1 つなら選ばせずに出す（app.js の syncExemptionForm） -->
             <div class="start-row" data-field="orgId"><span data-i18n="exemptions.form.org"></span> <span id="exemption-org"></span></div>
             <div class="start-row" data-field="host">
               <label><span data-i18n="exemptions.form.host"></span> <input type="text" id="exemption-host" class="mono" spellcheck="false" placeholder="www.example.com" /></label>

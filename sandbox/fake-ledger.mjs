@@ -53,7 +53,9 @@
  *
  * robots.txt の例外 (t-6bc6。capture-ledger v0.116.0) の 3 つのエンドポイントにも、scenario.json の `exemptions` から答える —— 一覧
  * (`GET /api/robots-exemptions`)・登録 (`POST /api/robots-exemptions`)・取り消し (`POST …/:id/revoke`)。画面から足した行と
- * 取り消しは、代役が起きている間だけ覚える。**認可は真似ない**ので、admin でない・機械の主体・ヘッダの経路の 403 は出ない。
+ * 取り消しは、代役が起きている間だけ覚える。**認可は真似ない**ので、編集の権限が無い・機械の主体・ヘッダの経路の 403 も、
+ * 権限を決められない 503 も出ない。名乗りの答え (`GET /api/me`) も返し、例外の権限 (`robotsExemptions`。capture-ledger の
+ * CAPTURE-509 段 7a) は、名乗りの組織のどれも見られて編集できる (`meOf`)。
  * ページの行の `robotsExemptionId` と、判断の答えの `robotsOverridden` (どちらも v0.117.0 から) も、台本から返す。
  *
  * 試験から関数を import できるように、server は直に走らせたときだけ立てる。
@@ -1726,10 +1728,26 @@ export const signedUrlOf = (id, names) => {
 const SANDBOX_POOL = "/sandbox-pool";
 /** ホストから見た代役の在り処 (docker-compose.yml が 127.0.0.1:17070 に出す)。 */
 const SANDBOX_ORIGIN = "http://127.0.0.1:17070";
+/** 代役のトークンの組織。`/api/me` も同じ組織を返す。 */
+const SANDBOX_GROUPS = ["acme"];
 /** 見本のトークン。署名は無い —— 名乗りの欄だけを workbench の上の行に出すため。 */
 const SANDBOX_TOKEN = `sandbox.${Buffer.from(
-  JSON.stringify({ username: "sandbox", "cognito:groups": ["acme"], token_use: "access" }),
+  JSON.stringify({ username: "sandbox", "cognito:groups": SANDBOX_GROUPS, token_use: "access" }),
 ).toString("base64url")}.unsigned`;
+
+/**
+ * `GET /api/me` の答え (capture-ledger の src/api/me.ts)。名乗りは代役のトークンの物 (`sandbox`・組織は `groups`)。認可は真似ないので、
+ * クロールを始められ、例外はどの組織でも見られて編集できる。組織が無ければ、capture-ledger と同じく例外の権限は空。
+ */
+export const meOf = (groups) => ({
+  subject: "sandbox",
+  organizations: groups,
+  canSubmit: true,
+  name: "sandbox",
+  client: null,
+  machine: false,
+  robotsExemptions: { state: "ok", organizations: Object.fromEntries(groups.map((org) => [org, { view: true, edit: true }])) },
+});
 
 const send = (res, status, body) => {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
@@ -2302,6 +2320,10 @@ const handle = (req, res, raw) => {
     }[acted[2]];
     scheduleEdits.set(row.id, { ...scheduleEdits.get(row.id), ...edit });
     send(res, acted[2] === "run" ? 202 : 200, spokenSchedule(scheduleRow({ ...row, ...edit }), spokenIn(req.headers)));
+    return;
+  }
+  if (req.method === "GET" && pathname === "/api/me") {
+    send(res, 200, meOf(SANDBOX_GROUPS));
     return;
   }
   // robots.txt の例外 (t-6bc6)。一覧・登録・取り消し。足した行と取り消しは、代役が起きている間だけ覚える
