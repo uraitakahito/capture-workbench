@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "intl-messageformat": "12.1.5",
+    "intl-messageformat": "12.2.1",
     "shiki": "4.6.0"
   }
 }
