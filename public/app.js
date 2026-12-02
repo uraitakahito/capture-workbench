@@ -271,6 +271,7 @@ import {
   parseReading,
   readingHref,
   scriptsAnswer,
+  scriptsDenied,
   standingOf,
   TYPES_HREF,
 } from "/reading.js";
@@ -2647,8 +2648,11 @@ const reading = {
   docs: new Map(),
   /** 有効な各 id の最新版（GET /api/capture-scripts の最後の答え）。サイト用の capture scripts も対象サイトつきで入る */
   latest: [],
-  /** 一覧を見る権限が無いか（クロールを始められない人。capture-ledger は 404。`scriptsAnswer`） */
-  denied: false,
+  /**
+   * 一覧を見る権限が無いか（クロールを始められない人。`/api/me` の `canSubmit` から。`scriptsDenied`）。undefined は
+   * `/api/me` をまだ読んでいない・読めなかった時
+   */
+  denied: undefined,
   /** 受け皿の型。undefined はまだ訊いていない、null は capture-ledger に無い（404） */
   types: undefined,
   /** 最後に描いた一覧の形。同じなら描き直さない */
@@ -2707,8 +2711,8 @@ const markListed = () => {
  * 走行中なら 2 秒ごとに引くので、毎回作り直すと、押そうとしている項目が手の下で入れ替わる（drawPicks と同じ）。
  */
 const drawReadingList = () => {
-  // 見る権限が無い人に「登録が無い（import せよ）」とは言わない
-  $("scripts-empty").hidden = reading.latest.length > 0 || reading.denied;
+  // 見る権限が無い人に「登録が無い（import せよ）」とは言わない。権限が分かるまでも言わない
+  $("scripts-empty").hidden = reading.latest.length > 0 || reading.denied !== false;
   const types = reading.types;
   const key = [
     ...reading.latest.map((s) => `${s.id}@${String(s.version)}~${s.sha256}~${s.sites.join(" ")}~${String(s.enabled)}`),
@@ -2727,9 +2731,9 @@ const drawReadingList = () => {
       nav.append(
         tag(
           "span",
-          reading.denied
+          reading.denied === true
             ? t("scripts.list.denied")
-            : reading.latest.length === 0
+            : reading.latest.length === 0 && reading.denied === false
               ? t("scripts.list.noneRegistered")
               : t("scripts.list.none"),
           "muted",
@@ -2744,8 +2748,8 @@ const drawReadingList = () => {
       nav.append(tag("span", t("scripts.list.off"), "grp"), ...off.map(item));
     }
     nav.append(tag("span", t("scripts.list.types"), "grp"));
-    // 受け皿の型も、見る権限が無い人には capture-ledger が 404 を返す —— 「capture-ledger に無い」とは言わない
-    if (types === null) {
+    // 受け皿の型も、見る権限が無い人には capture-ledger が 404 を返す —— 「capture-ledger に無い」とは言わない。権限が分かるまでは何も言わない
+    if (types === null && reading.denied !== undefined) {
       nav.append(tag("span", reading.denied ? t("scripts.list.typesDenied") : t("scripts.list.typesMissing"), "muted"));
     }
     if (types !== null && types !== undefined) {
@@ -3951,6 +3955,9 @@ const loadExemptionsMe = async () => {
   }
   if (asked !== exemptionsMeAsked) return; // 後の頼みが在る
   exemptionsMe = exemptionsAccess(status, body);
+  // 同じ答えで、Capture scripts の一覧を見る権限も決める（CAPTURE-524）
+  reading.denied = scriptsDenied(status, body);
+  drawReadingList();
   $("tab-exemptions").hidden = !exemptionsMe.tab;
   syncExemptionForm();
   drawExemptions();
@@ -6325,8 +6332,9 @@ const pace = () =>
 let timer;
 
 /**
- * capture scripts の一覧。クロールを始められない人への 404 は、見る権限が無い一覧として返す（`scriptsAnswer`）—— 投げると、
- * 一緒に引いたクロールとアーカイブの一覧まで描かずに、どの画面にも帯（「見つかりません」）が出る（CAPTURE-521）。
+ * capture scripts の一覧。v0.124.0 までの capture-ledger がクロールを始められない人に返す 404 も、空の一覧として返す
+ * （`scriptsAnswer`）—— 投げると、一緒に引いたクロールとアーカイブの一覧まで描かずに、どの画面にも帯（「見つかりません」）が
+ * 出る（CAPTURE-521）。
  */
 const scriptsNow = async () => {
   const res = await ask("/api/capture-scripts");
@@ -6351,10 +6359,9 @@ const refresh = async () => {
     forgetMissing(checks, archives.map((x) => x.id));
     forgetMissing(archiveLooks, archives.map((x) => x.id));
     drawArchives();
-    reading.latest = s.scripts;
-    reading.denied = s.denied;
+    reading.latest = s;
     drawReadingList();
-    drawPicks(s.scripts);
+    drawPicks(s);
     trouble(undefined);
     $("pulse").textContent = t("common.pulse.status", {
       crawls: crawls.length,
