@@ -391,7 +391,8 @@ test("authzdesk へのリンク: 区分を管理できる組織だけ、組織�
     }),
   );
   assert.deepEqual(access.manage, [{ org: "acme", area: AREA("acme") }]);
-  // 見られない・編集できない組織でも、管理できればリンクは出す（authzdesk の区分の画面は can_manage で開ける）
+  // view も edit も無く manage だけの組織でも、manage には載る。ただし今の authzdesk の model では can_view が組の管理者を
+  // 含むので、この形は起きない。起きればタブは隠れ、/exemptions を直に開いた時だけ「見る権限が無い」の 1 行の下に出る
   const only = exemptionsAccess(200, ok({ acme: { view: false, edit: false, manage: true, area: AREA("acme") } }));
   assert.deepEqual(only.manage, [{ org: "acme", area: AREA("acme") }]);
 });
