@@ -24,6 +24,8 @@ permissions:
 
 jobs:
   check:
+    # main の ruleset の必須の check (CAPTURE-522)。name が無いので job の id の check が名。id か name を変える時は ruleset も替える
+    # (来ない名を待って、どの PR も merge できなくなる)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
