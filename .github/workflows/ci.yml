@@ -36,4 +36,6 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Check
-        run: npm run check
+        run: |
+          echo "CAPTURE-522: ruleset の確かめのため、わざと落とす (この PR は merge しない)"
+          exit 1
