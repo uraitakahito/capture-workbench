@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   check:
+    # main の ruleset の必須の check (CAPTURE-522)。名を変える時は ruleset も替える (来ない名を待って、どの PR も merge できなくなる)
     name: Docs sync guard
     runs-on: ubuntu-latest
     timeout-minutes: 10
