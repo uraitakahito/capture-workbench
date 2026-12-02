@@ -14,6 +14,7 @@ import {
   optionsText,
   parseReading,
   readingHref,
+  scriptsAnswer,
   standingOf,
   TYPES_HREF,
 } from "../public/reading.js";
@@ -214,4 +215,18 @@ test("画面（app.js）が引く字: 版のリンクの印・書きかけの確
     ].join(t("common.sep.sentence"));
   assert.equal(told(), "下敷き: autoscroll v2 を写しました。33 行目の id を inline-my-autoscroll に替えました。");
   assert.equal(inEnglish(told), "Template: copied autoscroll v2. Changed the id on line 33 to inline-my-autoscroll.");
+});
+
+test("scriptsAnswer: 一覧・見る権限が無い（capture-ledger の 404）・読めなかった失敗を分ける（CAPTURE-521）", () => {
+  const scripts = [{ id: "scroll", version: 3, sites: [], enabled: true }];
+  assert.deepEqual(scriptsAnswer(200, { scripts }), { scripts, denied: false });
+  // クロールを始められない人。帯に出さず、空の一覧として描く
+  assert.deepEqual(scriptsAnswer(404, { error: "not found" }), { scripts: [], denied: true });
+  // ほかの 404・ほかの状態・形の違う 200 は、読めなかった失敗（呼ぶ側が帯に出す）
+  assert.equal(scriptsAnswer(404, { error: "route missing" }), undefined);
+  assert.equal(scriptsAnswer(404, {}), undefined);
+  assert.equal(scriptsAnswer(502, { error: "upstream" }), undefined);
+  assert.equal(scriptsAnswer(503, { error: "not found" }), undefined);
+  assert.equal(scriptsAnswer(200, {}), undefined);
+  assert.equal(scriptsAnswer(200, undefined), undefined);
 });

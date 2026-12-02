@@ -270,6 +270,7 @@ import {
   optionsText,
   parseReading,
   readingHref,
+  scriptsAnswer,
   standingOf,
   TYPES_HREF,
 } from "/reading.js";
@@ -2646,6 +2647,8 @@ const reading = {
   docs: new Map(),
   /** 有効な各 id の最新版（GET /api/capture-scripts の最後の答え）。サイト用の capture scripts も対象サイトつきで入る */
   latest: [],
+  /** 一覧を見る権限が無いか（クロールを始められない人。capture-ledger は 404。`scriptsAnswer`） */
+  denied: false,
   /** 受け皿の型。undefined はまだ訊いていない、null は capture-ledger に無い（404） */
   types: undefined,
   /** 最後に描いた一覧の形。同じなら描き直さない */
@@ -2704,11 +2707,13 @@ const markListed = () => {
  * 走行中なら 2 秒ごとに引くので、毎回作り直すと、押そうとしている項目が手の下で入れ替わる（drawPicks と同じ）。
  */
 const drawReadingList = () => {
-  $("scripts-empty").hidden = reading.latest.length > 0;
+  // 見る権限が無い人に「登録が無い（import せよ）」とは言わない
+  $("scripts-empty").hidden = reading.latest.length > 0 || reading.denied;
   const types = reading.types;
   const key = [
     ...reading.latest.map((s) => `${s.id}@${String(s.version)}~${s.sha256}~${s.sites.join(" ")}~${String(s.enabled)}`),
     `types@${types === undefined ? "?" : types === null ? "-" : `${String(types.version)}~${types.sha256}`}`,
+    `denied@${String(reading.denied)}`,
   ].join(",");
   if (key !== reading.listKey) {
     reading.listKey = key;
@@ -2720,7 +2725,15 @@ const drawReadingList = () => {
     nav.replaceChildren(tag("span", t("scripts.list.default"), "grp"));
     if (anywhere.length === 0) {
       nav.append(
-        tag("span", reading.latest.length === 0 ? t("scripts.list.noneRegistered") : t("scripts.list.none"), "muted"),
+        tag(
+          "span",
+          reading.denied
+            ? t("scripts.list.denied")
+            : reading.latest.length === 0
+              ? t("scripts.list.noneRegistered")
+              : t("scripts.list.none"),
+          "muted",
+        ),
       );
     }
     nav.append(...anywhere.map(item));
@@ -2731,7 +2744,10 @@ const drawReadingList = () => {
       nav.append(tag("span", t("scripts.list.off"), "grp"), ...off.map(item));
     }
     nav.append(tag("span", t("scripts.list.types"), "grp"));
-    if (types === null) nav.append(tag("span", t("scripts.list.typesMissing"), "muted"));
+    // 受け皿の型も、見る権限が無い人には capture-ledger が 404 を返す —— 「capture-ledger に無い」とは言わない
+    if (types === null) {
+      nav.append(tag("span", reading.denied ? t("scripts.list.typesDenied") : t("scripts.list.typesMissing"), "muted"));
+    }
     if (types !== null && types !== undefined) {
       nav.append(listItem(TYPES_HREF, "host.d.ts", `v${String(types.version)}`, TYPES_KEY));
     }
@@ -6308,12 +6324,25 @@ const pace = () =>
 /** 次の引きの予約。**1 つだけ** —— 始めた直後に引き直しても、引く輪が 2 本にならない。 */
 let timer;
 
+/**
+ * capture scripts の一覧。クロールを始められない人への 404 は、見る権限が無い一覧として返す（`scriptsAnswer`）—— 投げると、
+ * 一緒に引いたクロールとアーカイブの一覧まで描かずに、どの画面にも帯（「見つかりません」）が出る（CAPTURE-521）。
+ */
+const scriptsNow = async () => {
+  const res = await ask("/api/capture-scripts");
+  const body = await res.json();
+  signInAgain(res, body);
+  const said = scriptsAnswer(res.status, body);
+  if (said === undefined) throw new Error(errorText(body) ?? `/api/capture-scripts → ${String(res.status)}`);
+  return said;
+};
+
 const refresh = async () => {
   try {
     const [c, a, s] = await Promise.all([
       api("/api/crawls"),
       api("/api/archives"),
-      api("/api/capture-scripts"),
+      scriptsNow(),
     ]);
     crawls = c.crawls;
     archives = a.archives;
@@ -6323,6 +6352,7 @@ const refresh = async () => {
     forgetMissing(archiveLooks, archives.map((x) => x.id));
     drawArchives();
     reading.latest = s.scripts;
+    reading.denied = s.denied;
     drawReadingList();
     drawPicks(s.scripts);
     trouble(undefined);
