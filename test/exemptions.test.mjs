@@ -20,6 +20,7 @@ import {
   hasUsed,
   limitsText,
   listAnswer,
+  manageHref,
   listError,
   mayRevoke,
   ME_PATH,
@@ -375,6 +376,49 @@ test("権限: 読む前と 401（サインインへ回る）は、まだ何も�
   assert.deepEqual(formOrgs(legacy, ["acme", "globex"]), ["acme", "globex"]);
   assert.equal(mayRevoke(legacy, exemption()), true);
   assert.equal(mayRevoke(legacy, exemption({ state: "expired" })), false);
+});
+
+// ── authzdesk へのリンク（CAPTURE-522。/api/me の robotsExemptions の manage と area）─────────────────────────
+
+const AREA = (org) => `webcapture/${org}/robots-exemptions`;
+
+test("authzdesk へのリンク: 区分を管理できる組織だけ、組織と区分の名を返す", () => {
+  const access = exemptionsAccess(
+    200,
+    ok({
+      acme: { view: true, edit: true, manage: true, area: AREA("acme") },
+      globex: { view: true, edit: true, manage: false, area: AREA("globex") },
+    }),
+  );
+  assert.deepEqual(access.manage, [{ org: "acme", area: AREA("acme") }]);
+  // view も edit も無く manage だけの組織でも、manage には載る。ただし今の authzdesk の model では can_view が組の管理者を
+  // 含むので、この形は起きない。起きればタブは隠れ、/exemptions を直に開いた時だけ「見る権限が無い」の 1 行の下に出る
+  const only = exemptionsAccess(200, ok({ acme: { view: false, edit: false, manage: true, area: AREA("acme") } }));
+  assert.deepEqual(only.manage, [{ org: "acme", area: AREA("acme") }]);
+});
+
+test("authzdesk へのリンク: manage の無い capture-ledger・区分の名の無い答え・決められない時・読む前は出さない", () => {
+  // CAPTURE-522 より前の capture-ledger（v0.123.0）は manage も area も返さない
+  assert.deepEqual(exemptionsAccess(200, ok({ acme: { view: true, edit: true } })).manage, []);
+  // manage が在っても、区分の名が字でなければ行き先を作れない
+  assert.deepEqual(exemptionsAccess(200, ok({ acme: { view: true, edit: true, manage: true } })).manage, []);
+  assert.deepEqual(exemptionsAccess(200, me({ state: "unavailable" })).manage, []);
+  assert.deepEqual(exemptionsAccess(200, me()).manage, []);
+  assert.deepEqual(exemptionsAccess(undefined, undefined).manage, []);
+  assert.deepEqual(exemptionsAccess(503, { error: "x" }).manage, []);
+});
+
+test("authzdesk へのリンク: 行き先は authzdesk の区分の画面で、区分の名は query に符号化する", () => {
+  assert.equal(
+    manageHref("http://127.0.0.1:8805", AREA("acme")),
+    "http://127.0.0.1:8805/area?name=webcapture%2Facme%2Frobots-exemptions",
+  );
+  // 頭の終わりの / は 1 つにする
+  assert.equal(manageHref("http://127.0.0.1:8805/", AREA("acme")), "http://127.0.0.1:8805/area?name=webcapture%2Facme%2Frobots-exemptions");
+  // 組の名に query を壊す字が在っても、名の中に閉じる
+  assert.equal(manageHref("http://desk.test", "webcapture/a&b=c#d/robots-exemptions"), "http://desk.test/area?name=webcapture%2Fa%26b%3Dc%23d%2Frobots-exemptions");
+  // authzdesk の頭を配らない workbench のサーバー（CAPTURE-522 より前）では作らない
+  for (const origin of [undefined, null, ""]) assert.equal(manageHref(origin, AREA("acme")), undefined);
 });
 
 test("編集の権限が無い 403（CAPTURE-509 の句）と、決められなかった 503 の 3 つを、登録・取り消し・一覧の 1 行にする", () => {

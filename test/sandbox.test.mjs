@@ -2545,10 +2545,13 @@ test("/api/me: capture-ledger と同じ欄を持ち、例外の権限は名乗�
   const me = meOf(["acme"]);
   assert.deepEqual(Object.keys(me).sort(), ["canSubmit", "client", "machine", "name", "organizations", "robotsExemptions", "subject"]);
   assert.deepEqual(me.organizations, ["acme"]);
-  assert.deepEqual(me.robotsExemptions, { state: "ok", organizations: { acme: { view: true, edit: true } } });
+  assert.deepEqual(me.robotsExemptions, {
+    state: "ok",
+    organizations: { acme: { view: true, edit: true, manage: true, area: "webcapture/acme/robots-exemptions" } },
+  });
   assert.deepEqual(meOf(["acme", "globex"]).robotsExemptions.organizations, {
-    acme: { view: true, edit: true },
-    globex: { view: true, edit: true },
+    acme: { view: true, edit: true, manage: true, area: "webcapture/acme/robots-exemptions" },
+    globex: { view: true, edit: true, manage: true, area: "webcapture/globex/robots-exemptions" },
   });
   // 組織の無い名乗りは、capture-ledger と同じく訊かずに空
   assert.deepEqual(meOf([]).robotsExemptions, { state: "ok", organizations: {} });
@@ -2556,4 +2559,5 @@ test("/api/me: capture-ledger と同じ欄を持ち、例外の権限は名乗�
   const access = exemptionsAccess(200, meOf(["acme"]));
   assert.equal(access.tab, true);
   assert.deepEqual(access.editOrgs, ["acme"]);
+  assert.deepEqual(access.manage, [{ org: "acme", area: "webcapture/acme/robots-exemptions" }]);
 });

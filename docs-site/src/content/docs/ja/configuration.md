@@ -35,6 +35,7 @@ IdP（Identity Provider。サインインするサービス）の issuer と、�
 | `WORKBENCH_CAPTURE_PLAYER_URL` | `http://127.0.0.1:8897` | 「Web Capture ↗」の行き先（ReplayWeb.page を改変した capture-player）。link の形は「ReplayWeb.page ↗」と同じで、origin だけが違う |
 | `WORKBENCH_WINDMILL_URL` | `http://127.0.0.1:8000` | クロールの行の「run ↗」の行き先 |
 | `WORKBENCH_WINDMILL_WORKSPACE` | `crawler` | 「run ↗」が開く Windmill の workspace |
+| `WORKBENCH_AUTHZDESK_URL` | `http://127.0.0.1:8805` | 権限のサービス authzdesk の画面の頭。robots.txt の例外の画面が、区分を管理できる人に「authzdesk で付け外しする ↗」を出す（行き先は `/area?name=<区分>`）。capture-ledger の `CAPTURE_LEDGER_AUTHZDESK_URL`（サーバーが訊く宛先）とは別 |
 | `WORKBENCH_VALIDATOR_URL` | `http://127.0.0.1:7180` | 検証と WACZ の画面に答える [wacz-validator](https://github.com/uraitakahito/wacz-validator)（WACZ を規則ごとに検証する検証器）の daemon |
 
 この表は、`src/server.mjs` と `.env.example` と突き合わされます（`npm run site:check`）。

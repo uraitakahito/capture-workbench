@@ -36,6 +36,7 @@ destinations are fixed loopback addresses. There are no secrets.
 | `WORKBENCH_CAPTURE_PLAYER_URL` | `http://127.0.0.1:8897` | Where "Web Capture ↗" goes (capture-player, a modified ReplayWeb.page). The link has the same shape as "ReplayWeb.page ↗"; only the origin differs |
 | `WORKBENCH_WINDMILL_URL` | `http://127.0.0.1:8000` | Where "run ↗" on a crawl row goes |
 | `WORKBENCH_WINDMILL_WORKSPACE` | `crawler` | The Windmill workspace "run ↗" opens |
+| `WORKBENCH_AUTHZDESK_URL` | `http://127.0.0.1:8805` | Where the permission service authzdesk's pages live. The robots.txt exemptions view shows "Grant or revoke … in authzdesk ↗" to people who manage the area (it goes to `/area?name=<area>`). Separate from capture-ledger's `CAPTURE_LEDGER_AUTHZDESK_URL` (where the server asks) |
 | `WORKBENCH_VALIDATOR_URL` | `http://127.0.0.1:7180` | The daemon of [wacz-validator](https://github.com/uraitakahito/wacz-validator) (which checks a WACZ rule by rule) that answers validation and the WACZ view |
 
 This table is checked against `src/server.mjs` and `.env.example` (`npm run site:check`). When

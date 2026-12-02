@@ -245,26 +245,40 @@ export const ME_PATH = "/api/me";
  *   （CAPTURE-509 より前）—— 前のとおり名乗りの組織で欄とボタンを出し、断りは capture-ledger が書き込みの答えで言う
  * - `note`: 画面の上の 1 行（見られない・決められない・読めない）
  * - `formNote`: 登録の欄の代わりの 1 行（見られるが、どの組織も編集できない）
+ * - `manage`: authzdesk の区分の画面へのリンクを出す組織と区分の名（`[{ org, area }]`。CAPTURE-522）。`/api/me` が
+ *   `manage: true` と区分の名（`area`）を返した組織だけ —— authzdesk の区分の画面は、同じ `can_manage` で開ける人を決める。
+ *   `manage` の無い capture-ledger（v0.123.0 まで）と、決められない・読めない時は空
  *
  * 押せないボタンを先に隠すだけで、守りではない —— 書き込みは capture-ledger が authzdesk に訊き直す（403・503 は答えの 1 行）。
  */
 export const exemptionsAccess = (status, body) => {
   // 読む前と、サインインが切れた 401（workbench の答えで `login` を持つ。画面はサインインへ回る）は、まだ何も言わない。
   // 書き込みも、分かるまで出さない。`login` の無い 401（capture-ledger の断り）は、読めなかった 1 行にする
-  if (status === undefined || (status === 401 && typeof body?.login === "string")) return { tab: true, table: true, editOrgs: [] };
+  if (status === undefined || (status === 401 && typeof body?.login === "string")) return { tab: true, table: true, editOrgs: [], manage: [] };
   if (status !== 200) {
-    return { tab: true, table: true, editOrgs: [], note: t("exemptions.access.meFailed", { said: refusedText(status, body ?? {}) }) };
+    return { tab: true, table: true, editOrgs: [], manage: [], note: t("exemptions.access.meFailed", { said: refusedText(status, body ?? {}) }) };
   }
   const access = body?.robotsExemptions;
-  if (access === undefined || access === null) return { tab: true, table: true, editOrgs: undefined };
-  if (access.state !== "ok") return { tab: true, table: true, editOrgs: [], note: undecidedText(access.state) };
+  if (access === undefined || access === null) return { tab: true, table: true, editOrgs: undefined, manage: [] };
+  if (access.state !== "ok") return { tab: true, table: true, editOrgs: [], manage: [], note: undecidedText(access.state) };
   const orgs = Object.entries(access.organizations ?? {});
   const editOrgs = orgs.filter(([, can]) => can?.edit === true).map(([org]) => org);
+  const manage = orgs
+    .filter(([, can]) => can?.manage === true && typeof can.area === "string" && can.area !== "")
+    .map(([org, can]) => ({ org, area: can.area }));
   if (!orgs.some(([, can]) => can?.view === true)) {
-    return { tab: false, table: false, editOrgs: [], note: t("exemptions.access.denied") };
+    return { tab: false, table: false, editOrgs: [], manage, note: t("exemptions.access.denied") };
   }
-  return { tab: true, table: true, editOrgs, ...(editOrgs.length === 0 && { formNote: t("exemptions.access.viewOnly") }) };
+  return { tab: true, table: true, editOrgs, manage, ...(editOrgs.length === 0 && { formNote: t("exemptions.access.viewOnly") }) };
 };
+
+/**
+ * authzdesk の区分の画面（`/area?name=<区分>`）の URL。`origin` は workbench が `/healthz` の `authzdeskOrigin` で配る
+ * authzdesk の頭（`WORKBENCH_AUTHZDESK_URL`）。配らない workbench のサーバー（CAPTURE-522 より前）では undefined。区分の名は
+ * `/` を含むので、authzdesk は道でなく query で受ける。
+ */
+export const manageHref = (origin, area) =>
+  typeof origin === "string" && origin !== "" ? `${origin.replace(/\/+$/, "")}/area?name=${encodeURIComponent(area)}` : undefined;
 
 /** 登録の欄で選べる組織。権限の欄の無い capture-ledger では、名乗りの組織（`groups`）のまま。 */
 export const formOrgs = (access, groups) => access.editOrgs ?? groups;

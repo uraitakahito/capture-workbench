@@ -93,6 +93,11 @@ const REPLAYWEB_PLAYER = optional("WORKBENCH_REPLAYWEB_PLAYER_URL", "http://127.
 const CAPTURE_PLAYER = optional("WORKBENCH_CAPTURE_PLAYER_URL", "http://127.0.0.1:8897");
 const WINDMILL = optional("WORKBENCH_WINDMILL_URL", "http://127.0.0.1:8000");
 const WORKSPACE = optional("WORKBENCH_WINDMILL_WORKSPACE", "crawler");
+/**
+ * 権限のサービス authzdesk の画面の頭。例外の画面が、区分を管理できる人に区分の画面へのリンクを出す（CAPTURE-522）。
+ * ブラウザが行く頭で、capture-ledger がサーバーから訊く宛先（`CAPTURE_LEDGER_AUTHZDESK_URL`）とは別の設定。
+ */
+const AUTHZDESK = optional("WORKBENCH_AUTHZDESK_URL", "http://127.0.0.1:8805");
 /** WACZ を検証する daemon。**鍵を持たない** —— capture-ledger が署名した URL だけを読む。 */
 const VALIDATOR = optional("WORKBENCH_VALIDATOR_URL", "http://127.0.0.1:7180");
 const auth = createAuth({ issuer: OIDC_ISSUER, clientId: OIDC_CLIENT_ID, redirectUri: REDIRECT_URI });
@@ -208,6 +213,7 @@ const server = createServer((request, reply) => {
         capturePlayerOrigin: CAPTURE_PLAYER,
         windmillOrigin: WINDMILL,
         windmillWorkspace: WORKSPACE,
+        authzdeskOrigin: AUTHZDESK,
         // 書き込みのエンドポイントの上限。workbench は欄の下に本文の大きさを出し、超えたら送る前に止める
         writeLimit: WRITE_LIMIT,
       }),

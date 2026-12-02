@@ -72,6 +72,7 @@ import {
   exemptionBody,
   EXEMPTIONS_PATH,
   exemptionsAccess,
+  manageHref,
   exemptionsHref,
   expiryDates,
   formOrgs,
@@ -3857,6 +3858,19 @@ const drawExemptions = () => {
   const said = $("exemptions-access");
   said.hidden = access.note === undefined;
   said.textContent = access.note ?? "";
+  // authzdesk の区分の画面へのリンク（区分を管理できる組織だけ。authzdesk の頭を配らない workbench のサーバーでは出さない）
+  const links = access.manage.flatMap(({ org, area }) => {
+    const href = manageHref(settings.authzdeskOrigin, area);
+    if (href === undefined) return [];
+    const a = tag("a", t("exemptions.manage.link", { org }));
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    return [a];
+  });
+  const manage = $("exemptions-manage");
+  manage.hidden = links.length === 0;
+  manage.replaceChildren(...links.flatMap((a, index) => (index === 0 ? [a] : [document.createElement("br"), a])));
   // 見られない画面に、前の取り消しの答え（「取り消しました」）を残さない
   if (!access.table) $("exemptions-answer").hidden = true;
   // 権限の欄の無い capture-ledger（editOrgs が undefined）は前のとおり出す（断りは capture-ledger が答えで言う）

@@ -55,7 +55,8 @@
  * (`GET /api/robots-exemptions`)・登録 (`POST /api/robots-exemptions`)・取り消し (`POST …/:id/revoke`)。画面から足した行と
  * 取り消しは、代役が起きている間だけ覚える。**認可は真似ない**ので、編集の権限が無い・機械の主体・ヘッダの経路の 403 も、
  * 権限を決められない 503 も出ない。名乗りの答え (`GET /api/me`) も返し、例外の権限 (`robotsExemptions`。capture-ledger の
- * CAPTURE-509 段 7a) は、名乗りの組織のどれも見られて編集できる (`meOf`)。
+ * CAPTURE-509 段 7a) は、名乗りの組織のどれも見られて編集でき、authzdesk の区分も管理できる (`meOf`。manage と区分の名
+ * area は CAPTURE-522)。
  * ページの行の `robotsExemptionId` と、判断の答えの `robotsOverridden` (どちらも v0.117.0 から) も、台本から返す。
  *
  * 試験から関数を import できるように、server は直に走らせたときだけ立てる。
@@ -1746,7 +1747,12 @@ export const meOf = (groups) => ({
   name: "sandbox",
   client: null,
   machine: false,
-  robotsExemptions: { state: "ok", organizations: Object.fromEntries(groups.map((org) => [org, { view: true, edit: true }])) },
+  robotsExemptions: {
+    state: "ok",
+    organizations: Object.fromEntries(
+      groups.map((org) => [org, { view: true, edit: true, manage: true, area: `webcapture/${org}/robots-exemptions` }]),
+    ),
+  },
 });
 
 const send = (res, status, body) => {

@@ -43,6 +43,7 @@ workbench のロジックはブラウザの側（`public/`）に在り、サー�
   "capturePlayerOrigin": "http://127.0.0.1:8897",
   "windmillOrigin": "http://127.0.0.1:8000",
   "windmillWorkspace": "crawler",
+  "authzdeskOrigin": "http://127.0.0.1:8805",
   "writeLimit": 1048576
 }
 ```
@@ -230,6 +231,7 @@ robots.txt の例外の画面（[画面](/screens/)）が使います。
 capture-ledger のエンドポイントは v0.116.0 からです。
 画面が押せないボタンを先に隠すために読む `GET /api/me`（組織ごとの閲覧と編集の権限 `robotsExemptions`）も、同じ素通しです。
 `robotsExemptions` は capture-ledger v0.122.0（CAPTURE-509）からで、無ければ画面は前のとおりです。
+組織ごとの `manage`（authzdesk の区分を管理できるか）と区分の名 `area` は v0.124.0（CAPTURE-522）からで、画面は `/healthz` の `authzdeskOrigin` と合わせて authzdesk の区分の画面へのリンクにします。無ければリンクを出しません。
 
 - 門とアクセストークンは `POST /api/crawls` と同じです（`Origin`・JSON・1 MiB）。本文の無い取り消しも `{}` を送ります。
 - **中継するのは、この形ちょうどだけ。**

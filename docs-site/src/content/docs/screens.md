@@ -1017,7 +1017,10 @@ The routes are there from capture-ledger v0.116.0, and the rows take effect in c
   (authzdesk unreachable, busy or not configured, or `/api/me` itself unreadable), the tab stays, one
   line above the table says so, and neither the form nor **Revoke** is shown. A ledger that does not
   return the permissions (before v0.122.0) gets the form and buttons as before. Only buttons that
-  cannot work are hidden; the ledger still checks every write.
+  cannot work are hidden; the ledger still checks every write. For each organization whose authzdesk
+  area you manage (its manager; `manage` in `/api/me`), a link above the table reads "Grant or revoke
+  view and edit permissions for <organization> in authzdesk ↗" and opens authzdesk's area page in a new
+  tab (from capture-ledger v0.124.0).
 - **Revoke** (取り消す) is on active rows of organizations you can edit. It asks first, naming the number, organization, host and path pattern. A revocation takes effect from the next level
   that is sent, not for levels already sent. A revoked row cannot be restored; register a new one.
 - **Register with the form below the table**: the organization (only those you can edit; not a

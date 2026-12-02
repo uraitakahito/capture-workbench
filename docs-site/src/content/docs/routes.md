@@ -46,6 +46,7 @@ Returns liveness and the settings the workbench needs.
   "capturePlayerOrigin": "http://127.0.0.1:8897",
   "windmillOrigin": "http://127.0.0.1:8000",
   "windmillWorkspace": "crawler",
+  "authzdeskOrigin": "http://127.0.0.1:8805",
   "writeLimit": 1048576
 }
 ```
@@ -273,7 +274,10 @@ These write too. The robots.txt exemptions view ([Screens](/screens/)) uses them
 Reading is `GET /api/robots-exemptions`, passed through like any other read. The ledger has these routes
 from v0.116.0. `GET /api/me` is passed through the same way; the view reads its per-organization view
 and edit permissions (`robotsExemptions`) to hide buttons that cannot work. `robotsExemptions` comes with
-capture-ledger v0.122.0 (CAPTURE-509); without it the view behaves as before.
+capture-ledger v0.122.0 (CAPTURE-509); without it the view behaves as before. The per-organization
+`manage` (whether you manage the authzdesk area) and the area name `area` come with v0.124.0 (CAPTURE-522);
+the view joins them with `authzdeskOrigin` from `/healthz` into a link to authzdesk's area page, and shows no
+link without them.
 
 - The checks and the access token are the same as `POST /api/crawls` (`Origin`, JSON, 1 MiB). A revoke
   has no body and still sends `{}`.
