@@ -2772,9 +2772,13 @@ const readingNote = (at, parts, kind = "warn") => {
 };
 const noteBold = (text) => tag("b", text);
 
-/** 受け皿の型が capture-ledger に無いときの 1 行。読む所と読む窓で同じ字。 */
+/**
+ * 受け皿の型が capture-ledger に無いときの 1 行。読む所と読む窓で同じ字。見る権限が無い人には、capture-ledger は在っても
+ * 404 を返すので、import を促さずに権限が無いと言う（一覧の `scripts.list.typesDenied` と同じ。CAPTURE-524）。
+ */
 const noteTypesMissing = (at) => {
-  readingNote(at, tNodes("scripts.note.typesMissing", { b: noteBold }), "bad");
+  if (reading.denied === true) readingNote(at, tNodes("scripts.note.typesDenied", { b: noteBold }), "muted");
+  else readingNote(at, tNodes("scripts.note.typesMissing", { b: noteBold }), "bad");
 };
 
 /** 読めなかったときの 1 行。読む所と読む窓で同じ字。 */
@@ -3048,6 +3052,8 @@ const hostTypes = async (asked) => {
  * 増やさない）。型は最初の 1 回だけ訊く（hostTypes）。
  */
 const openReading = async (asked) => {
+  // 開いている間に始める許可が替わっても、画面を開き直せば一覧の注が今の権限に合う（CAPTURE-524）
+  void loadMe();
   const ticket = ++reading.ticket;
   const stale = () => ticket !== reading.ticket;
   IN_CATALOG.ask.hidden = true;
@@ -3938,10 +3944,12 @@ const loadExemptions = async () => {
 };
 
 /**
- * 例外の権限を引き直す（`GET /api/me`）。読めない時は、権限が無いとは言わずに 1 行で言う。タブは、見られる組織が無いと
- * 分かった時だけ隠す。
+ * 名乗りの答え（`GET /api/me`）を引き直す。引くのは起動の時と、例外の画面・Capture scripts の画面を開いた時。
+ *
+ * - 例外の権限: 読めない時は、権限が無いとは言わずに 1 行で言う。タブは、見られる組織が無いと分かった時だけ隠す。
+ * - Capture scripts の一覧を見る権限（`canSubmit`。CAPTURE-524）: 読めなかった時は、前に分かった値を残す。
  */
-const loadExemptionsMe = async () => {
+const loadMe = async () => {
   const asked = ++exemptionsMeAsked;
   let status = 0;
   let body = {};
@@ -3955,8 +3963,9 @@ const loadExemptionsMe = async () => {
   }
   if (asked !== exemptionsMeAsked) return; // 後の頼みが在る
   exemptionsMe = exemptionsAccess(status, body);
-  // 同じ答えで、Capture scripts の一覧を見る権限も決める（CAPTURE-524）
-  reading.denied = scriptsDenied(status, body);
+  // 同じ答えで、Capture scripts の一覧を見る権限も決める（CAPTURE-524）。読めなかった答えで、分かっていた値を消さない
+  const denied = scriptsDenied(status, body);
+  if (denied !== undefined) reading.denied = denied;
   drawReadingList();
   $("tab-exemptions").hidden = !exemptionsMe.tab;
   syncExemptionForm();
@@ -4047,7 +4056,7 @@ const openExemptions = ({ id }) => {
   exemptionSpot = id;
   syncExemptionForm();
   drawExemptions();
-  void loadExemptionsMe();
+  void loadMe();
   void loadExemptions();
 };
 
@@ -6394,7 +6403,7 @@ const start = async () => {
   drawRules();
   syncStart(); // 上限を知ってから、欄の下の行を出す
   void refreshSchedules(); // 別の輪。クロールの表を待たせない
-  void loadExemptionsMe(); // 例外のタブを出すか（見られる組織が無いと分かれば隠す）
+  void loadMe(); // 例外のタブを出すか（見られる組織が無いと分かれば隠す）と、Capture scripts の一覧を見る権限
   await refresh();
   route();
 };

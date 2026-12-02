@@ -764,6 +764,7 @@
   "scripts.colors.failed": "色を付けられません（{said}）",
   "scripts.types.aside": "受け皿 __bh の型（capture-scripts の types/host.d.ts の写し）。クロールの変換が使う型は ts-compile-service の pin で、クロールの compiledWith.hostTypes に出ます",
   "scripts.aside.lines": "走った JS（アーカイブの custom.jsonl）とは行が合いません",
+  "scripts.note.typesDenied": "<b>受け皿の型を見る権限がありません。</b>クロールを始められる人だけが見られます。",
   "scripts.note.typesMissing": "<b>受け皿の型はまだ capture-ledger に在りません。</b>cd ../capture-ledger && pnpm run capture-scripts import .upstream/capture-scripts で入ります。",
   "scripts.note.notRegistered": "<b>{id} は登録されていません。</b>",
   "scripts.note.versionGone": "<b>v{version} は登録されていません（消されています）。</b>走った物はアーカイブの behaviors/custom.jsonl に在ります（変換後の JS）。",

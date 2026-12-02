@@ -56,6 +56,6 @@ pnpm run idp:grant    # 1 度だけ
 
 許可は名前ではなく、利用者の `sub`（Floci が付けた ID）に付きます。
 `dev:up` はこれを `grant` の段でするので、capture-ledger のクイックスタートをたどったなら、そこで済んでいます。
-許可が無いと、クロールとアーカイブの一覧は空のままで、Capture scripts の画面は「見る権限がありません」と言います。
-capture-ledger は、許可の無い名乗りに、一覧を何も無い時と同じ空で返します。
+許可が無いと、クロールの一覧は空のままで、Capture scripts の画面は「見る権限がありません」と言います。
+capture-ledger は、許可の無い名乗りに、クロールと capture scripts の一覧を何も無い時と同じ空で返します。
 workbench は、capture-ledger の `/api/me` の `canSubmit` で「見る権限が無い」を見分けます。

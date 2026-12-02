@@ -60,6 +60,6 @@ pnpm run idp:grant    # once
 
 The grant goes to the user's `sub` (the ID Floci gave it), not to its name. `dev:up` does this in its
 `grant` step, so if you followed capture-ledger's quickstart, it is already done. Without it, the
-lists of crawls and archives stay empty, and the Capture scripts screen says you may not see capture
-scripts. For a user without the permission, the ledger answers its lists as if nothing were there
-(empty), and the workbench tells "no permission" from `canSubmit` in the ledger's `/api/me`.
+list of crawls stays empty, and the Capture scripts screen says you may not see capture scripts. For a
+user without the permission, the ledger answers the crawl and capture scripts lists as if nothing were
+there (empty), and the workbench tells "no permission" from `canSubmit` in the ledger's `/api/me`.

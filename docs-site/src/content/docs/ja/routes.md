@@ -230,6 +230,7 @@ robots.txt の例外の画面（[画面](/screens/)）が使います。
 読むのは `GET /api/robots-exemptions` で、ほかの読み取りのエンドポイントと同じ素通しです。
 capture-ledger のエンドポイントは v0.116.0 からです。
 画面が押せないボタンを先に隠すために読む `GET /api/me`（組織ごとの閲覧と編集の権限 `robotsExemptions`）も、同じ素通しです。
+Capture scripts の画面も、`canSubmit` を読み、「登録が無い」の代わりに「見る権限がありません」と言います（capture-ledger は一覧を何も無い時と同じ空で返すため。CAPTURE-524）。
 `robotsExemptions` は capture-ledger v0.122.0（CAPTURE-509）からで、無ければ画面は前のとおりです。
 組織ごとの `manage`（authzdesk の区分を管理できるか）と区分の名 `area` は v0.124.0（CAPTURE-522）からで、画面は `/healthz` の `authzdeskOrigin` と合わせて authzdesk の区分の画面へのリンクにします。無ければリンクを出しません。
 
