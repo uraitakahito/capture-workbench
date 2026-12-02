@@ -80,6 +80,18 @@ export const optionsText = (options) =>
     : t("scripts.options.given", { json: JSON.stringify(options) });
 
 /**
+ * `GET /api/capture-scripts` の答えを、一覧か「見る権限が無い」かに分ける。capture-ledger は、クロールを始められない人に
+ * 404 `not found` を返す（何が走るかを見られるのは始められる人だけ。在ることも漏らさない。capture-ledger の
+ * `src/api/scripts.ts` の「認可」）。それは読めなかった失敗でなく、その人には見えない一覧 —— 画面の上の帯（`trouble`）に
+ * 出さない（CAPTURE-521）。どちらでもない答えは undefined（読めなかった失敗。帯に出す）。
+ */
+export const scriptsAnswer = (status, body) => {
+  if (status === 200 && Array.isArray(body?.scripts)) return { scripts: body.scripts, denied: false };
+  if (status === 404 && body?.error === "not found") return { scripts: [], denied: true };
+  return undefined;
+};
+
+/**
  * その id で既定の顔ぶれに入る版。`latest` は `GET /api/capture-scripts` の答え（id ごとに 1 行。既定に入らない id も
  * `enabled: false` で載る）。既定に入らない id と、載っていない id は undefined。
  */
