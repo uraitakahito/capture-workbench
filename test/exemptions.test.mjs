@@ -415,7 +415,7 @@ test("authzdesk へのリンク: 行き先は authzdesk の区分の画面で、
   // 頭の終わりの / は 1 つにする
   assert.equal(manageHref("http://127.0.0.1:8805/", AREA("acme")), "http://127.0.0.1:8805/area?name=webcapture%2Facme%2Frobots-exemptions");
   // 組の名に query を壊す字が在っても、名の中に閉じる
-  assert.equal(manageHref("http://desk.example", "webcapture/a&b=c#d/robots-exemptions"), "http://desk.example/area?name=webcapture%2Fa%26b%3Dc%23d%2Frobots-exemptions");
+  assert.equal(manageHref("http://desk.test", "webcapture/a&b=c#d/robots-exemptions"), "http://desk.test/area?name=webcapture%2Fa%26b%3Dc%23d%2Frobots-exemptions");
   // authzdesk の頭を配らない workbench のサーバー（CAPTURE-522 より前）では作らない
   for (const origin of [undefined, null, ""]) assert.equal(manageHref(origin, AREA("acme")), undefined);
 });

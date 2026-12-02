@@ -991,6 +991,7 @@
   "exemptions.access.denied": "You do not have permission to view this screen (ask your organization's administrator)",
   "exemptions.access.viewOnly": "Only people with edit permission can register or revoke",
   "exemptions.access.meFailed": "Permissions could not be checked ({said})",
+  "exemptions.manage.link": "Grant or revoke view and edit permissions for {org} in authzdesk ↗",
   "exemptions.form.legend": "Register an exemption (people with edit permission only)",
   "exemptions.form.note.links": "Followed links are lifted only when they match the path pattern, even on a row whose scope is “Followed links too”.",
   "exemptions.form.note.recorded": "Every lift is recorded in the crawl and in the WACZ.",

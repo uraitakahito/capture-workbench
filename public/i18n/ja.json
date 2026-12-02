@@ -991,6 +991,7 @@
   "exemptions.access.denied": "この画面を見る権限がありません（組織の管理者に頼んでください）",
   "exemptions.access.viewOnly": "登録・取り消しは、編集の権限がある人だけができます",
   "exemptions.access.meFailed": "権限を確かめられません（{said}）",
+  "exemptions.manage.link": "{org} の閲覧・編集の権限を authzdesk で付け外しする ↗",
   "exemptions.form.legend": "例外を登録する（編集の権限がある人だけ）",
   "exemptions.form.note.links": "辿ったリンクは、範囲が「辿ったリンクも」の行でも、path の型に当たる物だけが外れます。",
   "exemptions.form.note.recorded": "外したことは、クロールの記録と WACZ に残ります。",
