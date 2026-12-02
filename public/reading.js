@@ -80,16 +80,25 @@ export const optionsText = (options) =>
     : t("scripts.options.given", { json: JSON.stringify(options) });
 
 /**
- * `GET /api/capture-scripts` の答えを、一覧か「見る権限が無い」かに分ける。capture-ledger は、クロールを始められない人に
- * 404 `not found` を返す（何が走るかを見られるのは始められる人だけ。在ることも漏らさない。capture-ledger の
- * `src/api/scripts.ts` の「認可」）。それは読めなかった失敗でなく、その人には見えない一覧 —— 画面の上の帯（`trouble`）に
- * 出さない（CAPTURE-521）。どちらでもない答えは undefined（読めなかった失敗。帯に出す）。
+ * `GET /api/capture-scripts` の答えの一覧。クロールを始められない人に、capture-ledger は 200 の空を返す（ほかの一覧と同じ。
+ * CAPTURE-524）。v0.124.0 までの capture-ledger は 404 `not found` を返したので、それも空の一覧に読む —— 読めなかった
+ * 失敗でなく、その人には見えない一覧で、画面の上の帯（`trouble`）に出さない（CAPTURE-521）。見る権限が無いかは、ここでなく
+ * `/api/me` の `canSubmit` で見分ける（`scriptsDenied`）。どちらでもない答えは undefined（読めなかった失敗。帯に出す）。
  */
 export const scriptsAnswer = (status, body) => {
-  if (status === 200 && Array.isArray(body?.scripts)) return { scripts: body.scripts, denied: false };
-  if (status === 404 && body?.error === "not found") return { scripts: [], denied: true };
+  if (status === 200 && Array.isArray(body?.scripts)) return body.scripts;
+  if (status === 404 && body?.error === "not found") return [];
   return undefined;
 };
+
+/**
+ * Capture scripts の一覧を見る権限が無いか。`GET /api/me` の答え（`status`・`body`）の `canSubmit` で決める —— capture-ledger が
+ * 一覧を見せるのは、クロールを始められる人だけ（`src/api/scripts.ts` の「認可」）。`canSubmit` を読めた時だけ true か false。
+ * まだ読んでいない・読めなかった時は undefined —— 画面は「見る権限が無い」も「登録が無い（import せよ）」も言わない
+ * （始められない人に import を促さない。CAPTURE-521）。
+ */
+export const scriptsDenied = (status, body) =>
+  status === 200 && typeof body?.canSubmit === "boolean" ? !body.canSubmit : undefined;
 
 /**
  * その id で既定の顔ぶれに入る版。`latest` は `GET /api/capture-scripts` の答え（id ごとに 1 行。既定に入らない id も

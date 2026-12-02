@@ -764,6 +764,7 @@
   "scripts.colors.failed": "Cannot color the source ({said})",
   "scripts.types.aside": "The types of __bh (a copy of types/host.d.ts in capture-scripts). The types a crawl's compile step uses are the ones ts-compile-service pins, and they show in the crawl's compiledWith.hostTypes",
   "scripts.aside.lines": "The line numbers differ from those of the JavaScript that ran (custom.jsonl in the archive)",
+  "scripts.note.typesDenied": "<b>You may not see the types of __bh.</b> Only people who may start crawls can see them.",
   "scripts.note.typesMissing": "<b>The types of __bh are not in capture-ledger yet.</b> cd ../capture-ledger && pnpm run capture-scripts import .upstream/capture-scripts brings them in.",
   "scripts.note.notRegistered": "<b>{id} is not registered.</b>",
   "scripts.note.versionGone": "<b>v{version} is not registered (it has been removed).</b> What ran is in the archive's behaviors/custom.jsonl (the compiled JavaScript).",

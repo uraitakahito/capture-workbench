@@ -273,7 +273,9 @@ These write too. The robots.txt exemptions view ([Screens](/screens/)) uses them
 `POST /api/robots-exemptions` registers a row and `POST /api/robots-exemptions/:id/revoke` revokes one.
 Reading is `GET /api/robots-exemptions`, passed through like any other read. The ledger has these routes
 from v0.116.0. `GET /api/me` is passed through the same way; the view reads its per-organization view
-and edit permissions (`robotsExemptions`) to hide buttons that cannot work. `robotsExemptions` comes with
+and edit permissions (`robotsExemptions`) to hide buttons that cannot work, and the Capture scripts screen
+reads `canSubmit` to say you may not see capture scripts instead of saying none are registered (the ledger
+answers the list as if nothing were there; CAPTURE-524). `robotsExemptions` comes with
 capture-ledger v0.122.0 (CAPTURE-509); without it the view behaves as before. The per-organization
 `manage` (whether you manage the authzdesk area) and the area name `area` come with v0.124.0 (CAPTURE-522);
 the view joins them with `authzdeskOrigin` from `/healthz` into a link to authzdesk's area page, and shows no

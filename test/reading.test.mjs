@@ -15,6 +15,7 @@ import {
   parseReading,
   readingHref,
   scriptsAnswer,
+  scriptsDenied,
   standingOf,
   TYPES_HREF,
 } from "../public/reading.js";
@@ -217,11 +218,12 @@ test("画面（app.js）が引く字: 版のリンクの印・書きかけの確
   assert.equal(inEnglish(told), "Template: copied autoscroll v2. Changed the id on line 33 to inline-my-autoscroll.");
 });
 
-test("scriptsAnswer: 一覧・見る権限が無い（capture-ledger の 404）・読めなかった失敗を分ける（CAPTURE-521）", () => {
+test("scriptsAnswer: 一覧と読めなかった失敗を分け、v0.124.0 までの capture-ledger の 404 は空の一覧に読む（CAPTURE-521・524）", () => {
   const scripts = [{ id: "scroll", version: 3, sites: [], enabled: true }];
-  assert.deepEqual(scriptsAnswer(200, { scripts }), { scripts, denied: false });
-  // クロールを始められない人。帯に出さず、空の一覧として描く
-  assert.deepEqual(scriptsAnswer(404, { error: "not found" }), { scripts: [], denied: true });
+  assert.deepEqual(scriptsAnswer(200, { scripts }), scripts);
+  // クロールを始められない人への今の答え（200 の空）と、v0.124.0 までの答え（404）。帯に出さず、空の一覧として描く
+  assert.deepEqual(scriptsAnswer(200, { scripts: [] }), []);
+  assert.deepEqual(scriptsAnswer(404, { error: "not found" }), []);
   // ほかの 404・ほかの状態・形の違う 200 は、読めなかった失敗（呼ぶ側が帯に出す）
   assert.equal(scriptsAnswer(404, { error: "route missing" }), undefined);
   assert.equal(scriptsAnswer(404, {}), undefined);
@@ -229,4 +231,15 @@ test("scriptsAnswer: 一覧・見る権限が無い（capture-ledger の 404）�
   assert.equal(scriptsAnswer(503, { error: "not found" }), undefined);
   assert.equal(scriptsAnswer(200, {}), undefined);
   assert.equal(scriptsAnswer(200, undefined), undefined);
+});
+
+test("scriptsDenied: /api/me の canSubmit を読めた時だけ決める（CAPTURE-524）", () => {
+  assert.equal(scriptsDenied(200, { canSubmit: false }), true);
+  assert.equal(scriptsDenied(200, { canSubmit: true }), false);
+  // まだ読んでいない・読めなかった・欄が無い時は決めない（「登録が無い」も「見る権限が無い」も出さない）
+  assert.equal(scriptsDenied(undefined, undefined), undefined);
+  assert.equal(scriptsDenied(0, { error: "offline" }), undefined);
+  assert.equal(scriptsDenied(502, { error: "upstream" }), undefined);
+  assert.equal(scriptsDenied(401, { login: "/login" }), undefined);
+  assert.equal(scriptsDenied(200, {}), undefined);
 });
