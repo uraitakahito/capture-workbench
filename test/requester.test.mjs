@@ -14,16 +14,18 @@ import {
 } from "../public/requester.js";
 
 /**
- * クロールを誰が・どこから始めたかの字（CAPTURE-450）。capture-ledger が行に残す写し（名前・app client・申告の席の名前・
+ * クロールを誰が・どこから始めたかの字（CAPTURE-450）。capture-ledger が行に残す写し（名前・app client・申告のセッション名・
  * 「いま撮る」を押した者）を、一覧の「始めた人」・開いた行の 1 行・出どころで絞る chip にする。
  * 写しを持たない行（古い capture-ledger・それより前の行）は、今までどおり主体の ID で出す。
  */
-const human = { requestedBy: "3f1c-sub", orgId: "acme", requestedByName: "alice", requestedClient: "workbench", requestedActor: null, schedule: null };
-const agent = { requestedBy: "ai-client-id", orgId: "acme", requestedByName: "ai", requestedClient: "ai", requestedActor: "swe-seat-1", schedule: null };
+const human = { requestedBy: "3f1c-sub", orgId: "acme", requestedByName: "alice", requestedClient: "workbench", requestedSessionName: null, schedule: null };
+const agent = { requestedBy: "ai-client-id", orgId: "acme", requestedByName: "ai", requestedClient: "ai", requestedSessionName: "capture-525-swe.1", schedule: null };
+// capture-ledger v0.126.0 より前は、申告の名前を古い欄 requestedActor で返す
+const agentOldLedger = { ...agent, requestedSessionName: undefined, requestedActor: "capture-525-swe.1" };
 // 古い capture-ledger は欄そのものを返さない。新しい capture-ledger の古い行は null を返す。どちらも同じに扱う
 const oldLedger = { requestedBy: "old-sub", orgId: "acme", schedule: null };
-const oldRow = { ...oldLedger, requestedByName: null, requestedClient: null, requestedActor: null, runRequestedBy: null, runRequestedByName: null };
-const scheduled = { requestedBy: "3f1c-sub", orgId: "acme", requestedByName: "alice", requestedClient: null, requestedActor: null, schedule: { id: "s1", name: "毎朝" }, scheduledFor: null, runRequestedBy: "bob-sub", runRequestedByName: "bob" };
+const oldRow = { ...oldLedger, requestedByName: null, requestedClient: null, requestedSessionName: null, requestedActor: null, runRequestedBy: null, runRequestedByName: null };
+const scheduled = { requestedBy: "3f1c-sub", orgId: "acme", requestedByName: "alice", requestedClient: null, requestedSessionName: null, schedule: { id: "s1", name: "毎朝" }, scheduledFor: null, runRequestedBy: "bob-sub", runRequestedByName: "bob" };
 
 test("始めた人: 名前が在れば名前を出し、主体の ID は title に", () => {
   const who = whoOf(human);
@@ -37,17 +39,31 @@ test("始めた人: 名前を持たない行は、今までどおり主体の ID
   }
 });
 
-test("印: app client の名前と、申告の席の名前（申告と書く）", () => {
+test("印: app client の名前と、申告のセッション名（申告と書く）", () => {
   const marks = whoMarks(agent);
   assert.deepEqual(
     marks.map((mark) => [mark.kind, mark.text]),
     [
       ["client", "ai"],
-      ["actor", "席 swe-seat-1（申告）"],
+      ["session", "セッション capture-525-swe.1（申告）"],
     ],
   );
   // 申告は確かめていない物。title がそう言う
   assert.match(marks[1].title, /確かめていない/);
+});
+
+test("印: v0.126.0 より前の capture-ledger の古い欄 requestedActor も読む", () => {
+  assert.deepEqual(
+    whoMarks(agentOldLedger).map((mark) => [mark.kind, mark.text]),
+    [
+      ["client", "ai"],
+      ["session", "セッション capture-525-swe.1（申告）"],
+    ],
+  );
+  // 新しい欄が空なら古い欄に戻る。両方に在れば新しい欄
+  assert.equal(whoMarks({ ...agentOldLedger, requestedSessionName: "" })[1].text, "セッション capture-525-swe.1（申告）");
+  assert.equal(whoMarks({ ...agent, requestedActor: "old-name" })[1].text, "セッション capture-525-swe.1（申告）");
+  assert.equal(whoMarks({ ...agent, requestedSessionName: null, requestedActor: null }).length, 1);
 });
 
 test("印: 人が画面から始めた行は、app client だけ", () => {
@@ -81,7 +97,7 @@ test("出どころ: 定期が先、次に app client の名前、どちらも無
 });
 
 test("chip: 一覧に在る出どころだけを、数つきで並べる", () => {
-  const chips = originChips([human, agent, { ...agent, requestedActor: "x" }, scheduled, oldRow]);
+  const chips = originChips([human, agent, { ...agent, requestedSessionName: "x" }, scheduled, oldRow]);
   assert.deepEqual(
     chips.map((chip) => [chip.id, chip.text]),
     [
@@ -108,11 +124,11 @@ test("絞る: 選んだ出どころの行だけ。「すべて」と、一覧に
   assert.equal(withOrigin(all, "client:gone"), all);
 });
 
-test("開いた行: 名前・主体の ID・組織・app client・申告の席を 1 行で言う", () => {
-  assert.equal(
-    startedByLine(agent),
-    "始めた人: ai（主体の ID ai-client-id）・組織 acme・app client ai・席 swe-seat-1（申告。確かめていない）",
-  );
+test("開いた行: 名前・主体の ID・組織・app client・申告のセッション名を 1 行で言う", () => {
+  const line = "始めた人: ai（主体の ID ai-client-id）・組織 acme・app client ai・セッション capture-525-swe.1（申告。確かめていない）";
+  assert.equal(startedByLine(agent), line);
+  // v0.126.0 より前の capture-ledger の古い欄でも同じ 1 行
+  assert.equal(startedByLine(agentOldLedger), line);
 });
 
 test("開いた行: 定期の回は、押した人も言う", () => {

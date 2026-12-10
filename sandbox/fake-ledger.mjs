@@ -134,11 +134,15 @@ export const scenarioAt = (c, now) => ({
 /**
  * 始めた時の名前・app client・申告の名前 (capture-ledger v0.112.0。CAPTURE-450)。台本に無い行は null ——
  * 本物でも、それより前の行・定期の回・名前を書いていない app client は null。一覧と 1 本が同じ形で返す。
+ * 申告のセッション名は v0.126.0 から `requestedSessionName` で、古い名 `requestedActor` にも同じ値を載せる
+ * (v0.127.0 で消える。CAPTURE-525)。台本に古い欄 `requestedActor` だけを書いた行は、v0.126.0 より前の答えの形
+ * (新しい欄が null) で返し、画面の読み替えを試す。
  */
 const requesterNamesOf = (c) => ({
   requestedByName: c.requestedByName ?? null,
   requestedClient: c.requestedClient ?? null,
-  requestedActor: c.requestedActor ?? null,
+  requestedSessionName: c.requestedSessionName ?? null,
+  requestedActor: c.requestedSessionName ?? c.requestedActor ?? null,
 });
 
 /** 定期の回の「いま撮る」を押した主体と名前 (capture-ledger v0.113.0)。期限の回と手で始めた行は null。 */
@@ -206,7 +210,8 @@ export const spoken = (row, lang) => {
  * (`replayBundle`) が v0.73.0 から、`pagesFailed` が v0.77.0 から (capture-ledger と同じく、ページの行の failed を数える)、
  * 定期の回の欄が v0.87.0 から、`dispatch` が v0.98.0 から、`linksRecorded` が v0.99.0 から、始めた者の名前と出どころ
  * (`requestedByName`・`requestedClient`・`requestedActor`) が v0.112.0 から、「いま撮る」を押した者
- * (`runRequestedBy`・`runRequestedByName`) が v0.113.0 から足された (CAPTURE-450)。
+ * (`runRequestedBy`・`runRequestedByName`) が v0.113.0 から足された (CAPTURE-450)。申告のセッション名
+ * (`requestedSessionName`) は v0.126.0 から (CAPTURE-525)。
  * 時刻は台本の「何秒前」から、now (代役が起きた時刻) を基準に組む。走行中は終わりが無い。
  */
 export const crawlRow = (c, now) => ({
@@ -1691,6 +1696,7 @@ export const submittedRow = (row, now) => {
     // 画面の「始める」で受けた行。本物では、サインインした人の名前と、画面の app client の名前が残る
     requestedByName: "sandbox",
     requestedClient: "workbench",
+    requestedSessionName: null,
     requestedActor: null,
     orgId: "acme",
     startedAt: new Date(row.startedAt).toISOString(),

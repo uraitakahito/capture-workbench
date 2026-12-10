@@ -111,7 +111,7 @@ const NOW = Date.parse("2026-10-12T12:00:00.000Z");
 /**
  * capture-ledger の src/api/crawls.ts が /api/crawls の 1 行に返す欄 (v0.57.4 の欄に、`replayBundle` が v0.73.0、`pagesFailed` が v0.77.0、
  * 定期の回の欄が v0.87.0、`dispatch` が v0.98.0、`linksRecorded` が v0.99.0、始めた者の名前と出どころが v0.112.0、
- * 「いま撮る」を押した者が v0.113.0 から、文の鍵と埋めた値が v0.118.0 から。v0.118.0 と同じ)。
+ * 「いま撮る」を押した者が v0.113.0 から、文の鍵と埋めた値が v0.118.0 から、申告のセッション名が v0.126.0 から。v0.126.0 と同じ)。
  */
 const LEDGER_CRAWL_KEYS = [
   "crawlId",
@@ -122,6 +122,8 @@ const LEDGER_CRAWL_KEYS = [
   // 始めた時の名前・app client・申告の名前 (capture-ledger CAPTURE-450)
   "requestedByName",
   "requestedClient",
+  // 申告のセッション名と、その古い名 (capture-ledger CAPTURE-525。requestedActor は v0.127.0 で消える)
+  "requestedSessionName",
   "requestedActor",
   "orgId",
   "startedAt",
@@ -292,6 +294,16 @@ test("予定を作るエンドポイントは、capture-ledger と同じ文で�
   assert.equal(made.status, 201);
   assert.equal(made.row.name, "a");
   assert.deepEqual(made.row.seeds, ["https://site.test/"]);
+});
+
+test("申告のセッション名: 新しい欄の行は古い欄にも同じ値、古い欄だけの行は v0.126.0 より前の形で返す", () => {
+  const byId = new Map(scenario.crawls.map((c) => [c.crawlId, crawlRow(c, NOW)]));
+  const fresh = byId.get("5b0c0002-6a1e-4000-8000-000000000002");
+  assert.equal(fresh.requestedSessionName, "capture-525-swe.1");
+  assert.equal(fresh.requestedActor, "capture-525-swe.1");
+  const old = byId.get("5b0c0009-6a1e-4000-8000-000000000009");
+  assert.equal(old.requestedSessionName, null);
+  assert.equal(old.requestedActor, "capture-511-devops.1");
 });
 
 test("クロールの 1 行は、capture-ledger の /api/crawls と同じ欄を持つ", () => {
