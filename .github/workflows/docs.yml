@@ -10,7 +10,7 @@ name: docs
 # fork のブランチは、ここでは build しない (その fork が、公開される中身を選べてしまう)。
 # PR の検査は site.yml (deploy を持たない) が見る。
 # github-pages の環境も、v* のタグからの deploy だけを許す。
-# 公開し直すときは、タグを指して起こす (gh workflow run docs.yml --ref vX.Y.Z)。
+# 公開し直すときは、タグを指して起こす (gh workflow run docs.yml --ref vX.Y.Z)。落ちた回の re-run は使わない (下の deploy の註)。
 
 on:
   push:
@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -57,5 +57,17 @@ jobs:
         with:
           path: docs-site/dist
 
+      # 上げた直後の deploy が、artifact を「0 個」と見て落ちることがある (上げた物が一覧に
+      # 出るまでの GitHub 側の遅れ。actions/deploy-pages#451。v0.69.0 の回 48635997286)。
+      # 落ちても job を止めず、間を置いて同じ回の中で 1 度だけやり直す。同じ回の中なら
+      # artifact は 1 つのままなので重ならない (落ちた回の re-run は 2 つ目を上げて重なり、また落ちる)。
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.deployment.outcome == 'failure'
+        run: |
+          echo "::warning::deploy-pages が落ちたので、30 秒おいて 1 度やり直す"
+          sleep 30
+      - id: deployment-retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5

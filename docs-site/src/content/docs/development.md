@@ -384,7 +384,8 @@ npm run docs:shots -- start crawls   # only the named ones
 
 Merging into main does not change Pages. The docs that are published are the docs of a released
 version (the github-pages environment also only accepts deployments from `v*` tags). To publish
-again, point at the tag: `gh workflow run docs.yml --ref vX.Y.Z`.
+again, point at the tag: `gh workflow run docs.yml --ref vX.Y.Z`. Do not re-run a failed run: the
+re-run uploads a second `github-pages` artifact to the same run, and the deploy fails again on the two.
 
 Dependabot updates docs-site's dependencies once a week, grouped into one PR. `audit.yml` checks
 its lockfile for known vulnerabilities every day.

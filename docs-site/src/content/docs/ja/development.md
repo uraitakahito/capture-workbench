@@ -316,6 +316,7 @@ npm run docs:shots -- start crawls   # 名指した絵だけ
 main にマージしただけでは、Pages は変わりません。
 公開する docs を、出した版の docs にするためです（github-pages の環境も、`v*` のタグからの配備だけを許します）。
 公開し直すときは、タグを指して `gh workflow run docs.yml --ref vX.Y.Z` です。
+落ちた回の re-run は使いません（同じ回に 2 つ目の `github-pages` の artifact を上げるので、deploy が 2 つを見てまた落ちます）。
 
 docs-site の依存は、Dependabot が週に 1 度、1 本の PR にまとめて上げます。
 既知の脆弱性は、`audit.yml` が毎日 lockfile を見ます。
