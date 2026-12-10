@@ -2,7 +2,8 @@
   "//": [
     "サンドボックスの台本。capture-ledger の代役 (fake-ledger.mjs) が、要求のたびにこれを読んで答える。",
     "書き換えると、代役を起こし直さずに画面に出る (workbench は、走行中の行があれば 2 秒、無ければ 30 秒ごとに引く)。",
-    "crawls: requestedByName・requestedClient・requestedActor は、始めた時の名前・app client・申告の席の名前 (capture-ledger v0.112.0。CAPTURE-450)。",
+    "crawls: requestedByName・requestedClient・requestedSessionName は、始めた時の名前・app client・申告のセッション名 (capture-ledger v0.112.0・v0.126.0。CAPTURE-450・525)。",
+    "        requestedActor は申告のセッション名の古い欄。これだけを書いた行は v0.126.0 より前の答えの形で返る (画面の読み替えを試す行)。",
     "        書かない行は null (それより前の行の形) で、一覧は主体の ID (requestedBy。省けば sandbox) を出す。",
     "crawls: 時刻は startedSecondsAgo (代役が起きた時より何秒前に始まったか) と tookSeconds (かかった秒) で書く。",
     "        running の行は終わりが無く、かかった時間が引くたびに伸びる。",
@@ -121,7 +122,7 @@
     },
     {
       "crawlId": "5b0c0002-6a1e-4000-8000-000000000002",
-      "requestedBy": "5q8k2m7c1v9x4b6n0p3r", "requestedByName": "ai", "requestedClient": "ai", "requestedActor": "swe-seat-1",
+      "requestedBy": "5q8k2m7c1v9x4b6n0p3r", "requestedByName": "ai", "requestedClient": "ai", "requestedSessionName": "capture-525-swe.1",
       "state": "succeeded",
       "stopReason": "max_depth",
       "seeds": [
@@ -970,7 +971,7 @@
     },
     {
       "crawlId": "5b0c0009-6a1e-4000-8000-000000000009",
-      "requestedBy": "5q8k2m7c1v9x4b6n0p3r", "requestedByName": "ai", "requestedClient": "ai", "requestedActor": "devops-seat-2",
+      "requestedBy": "5q8k2m7c1v9x4b6n0p3r", "requestedByName": "ai", "requestedClient": "ai", "requestedActor": "capture-511-devops.1",
       "state": "succeeded",
       "stopReason": "completed",
       "seeds": [

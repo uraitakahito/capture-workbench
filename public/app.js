@@ -1425,7 +1425,7 @@ const drawCrawls = () => {
       badge.title = mark.title;
       who.append(" ", badge);
     }
-    // app client・申告の席の名前・「いま撮る」を押した人。定期の印の後ろに並べる
+    // app client・申告のセッション名・「いま撮る」を押した人。定期の印の後ろに並べる
     for (const extra of whoMarks(crawl)) {
       const badge = tag("span", extra.text, `who-mark ${extra.kind}`);
       badge.title = extra.title;
