@@ -22,7 +22,9 @@
     "GHSA-9j36-46c5-8qff・GHSA-4x64-245j-54h4（moderate、修正版は 8.1.0）の対象で、7 系に修正版は無い。",
     "8 系は ESM だけになったが、API は同じ（Node 20.19 からの require(esm) で CommonJS からも読める）。",
     "Dependabot の security update では直らない（更新の道が @astrojs/starlight を下げるため updater が断る）。",
-    "外す条件: svgo が、css-what を 8.1.0 以上で要求する版を出したとき。"
+    "要求する所が 2 か所あり、どの道から来ても揃えるので、親 > 子 の入れ子でなく top-level に書く。",
+    "外す条件: svgo と css-select（svgo が連れてくる版）が、どちらも css-what を 8.1.0 以上で要求する版を出したとき",
+    "（overrides を外して npm ls css-what に 8.1.0 未満が出ないとき）。"
   ],
   "name": "capture-workbench-docs-site",
   "type": "module",
