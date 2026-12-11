@@ -1,5 +1,5 @@
 /**
- * 語の取り違えを見張る。`npm run check` の中で走る。規則は下の RULES の 17 個。
+ * 語の取り違えを見張る。`npm run check` の中で走る。規則は下の RULES の 18 個。
  *
  * ## なぜ要るのか
  *
@@ -85,6 +85,10 @@
  *   WARC の記録・通信の記録と取り違えるので、名詞は「乱数の記録」と修飾を付ける。乱数と並ぶ形と、乱数の字の無い
  *   よく戻る形（控えるスクリプト・控えた取り込み・控えなかった取り込み）だけを見るので、
  *   ほかの意味の「控え」（docs の絵の控え・控えめ）は見ない。browserhive・capture-ledger・capture-scheduler も見張っている
+ * - **呼び手が申告する名前は「セッションの名前」と書き、欄は `requestedSessionName` と書く。** 2026-12 に（Jira CAPTURE-525）、
+ *   capture-ledger が v0.126.0 で新しい名を足して古い名と並べて返し、v0.127.0 で古い名を消した。画面も v0.69.1 で
+ *   古い欄を読むのをやめた。古い識別子（答えの欄・列・見出し・環境変数）を書くと、もう返らない欄を読み続ける。
+ *   形の並びで見る（OLD_SESSION_NAME）。capture-ledger も同じ規則で見張っている
  *
  * 書き手（人と Claude）は長くこの形で書いてきたので、見張らなければ戻ってくる。
  *
@@ -195,6 +199,12 @@ const OLD_REPLAY_NAMES =
  */
 const OLD_SUITE =
   /(?<![-/.=`\w])crawler ?(?:の|で|が|を|は|に|と|全体|—)|<h1>crawler<\/h1>|\bcrawler repos(?:itories)?\b|\ball of crawler\b|\b[Tt]he crawler's development\b|\b[Tt]he crawler (?:shares|produces)\b/u;
+
+/**
+ * 申告の名前の古い識別子（CAPTURE-525。capture-ledger v0.127.0 で消えた）。見出しは小文字でも書くので、大文字小文字を
+ * 問わない。足すときは、今の名（`requestedSessionName`・`X-Capture-ledger-Session-Name` など）に当たらないことを確かめる。
+ */
+const OLD_SESSION_NAME = /requestedActor|requested_actor|X-Capture-ledger-Actor|CAPTURE_LEDGER_ACTOR/iu;
 
 const RULES = [
   {
@@ -331,6 +341,21 @@ const RULES = [
       "乱数を記録するスクリプト",
       "dedicated worker の script",
       "npm run scripts:check",
+    ],
+  },
+  {
+    find: (line) => OLD_SESSION_NAME.test(line),
+    say:
+      "申告の名前の古い識別子が残っています。capture-ledger の答えの欄は requestedSessionName、列は requested_session_name、" +
+      "見出しは X-Capture-ledger-Session-Name、環境変数は CAPTURE_LEDGER_SESSION_NAME と書きます（CAPTURE-525。" +
+      "capture-ledger v0.127.0 で古い名を消した）。",
+    hits: ["crawl.requestedActor", "requested_actor", "x-capture-ledger-actor: swe.1", "CAPTURE_LEDGER_ACTOR=swe.1"],
+    misses: [
+      "crawl.requestedSessionName",
+      "requested_session_name",
+      "X-Capture-ledger-Session-Name",
+      "CAPTURE_LEDGER_SESSION_NAME",
+      "github.actor",
     ],
   },
 ];

@@ -5,8 +5,8 @@
  *
  * capture-ledger が残すのは 5 つ。`requestedBy`（主体の ID。認可に使う物）のほかは、読むための写し:
  * `requestedByName`（読める名前）・`requestedClient`（どの app client のトークンか）・`requestedSessionName`（呼び手が
- * 自分で書いたセッション名。**確かめていない**ので「申告」と書いて出す。capture-ledger v0.126.0 より前の名は
- * `requestedActor` で、無ければそちらを読む）・`runRequestedByName`（定期の回の「いま撮る」を
+ * 自分で書いたセッション名。**確かめていない**ので「申告」と書いて出す。この名は capture-ledger v0.126.0 から。前の名は
+ * v0.69.1 で読むのをやめた。CAPTURE-525）・`runRequestedByName`（定期の回の「いま撮る」を
  * 押した者）。古い capture-ledger（v0.112.0 より前）と、それより前の行は、写しを持たない —— そのときは今までどおり
  * 主体の ID を出す。
  */
@@ -14,12 +14,6 @@ import { t } from "./i18n.js";
 
 /** 欄が無い（古い capture-ledger）のも null（分からない行）のも、同じ「無い」。 */
 const has = (value) => typeof value === "string" && value !== "";
-
-/**
- * 申告のセッション名。capture-ledger v0.126.0 から `requestedSessionName`、それより前は `requestedActor`（v0.127.0 で
- * 答えから消える。CAPTURE-525）。新しい欄が無いか空なら古い欄を読む。
- */
-const sessionNameOf = (crawl) => (has(crawl.requestedSessionName) ? crawl.requestedSessionName : crawl.requestedActor);
 
 /**
  * 一覧の「始めた人」の字。名前が在れば名前、無ければ主体の ID。組織は今までどおり後ろに付ける。
@@ -46,11 +40,10 @@ export const whoMarks = (crawl) => {
       title: t("crawls.who.clientTitle", { client: crawl.requestedClient }),
     });
   }
-  const sessionName = sessionNameOf(crawl);
-  if (has(sessionName)) {
+  if (has(crawl.requestedSessionName)) {
     marks.push({
       kind: "session",
-      text: t("crawls.who.session", { name: sessionName }),
+      text: t("crawls.who.session", { name: crawl.requestedSessionName }),
       title: t("crawls.who.sessionTitle"),
     });
   }
@@ -124,8 +117,7 @@ export const startedByLine = (one) => {
   ];
   if (has(one.orgId)) parts.push(t("crawls.detail.byOrg", { org: one.orgId }));
   if (has(one.requestedClient)) parts.push(t("crawls.detail.byClient", { client: one.requestedClient }));
-  const sessionName = sessionNameOf(one);
-  if (has(sessionName)) parts.push(t("crawls.detail.bySession", { name: sessionName }));
+  if (has(one.requestedSessionName)) parts.push(t("crawls.detail.bySession", { name: one.requestedSessionName }));
   const pressed = has(one.runRequestedByName) ? one.runRequestedByName : one.runRequestedBy;
   if (has(pressed)) parts.push(t("crawls.detail.byPressed", { name: pressed }));
   return t("crawls.detail.startedBy", { who: parts.join(t("crawls.detail.bySeparator")) });
