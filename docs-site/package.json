@@ -17,7 +17,14 @@
     "外す条件: @expressive-code/core が、postcss-nested を 7 以上で要求する版を出したとき。",
     "mermaid > katex: mermaid が katex を ^0.16 系で要求する。0.16 系は GHSA-238p-pmpm-9mq7",
     "（low、修正版は 0.18.2）の対象。",
-    "外す条件: mermaid が、katex を 0.18.2 以上で要求する版を出したとき。"
+    "外す条件: mermaid が、katex を 0.18.2 以上で要求する版を出したとき。",
+    "css-what: astro が連れてくる svgo 4.1.0 と css-select 6 が ^7.0.0 を要求する。7 系は GHSA-2xp8-p559-r942・",
+    "GHSA-9j36-46c5-8qff・GHSA-4x64-245j-54h4（moderate、修正版は 8.1.0）の対象で、7 系に修正版は無い。",
+    "8 系は ESM だけになったが、API は同じ（Node 20.19 からの require(esm) で CommonJS からも読める）。",
+    "Dependabot の security update では直らない（更新の道が @astrojs/starlight を下げるため updater が断る）。",
+    "要求する所が 2 か所あり、どの道から来ても揃えるので、親 > 子 の入れ子でなく top-level に書く。",
+    "外す条件: svgo と css-select（svgo が連れてくる版）が、どちらも css-what を 8.1.0 以上で要求する版を出したとき",
+    "（overrides を外して npm ls css-what に 8.1.0 未満が出ないとき）。"
   ],
   "name": "capture-workbench-docs-site",
   "type": "module",
@@ -41,6 +48,7 @@
     "sharp": "^0.35.5"
   },
   "overrides": {
+    "css-what": "^8.1.0",
     "@expressive-code/core": {
       "postcss-nested": "^7.0.2"
     },
