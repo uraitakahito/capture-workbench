@@ -122,9 +122,8 @@ const LEDGER_CRAWL_KEYS = [
   // 始めた時の名前・app client・申告の名前 (capture-ledger CAPTURE-450)
   "requestedByName",
   "requestedClient",
-  // 申告のセッション名と、その古い名 (capture-ledger CAPTURE-525。requestedActor は v0.127.0 で消える)
+  // 申告のセッション名 (capture-ledger CAPTURE-525。前の名は v0.127.0 で消えた)
   "requestedSessionName",
-  "requestedActor",
   "orgId",
   "startedAt",
   "finishedAt",
@@ -296,14 +295,11 @@ test("予定を作るエンドポイントは、capture-ledger と同じ文で�
   assert.deepEqual(made.row.seeds, ["https://site.test/"]);
 });
 
-test("申告のセッション名: 新しい欄の行は古い欄にも同じ値、古い欄だけの行は v0.126.0 より前の形で返す", () => {
+test("申告のセッション名: 台本に書いた行はその名、書かない行は null で返す", () => {
   const byId = new Map(scenario.crawls.map((c) => [c.crawlId, crawlRow(c, NOW)]));
-  const fresh = byId.get("5b0c0002-6a1e-4000-8000-000000000002");
-  assert.equal(fresh.requestedSessionName, "capture-525-swe.1");
-  assert.equal(fresh.requestedActor, "capture-525-swe.1");
-  const old = byId.get("5b0c0009-6a1e-4000-8000-000000000009");
-  assert.equal(old.requestedSessionName, null);
-  assert.equal(old.requestedActor, "capture-511-devops.1");
+  assert.equal(byId.get("5b0c0002-6a1e-4000-8000-000000000002").requestedSessionName, "capture-525-swe.1");
+  assert.equal(byId.get("5b0c0009-6a1e-4000-8000-000000000009").requestedSessionName, "capture-511-devops.1");
+  assert.equal(byId.get("5b0c0001-6a1e-4000-8000-000000000001").requestedSessionName, null);
 });
 
 test("クロールの 1 行は、capture-ledger の /api/crawls と同じ欄を持つ", () => {

@@ -20,11 +20,9 @@ import {
  */
 const human = { requestedBy: "3f1c-sub", orgId: "acme", requestedByName: "alice", requestedClient: "workbench", requestedSessionName: null, schedule: null };
 const agent = { requestedBy: "ai-client-id", orgId: "acme", requestedByName: "ai", requestedClient: "ai", requestedSessionName: "capture-525-swe.1", schedule: null };
-// capture-ledger v0.126.0 より前は、申告の名前を古い欄 requestedActor で返す
-const agentOldLedger = { ...agent, requestedSessionName: undefined, requestedActor: "capture-525-swe.1" };
 // 古い capture-ledger は欄そのものを返さない。新しい capture-ledger の古い行は null を返す。どちらも同じに扱う
 const oldLedger = { requestedBy: "old-sub", orgId: "acme", schedule: null };
-const oldRow = { ...oldLedger, requestedByName: null, requestedClient: null, requestedSessionName: null, requestedActor: null, runRequestedBy: null, runRequestedByName: null };
+const oldRow = { ...oldLedger, requestedByName: null, requestedClient: null, requestedSessionName: null, runRequestedBy: null, runRequestedByName: null };
 const scheduled = { requestedBy: "3f1c-sub", orgId: "acme", requestedByName: "alice", requestedClient: null, requestedSessionName: null, schedule: { id: "s1", name: "毎朝" }, scheduledFor: null, runRequestedBy: "bob-sub", runRequestedByName: "bob" };
 
 test("始めた人: 名前が在れば名前を出し、主体の ID は title に", () => {
@@ -52,18 +50,9 @@ test("印: app client の名前と、申告のセッション名（申告と書�
   assert.match(marks[1].title, /確かめていない/);
 });
 
-test("印: v0.126.0 より前の capture-ledger の古い欄 requestedActor も読む", () => {
-  assert.deepEqual(
-    whoMarks(agentOldLedger).map((mark) => [mark.kind, mark.text]),
-    [
-      ["client", "ai"],
-      ["session", "セッション capture-525-swe.1（申告）"],
-    ],
-  );
-  // 新しい欄が空なら古い欄に戻る。両方に在れば新しい欄
-  assert.equal(whoMarks({ ...agentOldLedger, requestedSessionName: "" })[1].text, "セッション capture-525-swe.1（申告）");
-  assert.equal(whoMarks({ ...agent, requestedActor: "old-name" })[1].text, "セッション capture-525-swe.1（申告）");
-  assert.equal(whoMarks({ ...agent, requestedSessionName: null, requestedActor: null }).length, 1);
+test("印: 申告のセッション名が無いか空なら、セッションの印は出さない", () => {
+  assert.equal(whoMarks({ ...agent, requestedSessionName: null }).length, 1);
+  assert.equal(whoMarks({ ...agent, requestedSessionName: "" }).length, 1);
 });
 
 test("印: 人が画面から始めた行は、app client だけ", () => {
@@ -127,8 +116,8 @@ test("絞る: 選んだ出どころの行だけ。「すべて」と、一覧に
 test("開いた行: 名前・主体の ID・組織・app client・申告のセッション名を 1 行で言う", () => {
   const line = "始めた人: ai（主体の ID ai-client-id）・組織 acme・app client ai・セッション capture-525-swe.1（申告。確かめていない）";
   assert.equal(startedByLine(agent), line);
-  // v0.126.0 より前の capture-ledger の古い欄でも同じ 1 行
-  assert.equal(startedByLine(agentOldLedger), line);
+  // 申告のセッション名が無ければ、その部分を言わない
+  assert.doesNotMatch(startedByLine({ ...agent, requestedSessionName: null }), /セッション/);
 });
 
 test("開いた行: 定期の回は、押した人も言う", () => {
