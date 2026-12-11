@@ -35,17 +35,17 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.1",
-    "astro": "^7.4.12",
-    "astro-mermaid": "^2.2.0",
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.4.14",
+    "astro-mermaid": "^2.2.2",
     "mermaid": "^11.17.2"
   },
   "devDependencies": {
     "@astrojs/markdown-satteri": "^0.4.10",
-    "@puppeteer/browsers": "^3.2.7",
-    "puppeteer-core": "^25.17.0",
+    "@puppeteer/browsers": "^3.3.1",
+    "puppeteer-core": "^26.0.0",
     "satteri": "^0.11.7",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   },
   "overrides": {
     "css-what": "^8.1.0",
