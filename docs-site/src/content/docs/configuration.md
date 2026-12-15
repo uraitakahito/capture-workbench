@@ -45,8 +45,8 @@ you add a variable, change all three.
 ### Signing in
 
 You sign in on the IdP's sign-in page, and the workbench turns the code that comes back into an
-access token (authorization code with PKCE, Proof Key for Code Exchange). In production the IdP is
-Amazon Cognito; locally it is Floci, the compose service `idp` of capture-ledger, which
+access token (authorization code with PKCE, Proof Key for Code Exchange). Locally the IdP is
+Floci, the compose service `idp` of capture-ledger, which
 capture-ledger's `pnpm run idp:bootstrap` sets up. The routes are in [Routes](/routes/).
 
 - **The app client is public.** It has no secret; PKCE keeps a code that someone else catches from

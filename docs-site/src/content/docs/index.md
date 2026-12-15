@@ -33,7 +33,7 @@ flowchart LR
 
 The browser talks to the workbench (same origin), and to the IdP (identity provider) only for its
 sign-in page. Locally the IdP is [Floci](https://github.com/floci-io/floci) (a Cognito emulator),
-which capture-ledger's compose runs as the service `idp`; in production it is Amazon Cognito. The
+which capture-ledger's compose runs as the service `idp`. The
 workbench turns the code that comes back from the sign-in into an access token (authorization code
 with PKCE, Proof Key for Code Exchange) and passes `/api/*` straight through to the ledger with it. The writes
 (`POST /api/crawls`, when you start a crawl from the form, and the others listed in the table on [Routes](/routes/)) are sent the same way. For
