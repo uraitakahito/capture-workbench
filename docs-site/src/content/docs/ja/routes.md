@@ -57,7 +57,7 @@ workbench は開いたときにこれを読み、誰としてサインインし�
 
 ## /login・/callback・/logout —— サインイン
 
-人は IdP（Identity Provider。本番は Amazon Cognito、手元は capture-ledger の compose のサービス `idp` の [Floci](https://github.com/floci-io/floci)）でサインインします。
+人は IdP（Identity Provider。手元は capture-ledger の compose のサービス `idp` の [Floci](https://github.com/floci-io/floci)）でサインインします。
 流れは authorization code と PKCE（Proof Key for Code Exchange）です。
 コードは `src/auth.mjs` に在ります。
 
@@ -79,7 +79,7 @@ workbench は開いたときにこれを読み、誰としてサインインし�
 
 戻り先は `http://127.0.0.1:<WORKBENCH_PORT>/callback`、サインアウトの後の戻り先は `http://127.0.0.1:<WORKBENCH_PORT>/login` で、どちらも IdP の app client に登録した物と一字一句同じでなければなりません（query を足しても断られます）。
 手元の Floci には capture-ledger の `pnpm run idp:bootstrap` が登録します（`dev:up` が毎回打つ）。
-**本番の Cognito では、app client の「許可するサインアウト URL」に `http://127.0.0.1:<WORKBENCH_PORT>/login` を登録します。**
+**Amazon Cognito を IdP にするときは、app client の「許可するサインアウト URL」に `http://127.0.0.1:<WORKBENCH_PORT>/login` を登録します。**
 登録が無いと、「サインアウト」が IdP の `logout_uri is not registered for this client`（400）で止まります —— 手元で出たら、capture-ledger で `pnpm run idp:bootstrap` を打ち直します（プールは作り直されず、サインインもそのまま）。
 IdP から戻る道は GET のリダイレクトなので、これらは GET で、書き込みのエンドポイントの門（`Origin`・JSON）は掛けません。
 代わりに `state` と PKCE が、よそのページが作った戻りを断ります。

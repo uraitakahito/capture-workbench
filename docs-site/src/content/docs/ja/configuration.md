@@ -44,7 +44,7 @@ IdP（Identity Provider。サインインするサービス）の issuer と、�
 ### サインイン
 
 人は IdP のサインインの画面を通り、workbench は戻ってきた code をアクセストークンに替えます（authorization code と PKCE。PKCE は Proof Key for Code Exchange）。
-本番の IdP は Amazon Cognito で、手元は capture-ledger の compose のサービス `idp` の Floci です。
+手元の IdP は、capture-ledger の compose のサービス `idp` の Floci です。
 Floci の準備は capture-ledger の `pnpm run idp:bootstrap` がします。
 エンドポイントは[エンドポイント](/routes/)に在ります。
 

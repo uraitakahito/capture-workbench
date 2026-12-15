@@ -61,7 +61,7 @@ server's answers in would make it unclear who answered.
 
 ## /login, /callback, /logout — signing in
 
-You sign in on the IdP (identity provider: Amazon Cognito in production, locally
+You sign in on the IdP (identity provider; locally
 [Floci](https://github.com/floci-io/floci), the compose service `idp` of capture-ledger). The flow is
 authorization code with PKCE (Proof Key for Code Exchange). The code is in `src/auth.mjs`.
 
@@ -91,7 +91,7 @@ authorization code with PKCE (Proof Key for Code Exchange). The code is in `src/
 The callback is `http://127.0.0.1:<WORKBENCH_PORT>/callback` and the sign-out URL is
 `http://127.0.0.1:<WORKBENCH_PORT>/login`; both must match what the IdP's app client has registered
 exactly (even an added query is refused). Locally, capture-ledger's `pnpm run idp:bootstrap`
-registers them on Floci (`dev:up` runs it every time). **On production Cognito, register
+registers them on Floci (`dev:up` runs it every time). **When the IdP is Amazon Cognito, register
 `http://127.0.0.1:<WORKBENCH_PORT>/login` as an allowed sign-out URL of the app client.** Without it,
 **Sign out** stops at the IdP with `logout_uri is not registered for this client` (400) — if you see
 that locally, run `pnpm run idp:bootstrap` in capture-ledger again (it does not recreate the pool,

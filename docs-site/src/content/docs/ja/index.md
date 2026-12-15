@@ -29,7 +29,6 @@ flowchart LR
 
 ブラウザが話す相手は workbench（同一オリジン）と、サインインの画面のときだけの IdP（Identity Provider。サインインするサービス）です。
 手元の IdP は [Floci](https://github.com/floci-io/floci)（Cognito を真似るもの）で、capture-ledger の compose がサービス `idp` として動かします。
-本番は Amazon Cognito です。
 workbench はサインインから戻ってきた code をアクセストークンに替え（authorization code と PKCE。PKCE は Proof Key for Code Exchange）、それを付けて `/api/*` をそのまま capture-ledger へ通します。
 書くエンドポイント（HTTP の method と path の組。新しいクロールの画面から始めるときの `POST /api/crawls` など。全部は[エンドポイントの一覧](/routes/)の表に在ります）も、同じ道で capture-ledger へ通します。
 WACZ の検証と中身は、capture-ledger に署名してもらった URL を [wacz-validator](https://github.com/uraitakahito/wacz-validator)（WACZ を規則ごとに検証する検証器）の daemon に渡して読ませます。
