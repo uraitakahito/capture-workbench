@@ -6,7 +6,7 @@
  *
  * ## この repo は秘密を持たない
  *
- * 人は IdP（本番は Amazon Cognito、手元は capture-ledger の compose の Floci）のサインインの画面を
+ * 人は IdP（手元は capture-ledger の compose の Floci）のサインインの画面を
  * 通り、workbench は戻ってきた code を access token に替えてメモリのセッションに持つ（`auth.mjs`）。
  * app client は public（secret を持たない）で、code の横取りは PKCE が防ぐ。`.env` に書くのは
  * IdP の `iss` と app client の ID だけで、鍵もトークンも置き場が無い ——

@@ -1,7 +1,7 @@
 /**
  * 人の名乗り —— IdP のサインイン（authorization code と PKCE）と、そのトークンを持つセッション。
  *
- * ## 本番は Amazon Cognito、手元は代役の Floci
+ * ## 手元の IdP は Floci（Cognito を真似るもの）
  *
  * capture-ledger はトークンを Cognito の形で確かめる。workbench は人の代わりに capture-ledger を叩くので、
  * 人に IdP のサインインの画面を通ってもらい、戻ってきた code を access token に替えて持つ。
