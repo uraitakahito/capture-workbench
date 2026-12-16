@@ -303,7 +303,7 @@ npm run site:check          # before pushing
   swallowed by Starlight, and the build exits with 0. That is why `site:check` runs the build
   together with `scripts/check-doc-refs.mjs`, and CI (`site.yml`) runs the same thing. What it
   checks is written at the top of that file.
-- **Look at diagrams (mermaid) in a browser.** The diagram on "Inspecting a WACZ" is drawn in the
+- **Look at diagrams (mermaid) in a browser.** The diagram on "WACZ validation and contents" is drawn in the
   browser, so a syntax error still builds. After changing a diagram, open it with `npm run site:dev` and make sure it is
   drawn and no "Syntax error" appears. To look at the built site, run
   `npm run site:build && npm run site:preview`. The preview moves itself to the background and

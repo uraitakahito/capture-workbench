@@ -326,7 +326,7 @@ change `OPS`, `paramsFor` and this table.
 
 - **Every route takes the same two steps.** Get a signature from the ledger's
   `POST /api/archives/:id/url`, then hand that URL to the daemon (why in that order is in
-  [Inspecting a WACZ](/wacz/)).
+  [WACZ validation and contents](/wacz/)).
 - **The workbench calls GET; the daemon gets POST.** `<img src>` is a GET too, so the image itself
   can be fetched with a GET. Only validation is a POST from the workbench as well (it runs only when
   you press it).

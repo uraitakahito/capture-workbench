@@ -1,5 +1,5 @@
 ---
-title: WACZ を見る
+title: WACZ の検証と中身
 description: アーカイブの行から、撮れたものが WACZ 1.1.1 どおりかを検証し、WACZ の中身を開く —— 鍵はどこにも増えない
 ---
 

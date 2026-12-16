@@ -1,5 +1,5 @@
 ---
-title: Inspecting a WACZ
+title: WACZ validation and contents
 description: From an archive row, check whether the capture conforms to WACZ 1.1.1 and open its contents — without adding a key anywhere
 ---
 

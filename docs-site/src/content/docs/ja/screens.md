@@ -21,8 +21,8 @@ v0.62.0 より前のアドレス（`/#crawls`・`/#trace/…`・`/#wacz/…`）�
 | 検索 | 全文検索。 |
 | Capture scripts | ページの中で走らせる capture scripts と、書くための型。 |
 | robots.txt の例外 | 「このホストのこの path の型は、robots.txt が断っていても撮る」の行。編集の権限がある人が登録し、取り消す（見られる組織が無ければ、タブは出ません） |
-| 検証 | アーカイブ 1 本の検証を rule ごとに。参照: [WACZ を見る](/wacz/#検証の画面) |
-| WACZ | WACZ 1 本の中。参照: [WACZ を見る](/wacz/) |
+| 検証 | アーカイブ 1 本の検証を rule ごとに。参照: [WACZ の検証と中身](/wacz/#検証の画面) |
+| WACZ | WACZ 1 本の中。参照: [WACZ の検証と中身](/wacz/) |
 
 ## 並ぶのは capture-ledger の 1 ページ
 
@@ -620,7 +620,7 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
   一覧を開くだけでは走りません。
   rule で数えた結論は、行の「仕様どおりか」にも画面へ戻るリンクとして残るので、何本か見た後でも、検証し直さずに思い出せます。
   ページを読み直すと消えます。
-  画面に何が出るかは [WACZ を見る](/wacz/#検証の画面)に書きました。
+  画面に何が出るかは [WACZ の検証と中身](/wacz/#検証の画面)に書きました。
 - **「開く」で WACZ の画面に入る**（`/archive/<archiveId>`）。
 - **「ReplayWeb.page ↗」と「Web Capture ↗」は、取り込んだ URL を replay で直に開く。**
   行き先は、サーバが `/healthz` で配る replayweb-player の origin、capture-ledger が返す `objectKey`、行の URL と撮った時刻から組みます（`#view=replay&url=…&ts=…`）。
