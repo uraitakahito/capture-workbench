@@ -36,7 +36,7 @@ the daemon of [wacz-validator](https://github.com/uraitakahito/wacz-validator) (
 - **It holds no secrets.** Its app client at the IdP is public, with no secret. The tokens from
   your sign-in live only in the server's memory, and the browser holds only a session cookie.
   `.env` only says which IdP and where to look; there is nowhere to put a key or a token.
-- **Locally, the sign-in is not a boundary.** Floci's admin API accepts its default key, so
+- **Locally, the sign-in is not access control.** Floci's admin API accepts its default key, so
   anything that reaches it can make a user and sign in as that user. The sign-in here is a
   convenience, not a security measure, and the workbench stays on loopback
   ([Configuration](/configuration/#signing-in)).
