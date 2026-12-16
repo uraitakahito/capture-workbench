@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "先に capture-ledger へ訊いてから、daemon に渡す",
+    "output": "wacz-ledger-first.html",
+    "column_fit": "spread"
+  },
+  "participants": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "ブラウザ"
+    },
+    {
+      "id": "wb",
+      "type": "backend",
+      "label": "workbench",
+      "sublabel": "鍵を持たない"
+    },
+    {
+      "id": "ledger",
+      "type": "security",
+      "label": "capture-ledger",
+      "sublabel": "認可と署名"
+    },
+    {
+      "id": "daemon",
+      "type": "external",
+      "label": "wacz-validator",
+      "sublabel": "daemon"
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "seaweedfs",
+      "sublabel": "store"
+    }
+  ],
+  "segments": [
+    {
+      "from": 300,
+      "to": 395,
+      "label": "見てよくない archive"
+    },
+    {
+      "from": 440,
+      "to": 650,
+      "label": "見てよい archive"
+    }
+  ],
+  "messages": [
+    {
+      "from": "browser",
+      "to": "wb",
+      "y": 180,
+      "label": "/wacz/:id/…",
+      "note": "引数を検める（足りなければ 400）"
+    },
+    {
+      "from": "wb",
+      "to": "ledger",
+      "y": 235,
+      "label": "署名を頼む",
+      "variant": "security",
+      "note": "POST /api/archives/:id/url"
+    },
+    {
+      "from": "ledger",
+      "to": "wb",
+      "y": 330,
+      "label": "404",
+      "variant": "return"
+    },
+    {
+      "from": "wb",
+      "to": "browser",
+      "y": 365,
+      "label": "404",
+      "variant": "return",
+      "note": "daemon へは行かない"
+    },
+    {
+      "from": "ledger",
+      "to": "wb",
+      "y": 470,
+      "label": "署名付き URL",
+      "variant": "return"
+    },
+    {
+      "from": "wb",
+      "to": "daemon",
+      "y": 505,
+      "label": "署名付き URL を渡す",
+      "variant": "emphasis"
+    },
+    {
+      "from": "daemon",
+      "to": "store",
+      "y": 540,
+      "label": "Range で読む"
+    },
+    {
+      "from": "daemon",
+      "to": "wb",
+      "y": 575,
+      "label": "答え",
+      "variant": "return",
+      "note": "source は query を落とした identity"
+    },
+    {
+      "from": "wb",
+      "to": "browser",
+      "y": 620,
+      "label": "答え",
+      "variant": "return",
+      "note": "署名は載せない"
+    }
+  ],
+  "activations": [],
+  "cards": []
+}
