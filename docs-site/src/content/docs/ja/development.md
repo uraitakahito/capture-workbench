@@ -246,7 +246,7 @@ npm run site:check          # push の前に
   だから `site:check` は build と `scripts/check-doc-refs.mjs` を一緒に走らせ、CI（`site.yml`）も同じものを走らせます。
   何を見ているかは、そのファイルの冒頭に書いてあります。
 - **図（mermaid）は、ブラウザで見る。**
-  「WACZ を見る」の図はブラウザの側で描くので、構文を間違えても build は通ります。
+  「WACZ の検証と中身」の図はブラウザの側で描くので、構文を間違えても build は通ります。
   図を変えたら `npm run site:dev` で開いて、図が描けていて「Syntax error」が出ていないことを見ます。
   build したものを見るなら `npm run site:build && npm run site:preview` です。
   preview は裏に回って `http://localhost:4321/capture-workbench/` で配り続けるので、見終えたら `cd docs-site && npx astro preview stop` で止めます。

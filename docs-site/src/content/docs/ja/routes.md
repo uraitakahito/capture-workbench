@@ -272,7 +272,7 @@ WACZ（撮ったページを 1 つの ZIP にまとめたアーカイブ）を�
 エンドポイントを足すときは、`OPS` と `paramsFor` とこの表の 3 か所を直します。
 
 - **どのエンドポイントも同じ 2 段。**
-  capture-ledger の `POST /api/archives/:id/url` で署名をもらい、その URL を daemon に渡します（順番の意味は [WACZ を見る](/wacz/)）。
+  capture-ledger の `POST /api/archives/:id/url` で署名をもらい、その URL を daemon に渡します（順番の意味は [WACZ の検証と中身](/wacz/)）。
 - **workbench が呼ぶのは GET、daemon へは POST。**
   `<img src>` も GET なので、画像の実体も GET で呼べるようにしてあります。
   検証だけは workbench からも POST です（押したときだけ走らせる）。

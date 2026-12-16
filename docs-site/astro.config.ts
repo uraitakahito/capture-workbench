@@ -16,7 +16,7 @@ export default defineConfig({
   // —— 非可逆で、しかも元より大きくなった（2026-10-24 に実測）。そのまま配る
   image: { service: passthroughImageService() },
   integrations: [
-    // ```mermaid をクライアント側で描く (今は「WACZ を見る」の図)。starlight より前に置く。構文を間違えても build は
+    // ```mermaid をクライアント側で描く (今は「WACZ の検証と中身」の図)。starlight より前に置く。構文を間違えても build は
     // 通るので、図を変えたらブラウザで見る。トップの「構成」の図は Archify で描いた SVG (下の hastArchifyFigure)
     mermaid({ theme: "neutral" }),
     starlight({
@@ -42,7 +42,7 @@ export default defineConfig({
         { label: "Overview", translations: { ja: "概要" }, slug: "index" },
         { label: "Quickstart", translations: { ja: "クイックスタート" }, slug: "quickstart" },
         { label: "Screens", translations: { ja: "画面" }, slug: "screens" },
-        { label: "Inspecting a WACZ", translations: { ja: "WACZ を見る" }, slug: "wacz" },
+        { label: "WACZ validation and contents", translations: { ja: "WACZ の検証と中身" }, slug: "wacz" },
         { label: "Configuration", translations: { ja: "設定" }, slug: "configuration" },
         { label: "Routes", translations: { ja: "エンドポイント" }, slug: "routes" },
         { label: "Development", translations: { ja: "開発" }, slug: "development" },

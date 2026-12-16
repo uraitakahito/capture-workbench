@@ -27,8 +27,8 @@ them with the path (`#wacz/…` becomes `/archive/…`, and `#search/<words>` be
 | Search | the full-text search. |
 | Capture scripts | the capture scripts that run inside the captured page and the types they are written against. |
 | robots.txt exemptions | the rows that say "capture this path pattern on this host even where robots.txt disallows it"; people with edit permission register and revoke them (the tab is not shown when you can view no organization) |
-| Validation | one archive's validation, rule by rule; see [Inspecting a WACZ](/wacz/#the-validation-view) |
-| WACZ | inside one WACZ; see [Inspecting a WACZ](/wacz/) |
+| Validation | one archive's validation, rule by rule; see [WACZ validation and contents](/wacz/#the-validation-view) |
+| WACZ | inside one WACZ; see [WACZ validation and contents](/wacz/) |
 
 ## The lists are one page of the ledger
 
@@ -879,7 +879,7 @@ The WACZ files you can see, newest capture first.
   **Conforms?** (仕様どおりか) cell as a link back to the view, so after looking at several archives
   you can tell how each one did without validating again. Reloading the page clears them. The
   report comes back in the language of the screen. What the view shows is in
-  [Inspecting a WACZ](/wacz/#the-validation-view).
+  [WACZ validation and contents](/wacz/#the-validation-view).
 - **Open (開く) enters the WACZ view** (`/archive/<archiveId>`).
 - **"ReplayWeb.page ↗" and "Web Capture ↗" open the captured URL in a viewer.** The link is built from the replay origin the
   server hands out through `/healthz`, the `objectKey` the ledger returns, and the row's URL and
