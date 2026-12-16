@@ -16,8 +16,8 @@ export default defineConfig({
   // —— 非可逆で、しかも元より大きくなった（2026-10-24 に実測）。そのまま配る
   image: { service: passthroughImageService() },
   integrations: [
-    // ```mermaid をクライアント側で描く (今は「WACZ の検証と中身」の図)。starlight より前に置く。構文を間違えても build は
-    // 通るので、図を変えたらブラウザで見る。トップの「構成」の図は Archify で描いた SVG (下の hastArchifyFigure)
+    // ```mermaid をクライアント側で描く (今は mermaid の図を置いたページは無い)。starlight より前に置く。構文を間違えても build は
+    // 通るので、図を変えたらブラウザで見る。トップの「構成」の図と「WACZ の検証と中身」の図は Archify で描いた SVG (下の hastArchifyFigure)
     mermaid({ theme: "neutral" }),
     starlight({
       title: "capture-workbench Docs",

@@ -11,25 +11,9 @@ WACZ rule by rule). capture-workbench only hands the daemon a URL that the ledge
 
 ## Ask the ledger first
 
-```mermaid
-sequenceDiagram
-  participant B as Browser
-  participant D as workbench
-  participant L as Ledger
-  participant V as Daemon
-  B->>D: a /wacz/:id/ route
-  Note over D: checks the arguments (400 if missing, without asking the ledger)
-  D->>L: POST /api/archives/:id/url
-  alt archive you may not view
-    L-->>D: 404
-    D-->>B: 404 (the daemon is never called)
-  else archive you may view
-    L-->>D: signed URL
-    D->>V: POST (source is the signed URL)
-    V-->>D: answer (source is the identity without the query)
-    D-->>B: answer (no signature in it)
-  end
-```
+<figure data-archify="wacz-ledger-first-en"></figure>
+
+<p class="sr-only">Figure: the order of calls between five parties, from left to right: the browser, the workbench (holds no key), capture-ledger (authorization and signing), the wacz-validator daemon and the seaweedfs store. The browser calls a <code>/wacz/:id/…</code> route on the workbench. The workbench checks the arguments and answers 400 if any is missing. It then asks capture-ledger for a signature (<code>POST /api/archives/:id/url</code>). For an archive you may not view, capture-ledger answers 404 and the workbench answers 404 to the browser; the daemon is never called. For an archive you may view, capture-ledger returns a signed URL and the workbench hands it to the daemon. The daemon reads the seaweedfs store with Range and answers the workbench, with the identity without the query as the source. The workbench answers the browser with no signature in it.</p>
 
 Every route takes the same two steps: get a signature from the ledger, then hand that URL to
 the daemon (the routes are listed in [Routes](/routes/)).

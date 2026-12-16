@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Ask capture-ledger first, then hand the URL to the daemon",
+    "output": "wacz-ledger-first-en.html",
+    "column_fit": "spread"
+  },
+  "participants": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "Browser"
+    },
+    {
+      "id": "wb",
+      "type": "backend",
+      "label": "workbench",
+      "sublabel": "holds no key"
+    },
+    {
+      "id": "ledger",
+      "type": "security",
+      "label": "capture-ledger",
+      "sublabel": "authz and signing"
+    },
+    {
+      "id": "daemon",
+      "type": "external",
+      "label": "wacz-validator",
+      "sublabel": "daemon"
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "seaweedfs",
+      "sublabel": "store"
+    }
+  ],
+  "segments": [
+    {
+      "from": 300,
+      "to": 395,
+      "label": "archive you may not view"
+    },
+    {
+      "from": 440,
+      "to": 650,
+      "label": "archive you may view"
+    }
+  ],
+  "messages": [
+    {
+      "from": "browser",
+      "to": "wb",
+      "y": 180,
+      "label": "/wacz/:id/…",
+      "note": "checks the arguments (400 if missing)"
+    },
+    {
+      "from": "wb",
+      "to": "ledger",
+      "y": 235,
+      "label": "asks for a signature",
+      "variant": "security",
+      "note": "POST /api/archives/:id/url"
+    },
+    {
+      "from": "ledger",
+      "to": "wb",
+      "y": 330,
+      "label": "404",
+      "variant": "return"
+    },
+    {
+      "from": "wb",
+      "to": "browser",
+      "y": 365,
+      "label": "404",
+      "variant": "return",
+      "note": "daemon not called"
+    },
+    {
+      "from": "ledger",
+      "to": "wb",
+      "y": 470,
+      "label": "signed URL",
+      "variant": "return"
+    },
+    {
+      "from": "wb",
+      "to": "daemon",
+      "y": 505,
+      "label": "hands over the signed URL",
+      "variant": "emphasis"
+    },
+    {
+      "from": "daemon",
+      "to": "store",
+      "y": 540,
+      "label": "reads with Range"
+    },
+    {
+      "from": "daemon",
+      "to": "wb",
+      "y": 575,
+      "label": "answer",
+      "variant": "return",
+      "note": "source without the query"
+    },
+    {
+      "from": "wb",
+      "to": "browser",
+      "y": 620,
+      "label": "answer",
+      "variant": "return",
+      "note": "no signature in it"
+    }
+  ],
+  "activations": [],
+  "cards": []
+}

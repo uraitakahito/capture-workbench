@@ -246,18 +246,21 @@ npm run site:check          # push の前に
   だから `site:check` は build と `scripts/check-doc-refs.mjs` を一緒に走らせ、CI（`site.yml`）も同じものを走らせます。
   何を見ているかは、そのファイルの冒頭に書いてあります。
 - **図（mermaid）は、ブラウザで見る。**
-  「WACZ の検証と中身」の図はブラウザの側で描くので、構文を間違えても build は通ります。
+  mermaid の図はブラウザの側で描くので、構文を間違えても build は通ります（今は mermaid の図を置いたページはありません）。
   図を変えたら `npm run site:dev` で開いて、図が描けていて「Syntax error」が出ていないことを見ます。
   build したものを見るなら `npm run site:build && npm run site:preview` です。
   preview は裏に回って `http://localhost:4321/capture-workbench/` で配り続けるので、見終えたら `cd docs-site && npx astro preview stop` で止めます。
-- **トップの「構成」の図は、[Archify](https://github.com/tt-a1i/archify) で描いた SVG。**
+- **トップの「構成」の図と「WACZ の検証と中身」の図は、[Archify](https://github.com/tt-a1i/archify) で描いた SVG。**
   元は `docs-site/src/figures/` の下書き（日本語は `architecture.draft`、英語は `architecture-en.draft`）と、そこから作った JSON（`architecture.json`・`architecture-en.json`）です。
   CI は Archify を取りに行かず、commit した SVG（`architecture.svg`・`architecture-en.svg`）を `docs-site/src/plugins/hast-archify-figure.ts` がページに埋めるだけです。
   原稿には 1 行の印 `<figure data-archify="architecture"></figure>` を書き、すぐ下に読み上げの段落 `<p class="sr-only">図: …</p>` を書きます（SVG の読み上げは題だけなので、中身は段落で言います）。
   描き直すのは [roster](https://github.com/uraitakahito/roster) の CLI で、下書きの書き方は roster の [figures.md](https://github.com/uraitakahito/roster/blob/main/skill-sets/core/.claude/skills/_shared/figures.md) の「6. Archify で描く」にあります。
   `roster figure setup`（初めの 1 度）→ `roster figure draft docs-site/src/figures/architecture.draft`（隣に JSON を作る）→ `roster figure svg docs-site/src/figures/architecture.draft --out docs-site/src/figures/architecture.svg` の順に打ち、元と SVG を一緒に commit します。
   英語の図も、`architecture-en` で同じ順に打ちます。
-  今の図は、JSON の位置を手で直していません（直したら `roster figure draft` がそれを消すので、直した `roster figure nudge` の行をここに書き足します）。
+  「構成」の図は、JSON の位置を手で直していません（直したら `roster figure draft` がそれを消すので、直した `roster figure nudge` の行をここに書き足します）。
+  「WACZ の検証と中身」の図（`wacz-ledger-first`・`wacz-ledger-first-en`）は、Archify の sequence（呼ぶ順の図）で、下書きは無く、元は JSON（`wacz-ledger-first.sequence.json`・`wacz-ledger-first-en.sequence.json`）だけです。
+  矢印の高さ（`y`）と枠（`segments`）は JSON に手で書いてあります。
+  JSON を直したら `roster figure svg docs-site/src/figures/wacz-ledger-first.sequence.json --out docs-site/src/figures/wacz-ledger-first.svg` で描き直します（英語の図も `wacz-ledger-first-en` で同じ）。
   Archify の版は repo の根の `.archify-version` で、roster の物と同じにします。
   元を直して描き直し忘れた図・版の違う図は、`scripts/check-doc-refs.mjs` が止めます。
 - **en と ja は同じ PR で直す。**
