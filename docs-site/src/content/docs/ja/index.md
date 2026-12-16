@@ -12,7 +12,7 @@ capture-workbench は、[Web Capture](https://uraitakahito.github.io/capture-led
 [capture-player](https://github.com/uraitakahito/capture-player)（ReplayWeb.page を改変し、[BrowserHive WACZ](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.28.0/ja/) が足した物も見せる画面）です。
 WACZ（Web Archive Collection Zipped）は、撮ったページを 1 つの ZIP にまとめたアーカイブの形式です。
 
-## 配線
+## 構成
 
 ```mermaid
 flowchart LR

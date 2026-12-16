@@ -16,7 +16,7 @@ two viewers: [replayweb-player](https://github.com/uraitakahito/replayweb-player
 (Web Archive Collection Zipped) is the archive format that packs the captured pages into a single
 ZIP.
 
-## Wiring
+## Architecture
 
 ```mermaid
 flowchart LR
