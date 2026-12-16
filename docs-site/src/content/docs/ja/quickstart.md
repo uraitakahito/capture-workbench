@@ -26,7 +26,6 @@ open http://127.0.0.1:7080/
 
 ## workbench だけを直すとき
 
-workbench を直すだけなら、この repo で起こします。
 npm の依存を持たないので、install は要りません。
 ただし、サインインの 2 つの設定が `.env` に要ります。
 `.env.example` を写し、`WORKBENCH_OIDC_ISSUER` と `WORKBENCH_OIDC_CLIENT_ID` に、capture-ledger の `.dev/idp.env` の `IDP_ISSUER` と `IDP_WORKBENCH_CLIENT_ID` を書きます（[設定](/configuration/)）。
