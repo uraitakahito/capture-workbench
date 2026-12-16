@@ -28,10 +28,10 @@ How the whole stack comes up is in capture-ledger's [quickstart](https://uraitak
 
 ## When you only work on the workbench
 
-If you only change the workbench, start it from this repository. It has no npm dependencies, so
-there is nothing to install. It does need the two sign-in settings in `.env`: copy
-`.env.example` and set `WORKBENCH_OIDC_ISSUER` and `WORKBENCH_OIDC_CLIENT_ID` to `IDP_ISSUER` and
-`IDP_WORKBENCH_CLIENT_ID` from capture-ledger's `.dev/idp.env` ([Configuration](/configuration/)).
+The workbench has no npm dependencies, so there is nothing to install. It does need the two
+sign-in settings in `.env`: copy `.env.example` and set `WORKBENCH_OIDC_ISSUER` and
+`WORKBENCH_OIDC_CLIENT_ID` to `IDP_ISSUER` and `IDP_WORKBENCH_CLIENT_ID` from capture-ledger's
+`.dev/idp.env` ([Configuration](/configuration/)).
 
 ```sh
 npm run dev           # http://127.0.0.1:7080/
