@@ -303,9 +303,7 @@ npm run site:check          # before pushing
   swallowed by Starlight, and the build exits with 0. That is why `site:check` runs the build
   together with `scripts/check-doc-refs.mjs`, and CI (`site.yml`) runs the same thing. What it
   checks is written at the top of that file.
-- **Look at diagrams (mermaid) in a browser.** A mermaid diagram is drawn in the
-  browser, so a syntax error still builds (no page has a mermaid diagram at the moment). After changing a diagram, open it with `npm run site:dev` and make sure it is
-  drawn and no "Syntax error" appears. To look at the built site, run
+- **Look at the built site with preview.** Run
   `npm run site:build && npm run site:preview`. The preview moves itself to the background and
   keeps serving `http://localhost:4321/capture-workbench/`, so stop it with
   `cd docs-site && npx astro preview stop` when you are done.

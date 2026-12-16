@@ -245,10 +245,8 @@ npm run site:check          # push の前に
   `.md` のページは、描画の中で何が落ちても Starlight が握り潰して終了コード 0 になります。
   だから `site:check` は build と `scripts/check-doc-refs.mjs` を一緒に走らせ、CI（`site.yml`）も同じものを走らせます。
   何を見ているかは、そのファイルの冒頭に書いてあります。
-- **図（mermaid）は、ブラウザで見る。**
-  mermaid の図はブラウザの側で描くので、構文を間違えても build は通ります（今は mermaid の図を置いたページはありません）。
-  図を変えたら `npm run site:dev` で開いて、図が描けていて「Syntax error」が出ていないことを見ます。
-  build したものを見るなら `npm run site:build && npm run site:preview` です。
+- **build したものは、preview で見る。**
+  `npm run site:build && npm run site:preview` です。
   preview は裏に回って `http://localhost:4321/capture-workbench/` で配り続けるので、見終えたら `cd docs-site && npx astro preview stop` で止めます。
 - **トップの「構成」の図と「WACZ の検証と中身」の図は、[Archify](https://github.com/tt-a1i/archify) で描いた SVG。**
   元は `docs-site/src/figures/` の下書き（日本語は `architecture.draft`、英語は `architecture-en.draft`）と、そこから作った JSON（`architecture.json`・`architecture-en.json`）です。
