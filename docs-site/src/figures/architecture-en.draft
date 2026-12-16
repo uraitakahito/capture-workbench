@@ -1,0 +1,23 @@
+題: What capture-workbench connects to
+帯 link: Only linked to from a row
+帯 client: On your machine
+帯 talk: What the browser talks to
+帯 svc: Behind the workbench
+箱 link.replay: replayweb-player | plays a WACZ | 今 | @0
+箱 link.player: capture-player | plays a WACZ | 今 | @1
+箱 link.windmill: Windmill | the run page | 今 | @2
+箱 client.browser: Browser | same origin | 今 | @1
+箱 talk.idp: IdP: Floci | ledger's compose | 今 | @0
+箱 talk.wb: workbench | 127.0.0.1:7080 | 新 | @1
+箱 svc.ledger: capture-ledger | API | 今 | @1
+箱 svc.validator: wacz-validator | daemon | 今 | @2
+箱 svc.store: seaweedfs | store | 今 | @3
+線 client.browser -> link.replay: link
+線 client.browser -> link.player: link
+線 client.browser -> link.windmill: link
+線 client.browser -> talk.wb: screen · /api/* · /wacz/*
+線 client.browser -> talk.idp: sign-in page
+線 talk.wb -> talk.idp: code to token
+線 talk.wb -> svc.ledger: /api/* · signing
+線 talk.wb -> svc.validator: signed URL
+線 svc.validator -> svc.store: reads with Range

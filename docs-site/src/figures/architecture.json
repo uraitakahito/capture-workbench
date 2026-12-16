@@ -1,0 +1,156 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "capture-workbench がつながる先",
+    "output": "x.html"
+  },
+  "lanes": [
+    {
+      "id": "link",
+      "label": "行からリンクで開くだけ"
+    },
+    {
+      "id": "client",
+      "label": "開く人の手元"
+    },
+    {
+      "id": "talk",
+      "label": "ブラウザが話す相手"
+    },
+    {
+      "id": "svc",
+      "label": "workbench の後ろ"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "link_replay",
+      "lane": "link",
+      "col": 0,
+      "type": "external",
+      "label": "replayweb-player",
+      "sublabel": "WACZ の再生"
+    },
+    {
+      "id": "link_player",
+      "lane": "link",
+      "col": 1,
+      "type": "external",
+      "label": "capture-player",
+      "sublabel": "WACZ の再生"
+    },
+    {
+      "id": "link_windmill",
+      "lane": "link",
+      "col": 2,
+      "type": "external",
+      "label": "Windmill",
+      "sublabel": "run の画面"
+    },
+    {
+      "id": "client_browser",
+      "lane": "client",
+      "col": 1,
+      "type": "external",
+      "label": "ブラウザ",
+      "sublabel": "同一オリジン"
+    },
+    {
+      "id": "talk_idp",
+      "lane": "talk",
+      "col": 0,
+      "type": "external",
+      "label": "IdP: Floci",
+      "sublabel": "ledger の compose"
+    },
+    {
+      "id": "talk_wb",
+      "lane": "talk",
+      "col": 1,
+      "type": "backend",
+      "label": "workbench",
+      "sublabel": "127.0.0.1:7080"
+    },
+    {
+      "id": "svc_ledger",
+      "lane": "svc",
+      "col": 1,
+      "type": "external",
+      "label": "capture-ledger",
+      "sublabel": "API"
+    },
+    {
+      "id": "svc_validator",
+      "lane": "svc",
+      "col": 2,
+      "type": "external",
+      "label": "wacz-validator",
+      "sublabel": "daemon"
+    },
+    {
+      "id": "svc_store",
+      "lane": "svc",
+      "col": 3,
+      "type": "external",
+      "label": "seaweedfs",
+      "sublabel": "store"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "client_browser",
+      "to": "link_replay",
+      "label": "リンク"
+    },
+    {
+      "id": "e2",
+      "from": "client_browser",
+      "to": "link_player",
+      "label": "リンク"
+    },
+    {
+      "id": "e3",
+      "from": "client_browser",
+      "to": "link_windmill",
+      "label": "リンク"
+    },
+    {
+      "id": "e4",
+      "from": "client_browser",
+      "to": "talk_wb",
+      "label": "画面・/api/*・/wacz/*"
+    },
+    {
+      "id": "e5",
+      "from": "client_browser",
+      "to": "talk_idp",
+      "label": "サインインの画面"
+    },
+    {
+      "id": "e6",
+      "from": "talk_wb",
+      "to": "talk_idp",
+      "label": "code をトークンに"
+    },
+    {
+      "id": "e7",
+      "from": "talk_wb",
+      "to": "svc_ledger",
+      "label": "/api/*・署名"
+    },
+    {
+      "id": "e8",
+      "from": "talk_wb",
+      "to": "svc_validator",
+      "label": "署名付き URL"
+    },
+    {
+      "id": "e9",
+      "from": "svc_validator",
+      "to": "svc_store",
+      "label": "Range で読む"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+題: capture-workbench がつながる先
+帯 link: 行からリンクで開くだけ
+帯 client: 開く人の手元
+帯 talk: ブラウザが話す相手
+帯 svc: workbench の後ろ
+箱 link.replay: replayweb-player | WACZ の再生 | 今 | @0
+箱 link.player: capture-player | WACZ の再生 | 今 | @1
+箱 link.windmill: Windmill | run の画面 | 今 | @2
+箱 client.browser: ブラウザ | 同一オリジン | 今 | @1
+箱 talk.idp: IdP: Floci | ledger の compose | 今 | @0
+箱 talk.wb: workbench | 127.0.0.1:7080 | 新 | @1
+箱 svc.ledger: capture-ledger | API | 今 | @1
+箱 svc.validator: wacz-validator | daemon | 今 | @2
+箱 svc.store: seaweedfs | store | 今 | @3
+線 client.browser -> link.replay: リンク
+線 client.browser -> link.player: リンク
+線 client.browser -> link.windmill: リンク
+線 client.browser -> talk.wb: 画面・/api/*・/wacz/*
+線 client.browser -> talk.idp: サインインの画面
+線 talk.wb -> talk.idp: code をトークンに
+線 talk.wb -> svc.ledger: /api/*・署名
+線 talk.wb -> svc.validator: 署名付き URL
+線 svc.validator -> svc.store: Range で読む

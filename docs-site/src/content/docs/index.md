@@ -18,18 +18,9 @@ ZIP.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  B["Browser"] -->|"screen · /api/* · /wacz/*"| D["workbench"]
-  B -.->|"sign-in page"| I["IdP: Floci<br/>(capture-ledger's compose, idp)"]
-  D -->|"turns the code into<br/>an access token"| I
-  D -->|"passes /api/* through"| L["capture-ledger API"]
-  D -->|"hands over one signed URL"| V["wacz-validator daemon"]
-  V -->|"reads with Range"| S[("seaweedfs store")]
-  B -.->|"ReplayWeb.page ↗"| R["replayweb-player"]
-  B -.->|"Web Capture ↗"| P["capture-player"]
-  B -.->|"link to the run"| W["Windmill"]
-```
+<figure data-archify="architecture-en"></figure>
+
+<p class="sr-only">Figure: four bands. At the top, replayweb-player and capture-player (both play a WACZ) and Windmill (the run page), which are only linked to from a row. Below them, the browser on your machine, which links to those three. The third band is what the browser talks to: the workbench (127.0.0.1:7080) and the IdP (Floci, run by capture-ledger's compose). The browser asks the workbench for the screen, <code>/api/*</code> and <code>/wacz/*</code>, and the IdP only for its sign-in page. The workbench goes to the IdP to turn the code into an access token. The bottom band is behind the workbench: it passes <code>/api/*</code> through to the capture-ledger API and gets signatures there, and hands a signed URL to the wacz-validator daemon, which reads the seaweedfs store with Range.</p>
 
 The browser talks to the workbench (same origin), and to the IdP (identity provider) only for its
 sign-in page. Locally the IdP is [Floci](https://github.com/floci-io/floci) (a Cognito emulator),

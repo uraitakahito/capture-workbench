@@ -1,0 +1,156 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "What capture-workbench connects to",
+    "output": "x.html"
+  },
+  "lanes": [
+    {
+      "id": "link",
+      "label": "Only linked to from a row"
+    },
+    {
+      "id": "client",
+      "label": "On your machine"
+    },
+    {
+      "id": "talk",
+      "label": "What the browser talks to"
+    },
+    {
+      "id": "svc",
+      "label": "Behind the workbench"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "link_replay",
+      "lane": "link",
+      "col": 0,
+      "type": "external",
+      "label": "replayweb-player",
+      "sublabel": "plays a WACZ"
+    },
+    {
+      "id": "link_player",
+      "lane": "link",
+      "col": 1,
+      "type": "external",
+      "label": "capture-player",
+      "sublabel": "plays a WACZ"
+    },
+    {
+      "id": "link_windmill",
+      "lane": "link",
+      "col": 2,
+      "type": "external",
+      "label": "Windmill",
+      "sublabel": "the run page"
+    },
+    {
+      "id": "client_browser",
+      "lane": "client",
+      "col": 1,
+      "type": "external",
+      "label": "Browser",
+      "sublabel": "same origin"
+    },
+    {
+      "id": "talk_idp",
+      "lane": "talk",
+      "col": 0,
+      "type": "external",
+      "label": "IdP: Floci",
+      "sublabel": "ledger's compose"
+    },
+    {
+      "id": "talk_wb",
+      "lane": "talk",
+      "col": 1,
+      "type": "backend",
+      "label": "workbench",
+      "sublabel": "127.0.0.1:7080"
+    },
+    {
+      "id": "svc_ledger",
+      "lane": "svc",
+      "col": 1,
+      "type": "external",
+      "label": "capture-ledger",
+      "sublabel": "API"
+    },
+    {
+      "id": "svc_validator",
+      "lane": "svc",
+      "col": 2,
+      "type": "external",
+      "label": "wacz-validator",
+      "sublabel": "daemon"
+    },
+    {
+      "id": "svc_store",
+      "lane": "svc",
+      "col": 3,
+      "type": "external",
+      "label": "seaweedfs",
+      "sublabel": "store"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "client_browser",
+      "to": "link_replay",
+      "label": "link"
+    },
+    {
+      "id": "e2",
+      "from": "client_browser",
+      "to": "link_player",
+      "label": "link"
+    },
+    {
+      "id": "e3",
+      "from": "client_browser",
+      "to": "link_windmill",
+      "label": "link"
+    },
+    {
+      "id": "e4",
+      "from": "client_browser",
+      "to": "talk_wb",
+      "label": "screen · /api/* · /wacz/*"
+    },
+    {
+      "id": "e5",
+      "from": "client_browser",
+      "to": "talk_idp",
+      "label": "sign-in page"
+    },
+    {
+      "id": "e6",
+      "from": "talk_wb",
+      "to": "talk_idp",
+      "label": "code to token"
+    },
+    {
+      "id": "e7",
+      "from": "talk_wb",
+      "to": "svc_ledger",
+      "label": "/api/* · signing"
+    },
+    {
+      "id": "e8",
+      "from": "talk_wb",
+      "to": "svc_validator",
+      "label": "signed URL"
+    },
+    {
+      "id": "e9",
+      "from": "svc_validator",
+      "to": "svc_store",
+      "label": "reads with Range"
+    }
+  ]
+}
