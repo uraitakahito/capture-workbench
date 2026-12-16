@@ -57,7 +57,7 @@ Floci の準備は capture-ledger の `pnpm run idp:bootstrap` がします。
 - **戻り先は、IdP に登録した物と一字一句同じでなければならない。**
   戻り先は `http://127.0.0.1:<WORKBENCH_PORT>/callback` です。
   `idp:bootstrap` が登録するのは 7080 の物なので、ほかのポートでは Floci のサインインから戻ってきません。
-- **手元のサインインは便利さで、守りではない。**
+- **手元のサインインは便利さのためのもので、セキュリティを担うものではない。**
   Floci の管理の API は既定の鍵を通すので、Floci に届くものは利用者を作り、その利用者としてサインインできます（capture-ledger の[開発環境](https://uraitakahito.github.io/capture-ledger/ja/development-environment/)）。
   workbench を loopback の外に出さない理由の 1 つです。
 
