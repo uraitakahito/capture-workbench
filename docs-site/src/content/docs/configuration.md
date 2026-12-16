@@ -57,7 +57,7 @@ capture-ledger's `pnpm run idp:bootstrap` sets up. The routes are in [Routes](/r
 - **The callback must match the IdP's registration exactly.** It is
   `http://127.0.0.1:<WORKBENCH_PORT>/callback`. `idp:bootstrap` registers the one on 7080, so on
   another port the sign-in against Floci does not come back.
-- **Locally, the sign-in is a convenience, not a protection.** Floci's admin API accepts its
+- **Locally, the sign-in is a convenience, not a security measure.** Floci's admin API accepts its
   default key, so anything that reaches it can make a user and sign in as that user (capture-ledger's
   [development environment](https://uraitakahito.github.io/capture-ledger/development-environment/)).
   That is one reason the workbench never leaves loopback.

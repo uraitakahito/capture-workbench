@@ -31,14 +31,14 @@ with PKCE, Proof Key for Code Exchange) and passes `/api/*` straight through to 
 validating a WACZ and reading its contents, it asks the ledger to sign a URL and hands that URL to
 the daemon of [wacz-validator](https://github.com/uraitakahito/wacz-validator) (the validator that checks a WACZ rule by rule), which reads the archive itself. replayweb-player, capture-player and Windmill are only linked to from the rows.
 
-## Promises
+## Security approach
 
 - **It holds no secrets.** Its app client at the IdP is public, with no secret. The tokens from
   your sign-in live only in the server's memory, and the browser holds only a session cookie.
   `.env` only says which IdP and where to look; there is nowhere to put a key or a token.
 - **Locally, the sign-in is not a boundary.** Floci's admin API accepts its default key, so
   anything that reaches it can make a user and sign in as that user. The sign-in here is a
-  convenience, not a protection, and the workbench stays on loopback
+  convenience, not a security measure, and the workbench stays on loopback
   ([Configuration](/configuration/#signing-in)).
 
 ## Not published

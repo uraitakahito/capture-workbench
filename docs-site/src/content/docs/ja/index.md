@@ -25,7 +25,7 @@ workbench はサインインから戻ってきた code をアクセストーク�
 WACZ の検証と中身は、capture-ledger に署名してもらった URL を [wacz-validator](https://github.com/uraitakahito/wacz-validator)（WACZ を規則ごとに検証する検証器）の daemon に渡して読ませます。
 replayweb-player・capture-player と Windmill へは、画面の行からリンクで飛ぶだけです。
 
-## 約束
+## セキュリティの方針
 
 - **秘密を持たない。**
   IdP での app client は public で、secret を持ちません。
@@ -33,7 +33,7 @@ replayweb-player・capture-player と Windmill へは、画面の行からリン
   `.env` に書くのは「どの IdP か」と「どこを見るか」だけで、鍵にもトークンにも置き場がありません。
 - **手元のサインインは、境界ではない。**
   Floci の管理の API は既定の鍵を通すので、Floci に届くものは利用者を作り、その利用者としてサインインできます。
-  ここのサインインは便利さであって守りではなく、workbench は loopback の外に出しません（[設定](/configuration/#サインイン)）。
+  ここのサインインは便利さのためのもので、セキュリティを担うものではないので、workbench は loopback の外に出しません（[設定](/configuration/#サインイン)）。
 
 ## 公開しない
 
