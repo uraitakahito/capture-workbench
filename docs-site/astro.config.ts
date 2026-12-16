@@ -1,6 +1,5 @@
 import { defineConfig, passthroughImageService } from "astro/config";
 import starlight from "@astrojs/starlight";
-import mermaid from "astro-mermaid";
 import { satteri } from "@astrojs/markdown-satteri";
 import hastArchifyFigure from "./src/plugins/hast-archify-figure";
 import hastRebaseLinks from "./src/plugins/hast-rebase-links";
@@ -16,9 +15,6 @@ export default defineConfig({
   // —— 非可逆で、しかも元より大きくなった（2026-10-24 に実測）。そのまま配る
   image: { service: passthroughImageService() },
   integrations: [
-    // ```mermaid をクライアント側で描く (今は mermaid の図を置いたページは無い)。starlight より前に置く。構文を間違えても build は
-    // 通るので、図を変えたらブラウザで見る。トップの「構成」の図と「WACZ の検証と中身」の図は Archify で描いた SVG (下の hastArchifyFigure)
-    mermaid({ theme: "neutral" }),
     starlight({
       title: "capture-workbench Docs",
       // 表の中の code (エンドポイント・環境変数の名前) を折り返さない。Archify の図の色を Starlight の色に結ぶ
