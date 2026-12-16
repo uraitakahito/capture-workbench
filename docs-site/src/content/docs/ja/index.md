@@ -14,18 +14,9 @@ WACZ（Web Archive Collection Zipped）は、撮ったページを 1 つの ZIP 
 
 ## 構成
 
-```mermaid
-flowchart LR
-  B["ブラウザ"] -->|"画面・/api/*・/wacz/*"| D["workbench"]
-  B -.->|"サインインの画面"| I["IdP: Floci<br/>（capture-ledger の compose の idp）"]
-  D -->|"code を<br/>アクセストークンに替える"| I
-  D -->|"/api/* を素通し"| L["capture-ledger の API"]
-  D -->|"署名付き URL を<br/>1 本だけ渡す"| V["wacz-validator の daemon"]
-  V -->|"Range で読む"| S[("seaweedfs の store")]
-  B -.->|"ReplayWeb.page ↗"| R["replayweb-player"]
-  B -.->|"Web Capture ↗"| P["capture-player"]
-  B -.->|"run のリンク"| W["Windmill"]
-```
+<figure data-archify="architecture"></figure>
+
+<p class="sr-only">図: 4 つの帯。いちばん上は、画面の行からリンクで開くだけの replayweb-player・capture-player（どちらも WACZ を再生する）と Windmill（run の画面）。その下が手元のブラウザで、上の 3 つへリンクを持つ。3 段目は、ブラウザが話す相手の workbench（127.0.0.1:7080）と IdP（Floci。capture-ledger の compose が動かす）。ブラウザは workbench へ画面・<code>/api/*</code>・<code>/wacz/*</code> を、IdP へはサインインの画面だけを求める。workbench は code をアクセストークンに替えに IdP へ行く。いちばん下は workbench の後ろで、workbench は capture-ledger の API へ <code>/api/*</code> を素通しし、署名ももらう。署名付き URL を wacz-validator の daemon に渡し、daemon は seaweedfs の store を Range で読む。</p>
 
 ブラウザが話す相手は workbench（同一オリジン）と、サインインの画面のときだけの IdP（Identity Provider。サインインするサービス）です。
 手元の IdP は [Floci](https://github.com/floci-io/floci)（Cognito を真似るもの）で、capture-ledger の compose がサービス `idp` として動かします。

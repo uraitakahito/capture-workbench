@@ -2,6 +2,7 @@ import { defineConfig, passthroughImageService } from "astro/config";
 import starlight from "@astrojs/starlight";
 import mermaid from "astro-mermaid";
 import { satteri } from "@astrojs/markdown-satteri";
+import hastArchifyFigure from "./src/plugins/hast-archify-figure";
 import hastRebaseLinks from "./src/plugins/hast-rebase-links";
 
 const BASE = "/capture-workbench";
@@ -15,13 +16,13 @@ export default defineConfig({
   // —— 非可逆で、しかも元より大きくなった（2026-10-24 に実測）。そのまま配る
   image: { service: passthroughImageService() },
   integrations: [
-    // ```mermaid をクライアント側で描く。starlight より前に置く。構文を間違えても build は
-    // 通るので、図を変えたらブラウザで見る
+    // ```mermaid をクライアント側で描く (今は「WACZ を見る」の図)。starlight より前に置く。構文を間違えても build は
+    // 通るので、図を変えたらブラウザで見る。トップの「構成」の図は Archify で描いた SVG (下の hastArchifyFigure)
     mermaid({ theme: "neutral" }),
     starlight({
       title: "capture-workbench Docs",
-      // 表の中の code (エンドポイント・環境変数の名前) を折り返さない
-      customCss: ["./src/styles/tables.css", "./src/styles/screens.css"],
+      // 表の中の code (エンドポイント・環境変数の名前) を折り返さない。Archify の図の色を Starlight の色に結ぶ
+      customCss: ["./src/styles/tables.css", "./src/styles/screens.css", "./src/styles/figures.css"],
       // 英語が根 (接頭辞無し)、日本語は /ja/ の下。Web Capture の他の repo と同じ形
       defaultLocale: "root",
       locales: {
@@ -49,7 +50,8 @@ export default defineConfig({
     }),
   ],
   markdown: {
-    // 本文の [x](/page/) に base と /ja を付ける。Starlight が書き換えるのはナビだけ
-    processor: satteri({ hastPlugins: [hastRebaseLinks] }),
+    // 本文の [x](/page/) に base と /ja を付ける。Starlight が書き換えるのはナビだけ。
+    // 図の印 (<figure data-archify="<名>"></figure>) を src/figures/<名>.svg に差し替える
+    processor: satteri({ hastPlugins: [hastRebaseLinks, hastArchifyFigure] }),
   },
 });

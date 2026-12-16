@@ -303,12 +303,31 @@ npm run site:check          # before pushing
   swallowed by Starlight, and the build exits with 0. That is why `site:check` runs the build
   together with `scripts/check-doc-refs.mjs`, and CI (`site.yml`) runs the same thing. What it
   checks is written at the top of that file.
-- **Look at diagrams (mermaid) in a browser.** They are drawn in the browser, so a syntax error
-  still builds. After changing a diagram, open it with `npm run site:dev` and make sure it is
+- **Look at diagrams (mermaid) in a browser.** The diagram on "Inspecting a WACZ" is drawn in the
+  browser, so a syntax error still builds. After changing a diagram, open it with `npm run site:dev` and make sure it is
   drawn and no "Syntax error" appears. To look at the built site, run
   `npm run site:build && npm run site:preview`. The preview moves itself to the background and
   keeps serving `http://localhost:4321/capture-workbench/`, so stop it with
   `cd docs-site && npx astro preview stop` when you are done.
+- **The "Architecture" diagram on the top page is an SVG drawn with
+  [Archify](https://github.com/tt-a1i/archify).** Its sources are in `docs-site/src/figures/`: a
+  draft (`architecture-en.draft` for English, `architecture.draft` for Japanese) and the JSON made
+  from it (`architecture-en.json`, `architecture.json`). CI does not fetch Archify; the committed
+  SVG (`architecture-en.svg`, `architecture.svg`) is only embedded in the page by
+  `docs-site/src/plugins/hast-archify-figure.ts`. In the page, write the one-line marker
+  `<figure data-archify="architecture-en"></figure>` and, right below it, the paragraph a screen
+  reader reads, `<p class="sr-only">Figure: …</p>` (the SVG itself only reads out its title). Redraw
+  it with the [roster](https://github.com/uraitakahito/roster) CLI; how to write a draft is in
+  roster's [figures.md](https://github.com/uraitakahito/roster/blob/main/skill-sets/core/.claude/skills/_shared/figures.md),
+  under "6. Archify で描く". Run `roster figure setup` (only the first time), then
+  `roster figure draft docs-site/src/figures/architecture-en.draft` (writes the JSON next to it),
+  then `roster figure svg docs-site/src/figures/architecture-en.draft --out docs-site/src/figures/architecture-en.svg`,
+  and commit the sources and the SVG together; do the same for `architecture`. The current
+  diagrams have no hand-placed positions in the JSON (`roster figure draft` would drop them, so if
+  you add some with `roster figure nudge`, write those lines here). The Archify version is in
+  `.archify-version` at the root of the repo, kept the same as roster's. A diagram whose sources
+  changed after it was drawn, or that was drawn with another version, is stopped by
+  `scripts/check-doc-refs.mjs`.
 - **Change English and Japanese in the same PR.** The pairing check only compares file names, not
   contents. It does not need to be a literal translation: write the same facts in each language's
   own words.
