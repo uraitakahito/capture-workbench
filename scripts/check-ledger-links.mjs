@@ -12,53 +12,46 @@ const get = async (url) => {
   if (!response.ok) throw new Error(url + " HTTP " + response.status);
   return response.text();
 };
-const spec =
+const pinned = loadLedger();
+const spec = JSON.parse(readFileSync("generated/openapi.json"));
+const upstream =
   source === "--published"
     ? JSON.parse(await get(published))
-    : source
-      ? JSON.parse(readFileSync(source, "utf8"))
-      : loadLedger();
-const writes = [...relayOperations(spec)]
-  .filter((op) => op.method === "post")
-  .map((op) => op.path);
+    : source ? JSON.parse(readFileSync(source, "utf8")) : pinned;
+const writes = [];
+for (const { method, path, operation } of relayOperations(pinned)) {
+  const id = operation.operationId;
+  assert.equal(upstream.paths[path]?.[method]?.operationId, id, path);
+  assert.equal(spec.paths[path]?.[method]?.operationId, id, path);
+  if (method === "post") writes.push(path);
+}
 assert(writes.length > 0);
+const local = JSON.parse(readFileSync("generated/workbench.openapi.json"));
 for (const locale of ["", "ja/"]) {
-  const reference = root + locale + "api-reference/";
-  const content = readFileSync(
-    "docs-site/src/content/docs/" + locale + "routes.md",
-    "utf8",
-  );
-  const html = readFileSync(
-    "docs-site/dist/" + locale + "routes/index.html",
-    "utf8",
-  );
+  const reference = "/capture-workbench/" + locale + "api-reference/";
+  const content = readFileSync("docs-site/src/content/docs/" + locale + "routes.md", "utf8");
+  const html = readFileSync("docs-site/dist/" + locale + "routes/index.html", "utf8");
   assert(html.includes('href="' + reference + '"'), reference);
-  if (source === "--published")
-    assert((await get(reference)).includes('id="redoc-container"'), reference);
+  if (source === "--published") {
+    const url = root + locale + "api-reference/";
+    assert((await get(url)).includes('id="redoc-container"'), url);
+  }
   const documented = [];
   const linked = new Set();
   for (const [, method, route, href] of content.matchAll(
-    /^\| \[`(GET|POST) (\/api\/[^\x60]+)`\]\(([^)]+)\)/gm,
+    /\[`(GET|POST) (\/[^`]+)`\]\(([^)]+)\)/g,
   )) {
-    const path = route.replace(/:(\w+)/g, "{$1}");
-    const op = spec.paths[path]?.[method.toLowerCase()];
-    assert(op?.operationId, method + " " + path);
-    assert.equal(href, reference + "#operation/" + op.operationId);
-    assert(html.includes('href="' + href + '"'), href);
-    linked.add(op.operationId);
-    if (method === "POST") documented.push(path);
+    const path = route.split("?")[0].replace(/:(\w+)/g, "{$1}");
+    const id = spec.paths[path]?.[method.toLowerCase()]?.operationId;
+    assert(id, method + " " + path);
+    assert.equal(href, "/api-reference/#operation/" + id);
+    assert(html.includes('href="' + reference + "#operation/" + id + '"'), href);
+    linked.add(id);
+    if (method === "POST" && path.startsWith("/api/")) documented.push(path);
   }
   assert(linked.has("GetScreenshot"), "WebP");
-  for (const [, href] of html.matchAll(
-    /href="(https:\/\/uraitakahito\.github\.io\/capture-ledger\/(?:ja\/)?api-reference\/[^"]*)"/g,
-  )) {
-    assert(
-      href === reference ||
-        (href.startsWith(reference + "#operation/") &&
-          linked.has(href.split("#operation/")[1])),
-      href,
-    );
-  }
+  for (const { operationId } of Object.values(local.paths).flatMap(Object.values))
+    assert(linked.has(operationId), operationId);
   assert.deepEqual(documented.sort(), writes.sort());
-  console.log(reference, documented.length, "POST");
+  console.log(reference, linked.size, "links,", documented.length, "ledger POST");
 }

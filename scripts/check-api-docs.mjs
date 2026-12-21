@@ -68,11 +68,19 @@ if (process.argv.includes("--browser")) {
         });
       });
       await page.goto(
-        "https://docs.test/capture-workbench/" + locale + "api-reference/",
+        "https://docs.test/capture-workbench/" + locale + "api-reference/#operation/GetScreenshot",
       );
       await page.waitForSelector(
         '.api-content [data-section-id*="operation/"]',
       );
+      // routes.md の短いフラグメントで、タグ配下の操作へ移動できることも確認する。
+      await page.waitForFunction(() => {
+        const target = document.querySelector(
+          '.api-content [data-section-id$="operation/GetScreenshot"]',
+        );
+        const top = target?.getBoundingClientRect().top;
+        return top >= 0 && top < innerHeight;
+      }, { timeout: 10000 });
       const shown = await page.$$eval(
         '.api-content [data-section-id*="operation/"]',
         (els) =>

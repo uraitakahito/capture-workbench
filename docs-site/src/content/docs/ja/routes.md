@@ -3,28 +3,28 @@ title: エンドポイント
 description: workbench の認証、capture-ledger へ中継するリクエストの条件、ヘッダ、WACZ の操作とエラー。
 ---
 
-capture-workbench のサーバは中継しかしません。
-workbench のロジックはブラウザの側（`public/`）に在り、サーバが持つのは、capture-ledger と daemon への道と、workbench のファイルを配ることだけです。
-置いた瞬間に「capture-ledger が知っていることの写し」が生まれるので、ロジックはサーバに置きません。
+サーバは稼働確認とサインイン、サインアウトを処理し、WACZ の操作を daemon に、`/api/` のリクエストを capture-ledger に中継します。
+画面の処理はブラウザ側の `public/` にあります。
+[API リファレンス](/api-reference/) には、表でまとめた読み取り操作も個別に掲載しています。
 
 | エンドポイント | 答えるもの |
 | --- | --- |
-| `GET /healthz` | サーバ自身（生存と、workbench が要る設定） |
-| `GET /login`・`GET /callback`・`GET /logout` | サーバ自身（IdP でのサインインと、サインアウト） |
-| [`POST /api/crawls`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/StartCrawl) | capture-ledger へ（書き込み。クロールを始める） |
-| [`POST /api/crawls/:id/inline/:name/fix`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/FixInlineScript) | capture-ledger へ（書き込み。その場の TS の型の誤りの直し方を訊く） |
-| [`POST /api/capture-scripts/check`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/CheckScript) | capture-ledger へ（その場の TS の宣言を訊く。何も書かないが、本文で source を送るので書き込みのエンドポイントと同じ門を通す） |
-| [`POST /api/schedules`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/CreateSchedule) | capture-ledger へ（書き込み。定期実行の予定を作る） |
-| [`POST /api/schedules/:id/pause`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/PauseSchedule) | 定期実行を一時停止 |
-| [`POST /api/schedules/:id/resume`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/ResumeSchedule) | 定期実行を再開 |
-| [`POST /api/schedules/:id/run`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/RunSchedule) | 定期実行を今すぐ実行 |
-| [`POST /api/schedules/:id/repin`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/RepinSchedule) | 定期実行を固定した版を更新 |
-| [`POST /api/schedules/:id/delete`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/DeleteSchedule) | 定期実行を削除 |
-| [`POST /api/crawls/:id/failed`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/CloseCrawl) | capture-ledger へ（書き込み。走ったままのクロールを締める） |
-| [`POST /api/archives/:id/changes/summary`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/SummarizeChanges) | capture-ledger へ（書き込み。選んだ 2 本の取り込みの差分を、Claude に要約させる） |
-| [`POST /api/robots-exemptions`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/CreateExemption) | capture-ledger へ（書き込み。robots.txt の例外を登録する） |
-| [`POST /api/robots-exemptions/:id/revoke`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/RevokeExemption) | capture-ledger へ（書き込み。robots.txt の例外を取り消す） |
-| [`GET /api/archives/:id/screenshots/:stage`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/GetScreenshot) | capture-ledger へ素通し（節目のスクリーンショット。字でなく WebP のバイト列のまま通す） |
+| [`GET /healthz`](/api-reference/#operation/GetWorkbenchHealth) | サーバ自身（生存と、workbench が要る設定） |
+| [`GET /login`](/api-reference/#operation/Login)・[`GET /callback`](/api-reference/#operation/LoginCallback)・[`GET /logout`](/api-reference/#operation/Logout) | サーバ自身（IdP でのサインインと、サインアウト） |
+| [`POST /api/crawls`](/api-reference/#operation/StartCrawl) | capture-ledger へ（書き込み。クロールを始める） |
+| [`POST /api/crawls/:id/inline/:name/fix`](/api-reference/#operation/FixInlineScript) | capture-ledger へ（書き込み。その場の TS の型の誤りの直し方を訊く） |
+| [`POST /api/capture-scripts/check`](/api-reference/#operation/CheckScript) | capture-ledger へ（その場の TS の宣言を訊く。何も書かないが、本文で source を送るので書き込みのエンドポイントと同じ門を通す） |
+| [`POST /api/schedules`](/api-reference/#operation/CreateSchedule) | capture-ledger へ（書き込み。定期実行の予定を作る） |
+| [`POST /api/schedules/:id/pause`](/api-reference/#operation/PauseSchedule) | 定期実行を一時停止 |
+| [`POST /api/schedules/:id/resume`](/api-reference/#operation/ResumeSchedule) | 定期実行を再開 |
+| [`POST /api/schedules/:id/run`](/api-reference/#operation/RunSchedule) | 定期実行を今すぐ実行 |
+| [`POST /api/schedules/:id/repin`](/api-reference/#operation/RepinSchedule) | 定期実行を固定した版を更新 |
+| [`POST /api/schedules/:id/delete`](/api-reference/#operation/DeleteSchedule) | 定期実行を削除 |
+| [`POST /api/crawls/:id/failed`](/api-reference/#operation/CloseCrawl) | capture-ledger へ（書き込み。走ったままのクロールを締める） |
+| [`POST /api/archives/:id/changes/summary`](/api-reference/#operation/SummarizeChanges) | capture-ledger へ（書き込み。選んだ 2 本の取り込みの差分を、Claude に要約させる） |
+| [`POST /api/robots-exemptions`](/api-reference/#operation/CreateExemption) | capture-ledger へ（書き込み。robots.txt の例外を登録する） |
+| [`POST /api/robots-exemptions/:id/revoke`](/api-reference/#operation/RevokeExemption) | capture-ledger へ（書き込み。robots.txt の例外を取り消す） |
+| [`GET /api/archives/:id/screenshots/:stage`](/api-reference/#operation/GetScreenshot) | capture-ledger へ素通し（節目のスクリーンショット。字でなく WebP のバイト列のまま通す） |
 | `/api/*`（ほか） | capture-ledger へ素通し（GET だけ） |
 | `/wacz/:id/…` | capture-ledger に署名をもらい、daemon へ |
 | 画面の path への `GET`（`/crawls`・`/crawls/<id>`・`/trace/…`・`/archive/…` など。頭の語は `public/paths.js` の `SCREENS`） | `public/index.html`。画面が path から開く（サインインの設定が在ってセッションが無ければ、`/login?back=<path>` へ回す） |
@@ -39,18 +39,7 @@ workbench のロジックはブラウザの側（`public/`）に在り、サー�
 
 生存と、workbench が要る設定を返します。
 
-```json
-{
-  "ok": true,
-  "signedIn": { "user": "alice", "groups": ["acme"] },
-  "replaywebPlayerOrigin": "http://127.0.0.1:8899",
-  "capturePlayerOrigin": "http://127.0.0.1:8897",
-  "windmillOrigin": "http://127.0.0.1:8000",
-  "windmillWorkspace": "crawler",
-  "authzdeskOrigin": "http://127.0.0.1:8805",
-  "writeLimit": 1048576
-}
-```
+[応答の各項目](/api-reference/#operation/GetWorkbenchHealth)を参照してください。
 
 workbench は開いたときにこれを読み、誰としてサインインしているかと、深いリンクの行き先を知ります。
 `signedIn` は、アクセストークンの `username` と `cognito:groups` を、署名を確かめずに読んだ物です（確かめるのは capture-ledger）。
@@ -117,7 +106,7 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
   アーカイブの一覧とページの表の「見た目」（[画面](/screens/)）が `<img>` で引きます。
 
 読み取り先は画面（`public/app.js`）が決めます。サーバは GET の中継先を一覧で制限しません。
-パラメータ、応答、エラーの詳細は [capture-ledger の API リファレンス](https://uraitakahito.github.io/capture-ledger/ja/api-reference/) にあります。冒頭の表から各操作を直接開けます。
+パラメータ、応答、エラーの詳細は [workbench の API リファレンス](/api-reference/) にあります。冒頭の表から各操作を直接開けます。
 
 ## POST を中継する条件
 
@@ -134,12 +123,12 @@ WACZ（撮ったページを 1 つの ZIP にまとめたアーカイブ）を�
 
 | workbench が呼ぶ | daemon へ | 返すもの |
 | --- | --- | --- |
-| `POST /wacz/:id/validate?locale=&profile=` | `POST /validate` | 検証の報告（画面の言語で。profile は `spec` か `browserhive`。送らなければ daemon の既定の `spec`） |
-| `GET /wacz/:id/lines?path=&from=&count=` | `POST /lines` | 行の窓 |
-| `GET /wacz/:id/line?path=&n=` | `POST /line` | 1 行を丸ごとと、割った fields |
-| `GET /wacz/:id/records?path=&from=&count=` | `POST /records` | WARC を頭から歩いたレコードの一覧 |
-| `GET /wacz/:id/record?path=&offset=&length=` | `POST /record` | 1 レコード（WARC の見出し・HTTP・本文） |
-| `GET /wacz/:id/record/body?path=&offset=&length=` | `POST /record/body` | 画像の実体。raster だけで、`nosniff` と `sandbox` つき。他は 415 |
+| [`POST /wacz/:id/validate?locale=&profile=`](/api-reference/#operation/ValidateWacz) | `POST /validate` | 検証の報告（画面の言語で。profile は `spec` か `browserhive`。送らなければ daemon の既定の `spec`） |
+| [`GET /wacz/:id/lines?path=&from=&count=`](/api-reference/#operation/ListWaczLines) | `POST /lines` | 行の窓 |
+| [`GET /wacz/:id/line?path=&n=`](/api-reference/#operation/GetWaczLine) | `POST /line` | 1 行を丸ごとと、割った fields |
+| [`GET /wacz/:id/records?path=&from=&count=`](/api-reference/#operation/ListWaczRecords) | `POST /records` | WARC を頭から歩いたレコードの一覧 |
+| [`GET /wacz/:id/record?path=&offset=&length=`](/api-reference/#operation/GetWaczRecord) | `POST /record` | 1 レコード（WARC の見出し・HTTP・本文） |
+| [`GET /wacz/:id/record/body?path=&offset=&length=`](/api-reference/#operation/GetWaczRecordBody) | `POST /record/body` | 画像の実体。raster だけで、`nosniff` と `sandbox` つき。他は 415 |
 
 この表は、`src/wacz.mjs` の `OPS` と突き合わされます（`npm run site:check`）。
 エンドポイントを足すときは、`OPS` と `paramsFor` とこの表の 3 か所を直します。
@@ -150,7 +139,7 @@ WACZ（撮ったページを 1 つの ZIP にまとめたアーカイブ）を�
   `<img src>` も GET なので、画像の実体も GET で呼べるようにしてあります。
   検証だけは workbench からも POST です（押したときだけ走らせる）。
 - daemon へ送る本文は `{ "source": { "kind": "uri", "uri": "<署名付き URL>" }, …引数 }` です。
-  検証の引数は `locale` だけです（`ja` か `en`。画面の言語。query に無ければ `ja`）。
+  検証では `profile` と `locale` を指定できます。画面の言語を表す `locale` は `ja` か `en` で、省略すると `ja` です。
   ほかの値は 400 で断り、黙って別の言語には倒しません。
 
 ## 通すヘッダ

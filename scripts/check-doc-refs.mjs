@@ -100,11 +100,11 @@ const tablePage = (name) =>
   });
 
 // ─── 4. エンドポイントの表 ⇔ src/wacz.mjs の OPS ─────────────────────────────────
-// wacz.mjs は副作用が無いので import してよい。行の形は | `GET /wacz/:id/lines?path=…` | …
+// wacz.mjs は副作用が無いので import してよい。行の形は | [`GET /wacz/:id/lines?path=…` | …
 const { OPS } = await import("../src/wacz.mjs");
 for (const { rel, text } of tablePage("routes.md")) {
   const documented = new Set(
-    [...text.matchAll(/^\|\s*`(?:GET|POST) \/wacz\/:id\/([a-z/]+)[`?]/gm)].map((m) => m[1]),
+    [...text.matchAll(/^\|\s*\[`(?:GET|POST) \/wacz\/:id\/([a-z/]+)[`?]/gm)].map((m) => m[1]),
   );
   for (const op of OPS) {
     if (!documented.has(op)) problems.push(`${rel}: エンドポイント ${op} の行が無い (src/wacz.mjs の OPS には在る)`);

@@ -344,6 +344,31 @@ npm run site:check          # before pushing
   token (アクセストークン). The forms that mixed the two up are watched by
   `scripts/check-terms.mjs`, which `npm run check` runs.
 
+## Updating the API reference
+
+The [API reference](/api-reference/) combines the workbench's own routes in `model/` with operations relayed to capture-ledger.
+Edit the ledger API in capture-ledger. To adopt a release, run
+`npm run openapi:sync -- v0.128.0` with the desired tag and review the commit and SHA-256 in `upstream/capture-ledger/source.json`.
+Review the allowed POST routes in `src/lib.mjs` when updating the snapshot.
+For local routes, edit the Smithy files and run the following from the repository root.
+The first build downloads the CLI and dependencies.
+
+```sh
+npm run smithy:format
+npm run smithy
+npm run openapi:merge
+npm run docs:routes
+npm run smithy:check
+npm run openapi:check
+npm ci --prefix docs-site
+npm run site:check
+npm run site:api
+```
+
+Set `PUPPETEER_EXECUTABLE_PATH` to choose the Chrome executable.
+Review and commit the JSON in `generated/` and both routes pages with the definitions.
+Only the first column of the WACZ table is generated. Edit the daemon column and descriptions in both languages.
+
 ## Re-taking the screenshots
 
 The pictures on the [Screens](/screens/) page are taken by `npm run docs:shots`
