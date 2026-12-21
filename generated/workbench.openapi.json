@@ -1,0 +1,123 @@
+{
+  "components": {
+    "schemas": {
+      "GetWorkbenchHealthResponseContent": {
+        "properties": {
+          "authzdeskOrigin": {
+            "type": "string"
+          },
+          "capturePlayerOrigin": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "replaywebPlayerOrigin": {
+            "type": "string"
+          },
+          "signedIn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignedInUser",
+                "description": "サインインしていなければ null。表示専用の情報です。"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "windmillOrigin": {
+            "type": "string"
+          },
+          "windmillWorkspace": {
+            "type": "string"
+          },
+          "writeLimit": {
+            "description": "capture-ledger へ中継する POST の本文上限（バイト）。",
+            "type": "number"
+          }
+        },
+        "required": [
+          "authzdeskOrigin",
+          "capturePlayerOrigin",
+          "ok",
+          "replaywebPlayerOrigin",
+          "signedIn",
+          "windmillOrigin",
+          "windmillWorkspace",
+          "writeLimit"
+        ],
+        "type": "object"
+      },
+      "InvalidHostResponseContent": {
+        "description": "Host が workbench のものと一致しません。",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "SignedInUser": {
+        "properties": {
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "user": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "groups",
+          "user"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "ブラウザから capture-workbench に送る HTTP リクエスト。既定の接続先は http://127.0.0.1:7080 です。\nHost は起動したポートの 127.0.0.1 または localhost に限ります。",
+    "title": "capture-workbench",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/healthz": {
+      "get": {
+        "description": "サーバーの稼働状況と、画面で使う接続先を返します。サインインは不要です。",
+        "operationId": "GetWorkbenchHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWorkbenchHealthResponseContent"
+                }
+              }
+            },
+            "description": "GetWorkbenchHealth 200 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidHostResponseContent"
+                }
+              }
+            },
+            "description": "InvalidHost 403 response"
+          }
+        },
+        "tags": [
+          "稼働状況"
+        ]
+      }
+    }
+  }
+}

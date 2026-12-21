@@ -18,6 +18,11 @@
     "node": ">=26"
   },
   "scripts": {
+    "smithy": "bash scripts/smithy.sh",
+    "smithy:check": "bash scripts/smithy.sh check",
+    "smithy:format": "bash scripts/smithy.sh format",
+    "smithy:diff": "bash scripts/smithy.sh diff",
+    "smithy:lock": "bash scripts/smithy.sh lock",
     "dev": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/server.mjs",
     "test": "node --import ./test/no-dns.ts --import ./test/lang-ja.mjs --test \"test/*.test.mjs\"",
     "check": "node --check src/server.mjs && node --check src/lib.mjs && node --check src/wacz.mjs && node --check public/highlight-worker.js && ! grep -rq --include='*.js' innerHTML public && npm test && npm run check:terms && npm run check:i18n && npm run check:ask && npm run check:test-hosts",
