@@ -51,6 +51,8 @@ jobs:
       # site:build ではなく site:check。build は `.md` では守りにならない (site.yml の註を参照)
       - name: Build and check
         run: npm run site:check
+      - name: capture-ledger の操作と中継する POST を照合
+        run: node scripts/check-ledger-links.mjs --published
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

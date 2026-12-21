@@ -54,3 +54,5 @@ jobs:
 
       - name: Build and check
         run: npm run site:check
+      - name: capture-ledger の操作と中継する POST を照合
+        run: node scripts/check-ledger-links.mjs

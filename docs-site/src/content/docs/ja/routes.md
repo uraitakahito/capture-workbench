@@ -1,6 +1,6 @@
 ---
 title: エンドポイント
-description: capture-workbench のサーバが答えるエンドポイント —— /healthz、サインイン、capture-ledger への素通し、書き込みのエンドポイント（クロールを始める・その場の TS の直し方を訊く・定期実行の予定を作る／操作する・走ったままのクロールを締める・差分を Claude に要約させる・robots.txt の例外を登録する／取り消す）、その場の TS の宣言を訊くエンドポイント、WACZ の中身を読む /wacz/ のエンドポイント。Host の門、通すヘッダと、失敗の形
+description: workbench の認証、capture-ledger へ中継するリクエストの条件、ヘッダ、WACZ の操作とエラー。
 ---
 
 capture-workbench のサーバは中継しかしません。
@@ -11,16 +11,20 @@ workbench のロジックはブラウザの側（`public/`）に在り、サー�
 | --- | --- |
 | `GET /healthz` | サーバ自身（生存と、workbench が要る設定） |
 | `GET /login`・`GET /callback`・`GET /logout` | サーバ自身（IdP でのサインインと、サインアウト） |
-| `POST /api/crawls` | capture-ledger へ（書き込み。クロールを始める） |
-| `POST /api/crawls/:id/inline/:name/fix` | capture-ledger へ（書き込み。その場の TS の型の誤りの直し方を訊く） |
-| `POST /api/capture-scripts/check` | capture-ledger へ（その場の TS の宣言を訊く。何も書かないが、本文で source を送るので書き込みのエンドポイントと同じ門を通す） |
-| `POST /api/schedules` | capture-ledger へ（書き込み。定期実行の予定を作る） |
-| `POST /api/schedules/:id/<操作>` | capture-ledger へ（書き込み。`pause`・`resume`・`run`・`repin`・`delete`） |
-| `POST /api/crawls/:id/failed` | capture-ledger へ（書き込み。走ったままのクロールを締める） |
-| `POST /api/archives/:id/changes/summary` | capture-ledger へ（書き込み。選んだ 2 本の取り込みの差分を、Claude に要約させる） |
-| `POST /api/robots-exemptions` | capture-ledger へ（書き込み。robots.txt の例外を登録する） |
-| `POST /api/robots-exemptions/:id/revoke` | capture-ledger へ（書き込み。robots.txt の例外を取り消す） |
-| `GET /api/archives/:id/screenshots/:stage` | capture-ledger へ素通し（節目のスクリーンショット。字でなく WebP のバイト列のまま通す） |
+| [`POST /api/crawls`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/StartCrawl) | capture-ledger へ（書き込み。クロールを始める） |
+| [`POST /api/crawls/:id/inline/:name/fix`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/FixInlineScript) | capture-ledger へ（書き込み。その場の TS の型の誤りの直し方を訊く） |
+| [`POST /api/capture-scripts/check`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/CheckScript) | capture-ledger へ（その場の TS の宣言を訊く。何も書かないが、本文で source を送るので書き込みのエンドポイントと同じ門を通す） |
+| [`POST /api/schedules`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/CreateSchedule) | capture-ledger へ（書き込み。定期実行の予定を作る） |
+| [`POST /api/schedules/:id/pause`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/PauseSchedule) | 定期実行を一時停止 |
+| [`POST /api/schedules/:id/resume`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/ResumeSchedule) | 定期実行を再開 |
+| [`POST /api/schedules/:id/run`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/RunSchedule) | 定期実行を今すぐ実行 |
+| [`POST /api/schedules/:id/repin`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/RepinSchedule) | 定期実行を固定した版を更新 |
+| [`POST /api/schedules/:id/delete`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/DeleteSchedule) | 定期実行を削除 |
+| [`POST /api/crawls/:id/failed`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/CloseCrawl) | capture-ledger へ（書き込み。走ったままのクロールを締める） |
+| [`POST /api/archives/:id/changes/summary`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/SummarizeChanges) | capture-ledger へ（書き込み。選んだ 2 本の取り込みの差分を、Claude に要約させる） |
+| [`POST /api/robots-exemptions`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/CreateExemption) | capture-ledger へ（書き込み。robots.txt の例外を登録する） |
+| [`POST /api/robots-exemptions/:id/revoke`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/RevokeExemption) | capture-ledger へ（書き込み。robots.txt の例外を取り消す） |
+| [`GET /api/archives/:id/screenshots/:stage`](https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/GetScreenshot) | capture-ledger へ素通し（節目のスクリーンショット。字でなく WebP のバイト列のまま通す） |
 | `/api/*`（ほか） | capture-ledger へ素通し（GET だけ） |
 | `/wacz/:id/…` | capture-ledger に署名をもらい、daemon へ |
 | 画面の path への `GET`（`/crawls`・`/crawls/<id>`・`/trace/…`・`/archive/…` など。頭の語は `public/paths.js` の `SCREENS`） | `public/index.html`。画面が path から開く（サインインの設定が在ってセッションが無ければ、`/login?back=<path>` へ回す） |
@@ -112,147 +116,16 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
   形は `src/lib.mjs` の `isScreenshotRoute` に在ります。id は 36 字の 16 進の数字とハイフン、時点は `after-load` と `after-capture-scripts` だけ（capture-ledger v0.120.0 から。古い取り込みの時点も、capture-ledger はこの名で答えます）で、query も末尾の足しも `%` も通しません（通らない形は、ほかと同じく字として素通しします）。
   アーカイブの一覧とページの表の「見た目」（[画面](/screens/)）が `<img>` で引きます。
 
-どのエンドポイントを読むかは workbench（`public/app.js`）が決め、サーバは選びません。
-エンドポイントの一覧（allowlist）は持っていません。
-だから capture-ledger の `GET /api/crawl-rules/check`（新しいクロールの画面が、書いている規則を確かめる）と `GET /api/crawls/:id/decisions`（開いたクロールの規則が何を決めたか）、`GET /api/crawls/:id/pages`（開いたクロールのページの表）と `GET /api/crawls/:id/pages/:page/log`（1 ページのログ）と `GET /api/crawls/:id/pages/:page/trace`（1 ページの取り込みの経緯）と `GET /api/crawls/:id/pages/:page/trace/failure-screenshot`（その取り込みの失敗の時点の絵）、`GET /api/crawls/:id/diagnostics`（型の検査で落ちたクロールの型の誤り）、`GET /api/search`（検索の画面が引く全文検索）、`GET /api/history`（履歴が引く、同じ URL の取り込みの一覧）と `GET /api/archives/:id/changes`（履歴で選んだ 2 本の差分）、`GET /api/robots-exemptions`（robots.txt の例外の画面が並べる行）、`GET /api/archives/:id/screenshots/:stage`（撮った時の絵。返し方だけが上の例外）も、ここでは何も要りません。どれも読み取りのエンドポイントで、一覧と同じく素通しです。
-ページの表の続きは、capture-ledger が本文の `next` で言います（中継が返すのは状態と `content-type` と本文だけで、ほかのヘッダは落ちるため）。
+読み取り先は画面（`public/app.js`）が決めます。サーバは GET の中継先を一覧で制限しません。
+パラメータ、応答、エラーの詳細は [capture-ledger の API リファレンス](https://uraitakahito.github.io/capture-ledger/ja/api-reference/) にあります。冒頭の表から各操作を直接開けます。
 
-## POST /api/crawls —— クロールを始める
+## POST を中継する条件
 
-workbench のサーバが持つ書き込みのエンドポイントの 1 つです。
-新しいクロールの画面の欄（[画面](/screens/)）が使います。
-中身は検査せず、門を通った本文をそのまま capture-ledger の `POST /api/crawls` へ渡し、答えをそのまま返します。
-起点の URL も方針（深さ・枚数・走らせる capture scripts）も、`userAgent` も、クロールごとの変数（`variables`。名前の綴り・数・値の長さと形・走る capture scripts が宣言した名前か）も、検査して決めるのは capture-ledger です。
-宣言したシークレットが Windmill に在るかも capture-ledger が確かめ、workbench はシークレットの値に触りません（値は Windmill の変数に在り、workbench の欄にも本文にもありません）。
-
-- **workbench のページからの JSON だけを通す。**
-  `Origin` が workbench でなければ 403、`content-type` が JSON でなければ 415、本文が 1 MiB を超えたら 413 です（起点の URL と、欄で書いた TS の合計。capture-ledger の `POST /api/crawls` と同じ上限）。
-  別のサイトのページに、利用者のブラウザから POST させる手（CSRF）を止めるためです。
-  Chrome の Private Network Access には頼りません。
-- アクセストークンの付け方と、401 でのやり直しは、上の `/api/*` と同じです。
-- **画面は「始める」に鍵（`Idempotency-Key`）を付け、サーバはそれを capture-ledger へ運びます。**
-  鍵は押したときにブラウザが作り（`crypto.randomUUID()`）、答えが届かない（繋がらない・5xx）間は、同じ本文で押し直しても同じ鍵を送ります。
-  capture-ledger は鍵ごとに最初の答えを覚えているので、応答が切れた後に押し直しても 2 本目は始まらず、最初のクロールが返ります。
-  欄を直してから押すと本文が変わるので、鍵も作り直します。202 か 4xx を受け取った後に押すと、新しい鍵です。
-  ほかに運ぶ見出しは、頼みの言語（上の `/api/*` の項）だけです。ほかの書き込みのエンドポイントには、鍵は運びません。
-
-| capture-ledger の答え | いつ |
-| --- | --- |
-| 202 `{"crawlId": …}` | 受理した（完了は待たない） |
-| 400 `{"error": …}` | 読めない起点の URL や、登録済みの capture scripts が無いとき（`hint` つき）、知らない capture script の id や同じ id の重ね（`ids` つき）、必須の変数が無い・宣言に無い変数（`names` つき）、宣言したシークレットが Windmill に無い・secret でない（`secrets` に名前と path）、隠すシークレットを送るのに配備の形式が値を置き換えられない（`names` と `hint` つき）など。capture-ledger v0.102.0 からは、`hint` の在る答えに `hints` も載る（同じ理由を `{ key?, params?, text }` の並びにした物で、ページが画面の言語の文にするために読む） |
-| 404 | 名乗りにクロールを始める許可が無い（`{"error":"not found"}`）か、capture-ledger にクロールの投げ先の設定が無く、エンドポイントごと無い |
-| 409 `{"error": …, "crawlId": …}` | 走行中のクロールがある（全体で 1 本）。`crawlId` が塞いでいる 1 本 |
-| 503 `{"error": "windmill unreachable"}` | 宣言したシークレットが在るかを Windmill に訊けない（flow も動かないので、capture-ledger はクロールを始めない） |
-
-門の判定は `src/lib.mjs` の `writeRefusal` に在り、試験から直接呼べます。
-
-## POST /api/capture-scripts/check —— その場の TS の宣言を訊く
-
-capture-ledger v0.120.0 から在る path です。新しいクロールの画面が、箱が 800 ms 止まると 1 本ずつ呼び、`defineParams` で宣言された変数の欄を描きます（[画面](/screens/)）。
-本文は `{ source, phase }` です。capture-ledger は行を立てず、ts-compile-service に訊いて `{ params, diagnostics }` を返します。workbench のサーバは本文と答えをそのまま渡します。
-
-- 何も書きませんが、`POST /api/crawls` と同じ門（`Origin`・JSON・1 MiB）を通り、同じトークンを付けます。source を本文で運ぶエンドポイントで、別のサイトのページから ts-compile-service を働かせられないようにするためです。
-  形は `src/lib.mjs` の `isWriteRoute` に在り、query も `/check` の後ろの足しも通しません。
-
-| capture-ledger の答え | いつ |
-| --- | --- |
-| 200 `{ params, diagnostics }` | 訊けた。`diagnostics` は source の誤りで、足りない必須の変数（`BH0001`）は除く（欄がそのために在るため）。画面が出すのは `BH0002` と `BH0004` だけ |
-| 400 | 本文の形が違う（Fastify の `message`） |
-| 404 | 名乗りにクロールを始める許可が無い（`{"error":"not found"}`）か、capture-ledger に ts-compile-service の設定が無く、エンドポイントごと無い |
-| 503 `{"error": "ts-compile unreachable"}` | ts-compile-service が答えない |
-
-## POST /api/schedules —— 定期実行の予定
-
-定期実行の画面（[画面](/screens/)）と、新しいクロールの画面の「定期にする」が使います。
-予定を作る `POST /api/schedules`、操作の `POST /api/schedules/:id/<操作>`、走ったままの行を締める `POST /api/crawls/:id/failed` の 3 つの形です。
-読むのは `GET /api/schedules` で、ほかの読み取りのエンドポイントと同じ素通しです。
-
-- 門とアクセストークンは `POST /api/crawls` と同じです（`Origin`・JSON・1 MiB）。本文が無い操作も `{}` を送ります。
-- **中継するのは、この形ちょうどだけ。**
-  操作は `pause`・`resume`・`run`・`repin`・`delete` の 5 つで、id は 16 進の数字とハイフンです。
-  形は `src/lib.mjs` の `isWriteRoute` に在ります。
-- **消すのも POST です。** 中継の書き込みのエンドポイントは POST だけなので、capture-ledger のエンドポイントもその形にしてあります。
-- 判断は capture-ledger がします。cron の式も頼みの中身も、断るのは capture-ledger です。ページは、句と理由の文が辞書に在れば画面の言語に訳し（`ledger.error.<句>`・`ledger.hint.<鍵>`）、無ければ届いたまま出します。
-
-## POST /api/crawls/:id/inline/:name/fix —— その場の TS の直し方を訊く
-
-これも書き込みのエンドポイントです。
-型の検査で落ちたクロールを開き、型の誤りの在るその場の TS の「直し方を訊く」を押すと使います（[画面](/screens/)）。
-本文は `{}` です。
-capture-ledger が Claude に訊き、**クロールが落ちたのと同じ型の検査に通った直しだけ**を、理由・置き換えた行・往復の回数・費用つきで返します。
-workbench は答えを描くだけです。
-
-- 門とアクセストークンは `POST /api/crawls` と同じです（`Origin`・JSON・1 MiB）。
-- **中継するのは、この形ちょうどだけ。**
-  id は 16 進の数字とハイフン、名前は小文字・数字・ハイフンで、`/fix` の後ろには何も付きません。
-  `%` と `.` は通しません。
-  `fetch` は URL の `..`（`%2e%2e` も）を畳むので、通すと capture-ledger のほかのエンドポイントに POST が届いてしまいます。
-  形は `src/lib.mjs` の `isWriteRoute` に在ります。
-
-| capture-ledger の答え | いつ |
-| --- | --- |
-| 200 `{ rounds, source, edits, notes, compiled, usage }` | 検査に通った直しがある（`edits` は置き換えた範囲ごとの `before` と `after`、`usage.usd` は費用） |
-| 409 `scripts compile` | いまの組み合わせが型を通る（直す物が無い） |
-| 422 | クロールに必須の変数が足りない（`missing variables`。Claude は呼ばず、画面は値を渡して始め直すよう言う）、誤りがこの capture script に無い、2 往復で通らなかった（回数と費用つき）、Claude が断った |
-| 429 `claude budget exhausted` | 組織がこの月の上限に届いた（`spentUsd` と `budgetUsd` つき）。Claude は呼ばない |
-| 502・503 | Claude か ts-compile-service が答えなかった |
-| 404 | 名乗りにクロールを始める許可が無い、クロールかその場の TS が無い、capture-ledger に API の鍵が無くエンドポイントごと無い |
-
-## POST /api/archives/:id/changes/summary —— 2 本の差分を要約させる
-
-これも書き込みのエンドポイントです。
-[履歴](/screens/#履歴)で 2 本を選び、差分の下の「Claude に要約させる」を押すと使います。
-`:id` が「今」の取り込みで、本文は `{ "since": "<前の取り込みの id>" }` です。
-capture-ledger が、差分を読む `GET /api/archives/:id/changes` と同じ 2 本の差分を Claude に要約させ、差分の答えに要約（`summary` に model・決まりの文の版・費用。ほかに重さ・1 行・引用）を入れ、`reused` を足して返します。
-workbench は答えを描くだけです。
-
-- 門とアクセストークンは `POST /api/crawls` と同じです（`Origin`・JSON・1 MiB）。
-- **中継するのは、この形ちょうどだけ。**
-  id は UUID の形で、`/summary` の後ろには何も付きません（query も）。
-  形は `src/lib.mjs` の `isWriteRoute` に在ります。
-- **同じ差分には 2 度払いません。**
-  同じ差分の要約が在れば、capture-ledger は Claude を呼ばずにそれを返します（`reused: true`）。
-  差分を読む GET も、要約が在れば一緒に返すので、画面を開き直しても押し直さずに出ます。
-
-| capture-ledger の答え | いつ |
-| --- | --- |
-| 200 | 要約できた、または前に作った要約が在った（差分の答えと同じ形に `reused`） |
-| 404 | 名乗りにクロールを始める許可が無い、2 本のどちらかが無い・見てよくない（`{"error":"not found"}`）、capture-ledger に API の鍵が無くエンドポイントごと無い |
-| 422 | 2 本の URL が違う（`different url`）、差分が無い（`nothing to summarize`）、「今」の取り込みがクロールに繋がらず、費用を数える組織が無い（`no organization`）、Claude が断った（`claude refused`） |
-| 429 `claude budget exhausted` | 組織がこの月の上限に届いた（`spentUsd` と `budgetUsd` つき）。Claude は呼ばない |
-| 502 | Claude が答えなかった（`claude failed`）、保管庫が答えなかった（`storage unreachable`） |
-
-## POST /api/robots-exemptions —— robots.txt の例外を登録する・取り消す
-
-これも書き込みのエンドポイントです。
-robots.txt の例外の画面（[画面](/screens/)）が使います。
-登録する `POST /api/robots-exemptions` と、取り消す `POST /api/robots-exemptions/:id/revoke` の 2 つの形です。
-読むのは `GET /api/robots-exemptions` で、ほかの読み取りのエンドポイントと同じ素通しです。
-capture-ledger のエンドポイントは v0.116.0 からです。
-画面が押せないボタンを先に隠すために読む `GET /api/me`（組織ごとの閲覧と編集の権限 `robotsExemptions`）も、同じ素通しです。
-Capture scripts の画面も、`canSubmit` を読み、「登録が無い」の代わりに「見る権限がありません」と言います（capture-ledger は一覧を何も無い時と同じ空で返すため。CAPTURE-524）。
-`robotsExemptions` は capture-ledger v0.122.0（CAPTURE-509）からで、無ければ画面は前のとおりです。
-組織ごとの `manage`（authzdesk の区分を管理できるか）と区分の名 `area` は v0.124.0（CAPTURE-522）からで、画面は `/healthz` の `authzdeskOrigin` と合わせて authzdesk の区分の画面へのリンクにします。無ければリンクを出しません。
-
-- 門とアクセストークンは `POST /api/crawls` と同じです（`Origin`・JSON・1 MiB）。本文の無い取り消しも `{}` を送ります。
-- **中継するのは、この形ちょうどだけ。**
-  番号は capture-ledger の連番で、1〜18 桁の数字だけを通します。`/revoke` の後ろには何も付きません（query も）。
-  形は `src/lib.mjs` の `isWriteRoute` に在ります。
-- **取り消すのも POST です。** 中継の書き込みのエンドポイントは POST だけなので、capture-ledger のエンドポイントもその形にしてあります。
-- 登録の本文は `{ orgId, host, pathPattern?, scope, appliesTo?, userAgent, reason, expiresAt, dailyLimit?, linkLimit? }` です。
-  `expiresAt` は offset つきの ISO 8601 で、workbench は選んだ日付の終わり（その端末の時刻の 23:59:59）を UTC の `…Z` で送ります。
-  空の欄（path の型・上限）は送らず、capture-ledger の既定（`/`・100・20）になります。
-- 判断は capture-ledger がします（権限は authzdesk に訊きます）。workbench は欄を検査せず、誰が登録してよいかも確かめません（`/api/me` で隠すのは、押せないボタンだけ）。
-  ページは、断りの句が辞書に在れば画面の言語に訳し（`ledger.error.<句>`）、無ければ届いたまま出します。
-
-| capture-ledger の答え | いつ |
-| --- | --- |
-| 201（登録）・200（取り消し） | 登録した行・取り消した行 |
-| 400 `{ "error": "<句>", "field": "<欄>" }` | 登録の欄の字が決まりに合わない（最初の 1 つ。workbench は、名指された欄の下に文を出す）。本文の知らない鍵と型の違いは Fastify の定型の 400（`message`） |
-| 403 | 編集の権限が無い（`no permission to edit robots exemptions`。v0.122.0 より前の capture-ledger は `not an organization admin`）、機械の主体（`machine identities cannot manage robots exemptions`）、ヘッダで名乗る capture-ledger（`robots exemptions are not available with header identities`） |
-| 404 `{"error":"not found"}` | 取り消す行が無い、または名乗りの組織の行でない |
-| 409 | 登録: 同じ組織・ホスト・path の型で効いている行がもう在る（`id` つき）、同じホストの効いている行が別の User-Agent を使っている（`userAgent` つき）。取り消し: もう取り消してある、期限が過ぎている |
-| 503 `{ "error": "<句>", "code": "<code>" }` | 権限を決められなかった（一覧・登録・取り消しのどれも）。`code` は `authzUnavailable`（authzdesk に届かない）・`authzOverloaded`（混んでいる。`Retry-After: 1`）・`authzUnconfigured`（設定が無い）。workbench は `code` で文を選び、一覧では「まだありません」と言わない |
+- 冒頭の表の POST だけを中継します。`src/lib.mjs` の `isWriteRoute` が URL 全体を照合します。末尾の追加、クエリ、パーセント符号化、ドットを含むパスは通しません。ほかの POST は 405 です。
+- `Origin` は workbench と同じオリジン、本文は JSON で 1 MiB までです。引数のない操作には `{}` を送ります。宣言の検査もソースを本文で送るため同じ条件です。
+- クロールと予定の ID は小文字の十六進数字とハイフン、capture script の名前は英小文字・数字・ハイフンに限ります。差分の要約は小文字の UUID、例外の取り消しは先頭が 0 でない 1〜18 桁の数字を受け付けます。
+- セッションのアクセストークン、401 の再試行、言語の扱いは GET と同じです。本文をそのまま渡し、内容の検査は capture-ledger が行います。
+- `POST /api/crawls` だけは `Idempotency-Key` も転送します。画面は通信失敗や 5xx の後に同じ本文で再送するとき、同じ鍵を使います。本文の変更後や 202・4xx の後は新しい鍵を作ります。
 
 ## /wacz/:id/… —— WACZ の中身を読む
 
