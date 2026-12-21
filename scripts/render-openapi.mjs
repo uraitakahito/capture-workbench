@@ -15,4 +15,14 @@ for (const [id, shape] of Object.entries(shapes)) {
     schema.properties[key] = { anyOf: [schema.properties[key], { type: "null" }] };
   }
 }
+// daemon が許可する raster 画像だけを、変換しないバイト列として返す。
+const image = spec.paths["/wacz/{id}/record/body"].get.responses[200];
+const payload = image.content["application/octet-stream"];
+spec.components.schemas.GetWaczRecordBodyOutputPayload = { type: "string", format: "binary" };
+image.content = Object.fromEntries(["png", "jpeg", "gif", "webp", "avif"].map(type => ["image/" + type, payload]));
+image.headers = Object.fromEntries(Object.entries({
+  "X-Content-Type-Options": "nosniff",
+  "Content-Security-Policy": "sandbox",
+  "Cache-Control": "no-store",
+}).map(([key, value]) => [key, { schema: { type: "string", const: value } }]));
 console.log(JSON.stringify(spec));
