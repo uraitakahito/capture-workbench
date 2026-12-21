@@ -18,6 +18,9 @@
     "node": ">=26"
   },
   "scripts": {
+    "openapi:merge": "node scripts/check-api-contract.mjs --write",
+    "openapi:check": "node scripts/check-api-contract.mjs",
+    "openapi:diff": "node scripts/check-api-contract.mjs --diff",
     "openapi:sync": "node scripts/sync-ledger-openapi.mjs",
     "smithy": "bash scripts/smithy.sh",
     "smithy:check": "bash scripts/smithy.sh check",

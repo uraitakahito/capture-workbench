@@ -50,3 +50,5 @@ jobs:
           node-version-file: .nvmrc
       - run: npm run smithy:check
       - run: npm run smithy:diff
+      - run: npm run openapi:check
+      - run: npm run openapi:diff
