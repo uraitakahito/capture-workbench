@@ -41,6 +41,7 @@ export default defineConfig({
         { label: "WACZ validation and contents", translations: { ja: "WACZ の検証と中身" }, slug: "wacz" },
         { label: "Configuration", translations: { ja: "設定" }, slug: "configuration" },
         { label: "Routes", translations: { ja: "エンドポイント" }, slug: "routes" },
+        { label: "API reference", translations: { ja: "API リファレンス" }, link: "/api-reference/" },
         { label: "Development", translations: { ja: "開発" }, slug: "development" },
       ],
     }),

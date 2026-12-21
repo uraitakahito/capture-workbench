@@ -41,7 +41,8 @@
     "site:dev": "npm --prefix docs-site run dev",
     "site:build": "npm --prefix docs-site run build",
     "site:preview": "npm --prefix docs-site run preview",
-    "site:check": "npm run site:build && node scripts/check-doc-refs.mjs",
+    "site:check": "npm run openapi:check && bash scripts/docs-redoc.sh --check && npm run site:build && node scripts/check-doc-refs.mjs && node scripts/check-api-docs.mjs",
+    "site:api": "node scripts/check-api-docs.mjs --browser",
     "docs:shots": "node docs-site/scripts/docs-shots.mjs",
     "check:test-hosts": "node scripts/check-test-hosts.mjs"
   }
