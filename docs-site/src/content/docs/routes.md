@@ -1,6 +1,6 @@
 ---
 title: Routes
-description: What capture-workbench's server answers — /healthz, signing in, the pass-through to the ledger, the routes that write (starting a crawl, asking how to fix an inline script, creating and operating a schedule, closing a crawl left running, asking Claude to summarize a diff, registering and revoking a robots.txt exemption), the route that asks what an inline script declares, and the /wacz/ routes into a WACZ. The Host check, which headers pass, and what failures look like
+description: Sign-in, requests relayed to capture-ledger, headers, WACZ operations and errors.
 ---
 
 capture-workbench's server only relays. The workbench's logic lives in the browser (`public/`); all the
@@ -12,16 +12,20 @@ not.
 | --- | --- |
 | `GET /healthz` | the server itself (liveness, and the settings the workbench needs) |
 | `GET /login`, `GET /callback`, `GET /logout` | the server itself (signing in on the IdP, and signing out) |
-| `POST /api/crawls` | the ledger (writes: starts a crawl) |
-| `POST /api/crawls/:id/inline/:name/fix` | the ledger (writes: asks how to fix an inline script's type errors) |
-| `POST /api/schedules` | the ledger (writes: makes a schedule) |
-| `POST /api/schedules/:id/<action>` | the ledger (writes: `pause`, `resume`, `run`, `repin`, `delete`) |
-| `POST /api/crawls/:id/failed` | the ledger (writes: closes a crawl left running) |
-| `POST /api/archives/:id/changes/summary` | the ledger (writes: has Claude summarize the diff of the two captures picked) |
-| `POST /api/robots-exemptions` | the ledger (writes: registers a robots.txt exemption) |
-| `POST /api/robots-exemptions/:id/revoke` | the ledger (writes: revokes a robots.txt exemption) |
-| `POST /api/capture-scripts/check` | the ledger (asks what an inline script declares; writes nothing, and goes through the same checks because the source travels in the body) |
-| `GET /api/archives/:id/screenshots/:stage` | passed through to the ledger (a stage screenshot; passes as WebP bytes, not as text) |
+| [`POST /api/crawls`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/StartCrawl) | the ledger (writes: starts a crawl) |
+| [`POST /api/crawls/:id/inline/:name/fix`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/FixInlineScript) | the ledger (writes: asks how to fix an inline script's type errors) |
+| [`POST /api/schedules`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/CreateSchedule) | the ledger (writes: makes a schedule) |
+| [`POST /api/schedules/:id/pause`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/PauseSchedule) | Pause (schedule) |
+| [`POST /api/schedules/:id/resume`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/ResumeSchedule) | Resume (schedule) |
+| [`POST /api/schedules/:id/run`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/RunSchedule) | Run now (schedule) |
+| [`POST /api/schedules/:id/repin`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/RepinSchedule) | Update pinned versions (schedule) |
+| [`POST /api/schedules/:id/delete`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/DeleteSchedule) | Delete (schedule) |
+| [`POST /api/crawls/:id/failed`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/CloseCrawl) | the ledger (writes: closes a crawl left running) |
+| [`POST /api/archives/:id/changes/summary`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/SummarizeChanges) | the ledger (writes: has Claude summarize the diff of the two captures picked) |
+| [`POST /api/robots-exemptions`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/CreateExemption) | the ledger (writes: registers a robots.txt exemption) |
+| [`POST /api/robots-exemptions/:id/revoke`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/RevokeExemption) | the ledger (writes: revokes a robots.txt exemption) |
+| [`POST /api/capture-scripts/check`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/CheckScript) | the ledger (asks what an inline script declares; writes nothing, and goes through the same checks because the source travels in the body) |
+| [`GET /api/archives/:id/screenshots/:stage`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/GetScreenshot) | passed through to the ledger (a stage screenshot; passes as WebP bytes, not as text) |
 | `/api/*` (the rest) | passed through to the ledger (GET only) |
 | `/wacz/:id/…` | signed by the ledger, then answered by the daemon |
 | `GET` a view's path (`/crawls`, `/crawls/<id>`, `/trace/…`, `/archive/…`, … — the first word is one of `SCREENS` in `public/paths.js`) | `public/index.html`, which opens the view from the path (when the sign-in is configured and there is no session, a redirect to `/login?back=<path>`) |
@@ -138,173 +142,16 @@ cannot call it directly, the server relays it to make it same-origin.
   (anything else passes through as text, like the rest). The **Look** (見た目) of the archives
   list and of the pages table ([Screens](/screens/)) loads it with an `<img>`.
 
-Which ledger routes are read is decided by the workbench (`public/app.js`); the server does not
-choose. It keeps no list of allowed routes. So the ledger's `GET /api/crawl-rules/check` (the new
-crawl view checking its rules as you write them), `GET /api/crawls/:id/decisions` (what an
-opened crawl's rules decided), `GET /api/crawls/:id/pages` (an opened crawl's pages table),
-`GET /api/crawls/:id/pages/:page/log` (one page's log), `GET /api/crawls/:id/pages/:page/trace`
-(the trace of one page's capture) and `GET /api/crawls/:id/pages/:page/trace/failure-screenshot`
-(the screenshot at that capture's failure), `GET /api/crawls/:id/diagnostics` (the type
-errors of a crawl that failed the type check), `GET /api/search` (the search view's full-text
-search), `GET /api/history` (the captures of one URL, which the history lists),
-`GET /api/archives/:id/changes` (the diff of the two captures picked there), `GET /api/robots-exemptions` (the rows the robots.txt exemptions view lists) and `GET /api/archives/:id/screenshots/:stage` (the picture as captured; only how it is
-returned is the exception above) need nothing here: they are reads, and pass through like the lists. The ledger says where the pages table continues in the body (`next`),
-since the relay returns only the status, `content-type` and body, and drops the other headers.
+The UI (`public/app.js`) chooses what to read. The server has no allowlist for GET requests.
+See the [capture-ledger API reference](https://uraitakahito.github.io/capture-ledger/api-reference/) for parameters, responses and errors. Each linked route in the table opens its operation.
 
-## POST /api/crawls — the route that starts a crawl
+## Conditions for forwarding POST requests
 
-This is one of the routes of the workbench's server that write. The form on the new crawl view
-([Screens](/screens/)) uses it. The server does not check the contents: it hands the body that
-passed the checks below to the ledger's `POST /api/crawls` as it is, and returns the answer as
-it is. The ledger is the one that checks and decides the seed URLs, the policy (depth, page
-limit, which capture scripts run), the `userAgent` and the per-crawl variables (`variables`: the spelling and number of the
-names, the length and shape of the values, and whether a capture script that runs declared each name). Whether a
-declared secret exists in Windmill is also the ledger's check; the workbench never touches a
-secret's value (it lives in a Windmill variable, and is neither in the form nor in the body).
-
-- **Only JSON from the workbench's own page gets through.** If the `Origin` is not the workbench it
-  is a 403, if the `content-type` is not JSON it is a 415, and a body over 1 MiB (seed URLs and any
-  script written in the form, together; the same limit as the ledger's `POST /api/crawls`) is a 413. This
-  stops a page from another site from making your browser send the POST (CSRF). It does not
-  rely on Chrome's Private Network Access.
-- The access token is attached, and a 401 retried, the same way as for `/api/*` above.
-- **The page puts a key (`Idempotency-Key`) on Start (始める), and the server carries that header
-  to capture-ledger.** The browser makes the key when you press the button
-  (`crypto.randomUUID()`). While no answer has arrived (no connection, or a 5xx), pressing again
-  with the same body sends the same key. capture-ledger remembers the first answer for each key, so
-  pressing again after a dropped response returns the first crawl instead of starting a second one.
-  Editing the form changes the body, so the key is made again; after a 202 or a 4xx the next press
-  gets a new key. The only other header carried is the language of the request (see `/api/*`
-  above), and the other write routes get no key.
-
-| The ledger's answer | When |
-| --- | --- |
-| 202 `{"crawlId": …}` | accepted (it does not wait for the crawl to finish) |
-| 400 `{"error": …}` | a seed URL that cannot be read, no registered capture scripts (with a `hint`), an unknown capture script id or the same id twice (with `ids`), a required variable missing or a variable no capture script declared (with `names`), a declared secret that is missing from Windmill or is not a secret there (with `secrets`: name and path), a hidden secret sent while the deployment's formats cannot have its value replaced (with `names` and a `hint`), and so on. From capture-ledger v0.102.0, an answer with a `hint` also carries `hints`: the same reasons as a list of `{ key?, params?, text }`, which the page reads to show them in its language |
-| 404 | the identity may not start crawls (`{"error":"not found"}`), or the ledger has nowhere to send crawls configured and does not serve the route at all |
-| 409 `{"error": …, "crawlId": …}` | a crawl is already running (one at a time, overall); `crawlId` is the one in the way |
-| 503 `{"error": "windmill unreachable"}` | the ledger could not ask Windmill whether a declared secret exists (the flow would not run either, so it does not start the crawl) |
-
-The checks are `writeRefusal` in `src/lib.mjs`, which the tests call directly.
-
-## POST /api/capture-scripts/check — asking what an inline script declares
-
-This path exists from capture-ledger v0.120.0. The new crawl view calls this once the box has stopped changing for 800 ms, with one request at a
-time, and draws a field for each variable declared by `defineParams` ([Screens](/screens/)). The body
-is `{ source, phase }`. The ledger creates no row: it asks ts-compile-service and returns
-`{ params, diagnostics }`. The workbench's server passes the body and the answer through.
-
-- It writes nothing, but it goes through the same checks as `POST /api/crawls` (`Origin`, JSON, 1 MiB) and
-  gets the same token: the source travels in the body, and a page from another site must not be able to put
-  ts-compile-service to work. The shapes are `isWriteRoute` in `src/lib.mjs`, with no query and nothing after `/check`.
-
-| The ledger's answer | When |
-| --- | --- |
-| 200 `{ params, diagnostics }` | it could ask. `diagnostics` has the errors of the source except a missing required variable (`BH0001`), which is what the fields are for; the view shows `BH0002` and `BH0004` only |
-| 400 | the body has another shape (Fastify's `message`) |
-| 404 | the identity may not start crawls (`{"error":"not found"}`), or the ledger has no ts-compile-service configured and does not serve the route at all |
-| 503 `{"error": "ts-compile unreachable"}` | ts-compile-service did not answer |
-
-## POST /api/schedules — the routes for schedules
-
-The schedules view ([Screens](/screens/)) and **Make a schedule** (定期にする) on the new crawl view use these. There are
-three shapes: `POST /api/schedules` makes a schedule, `POST /api/schedules/:id/<action>` acts on one,
-and `POST /api/crawls/:id/failed` closes a crawl left running. Reading is `GET /api/schedules`, passed
-through like any other read.
-
-- The checks and the access token are the same as `POST /api/crawls` (`Origin`, JSON, 1 MiB). An action
-  with no body still sends `{}`.
-- **Only exactly these shapes are relayed.** The actions are `pause`, `resume`, `run`, `repin` and
-  `delete`, and the id is hex digits and hyphens. The shapes are in `isWriteRoute` in `src/lib.mjs`.
-- **Deleting is a POST too.** The relay only writes with POST, so the ledger's route has that shape.
-- The ledger decides. For the cron expression and the request alike, the refusal is the ledger's: the
-  page shows its phrase and its reasons in the screen's language when its dictionary has them
-  (`ledger.error.<phrase>`, `ledger.hint.<key>`), and as they arrived when it does not.
-
-## POST /api/crawls/:id/inline/:name/fix — asking how to fix an inline script
-
-This is also a route that writes. **Ask for a fix** (直し方を訊く), on an opened crawl that failed the type
-check, uses it for an inline script with type errors ([Screens](/screens/)). The body is `{}`. The ledger asks
-Claude, and returns **only a fix that passes the same type check** the crawl failed, with the reasons,
-the replaced lines, the rounds and the cost; the workbench only draws the answer.
-
-- The same checks as `POST /api/crawls` (`Origin`, JSON, 1 MiB), and the same token.
-- **Only this exact shape is relayed:** the id is hex digits and hyphens, the name lowercase letters,
-  digits and hyphens, and nothing follows `/fix`. No `%` and no `.` get through, because `fetch` folds
-  `..` (and `%2e%2e`) out of a URL, which would land the POST on another of the ledger's routes. The
-  shapes are `isWriteRoute` in `src/lib.mjs`.
-
-| The ledger's answer | When |
-| --- | --- |
-| 200 `{ rounds, source, edits, notes, compiled, usage }` | a fix passed the check (`edits`: each replaced range with `before` and `after`; `usage.usd`: the cost) |
-| 409 `scripts compile` | the capture scripts type-check now; there is nothing to fix |
-| 422 | a required variable is missing from the crawl (`missing variables`; Claude is not called, and the view says to start again with the value), the errors are not in this script, two rounds did not pass (with the rounds and the cost), or Claude declined |
-| 429 `claude budget exhausted` | the organization reached this month's limit (with `spentUsd` and `budgetUsd`); Claude is not called |
-| 502 / 503 | Claude or ts-compile-service did not answer |
-| 404 | the identity may not start crawls, the crawl or the inline script does not exist, or the ledger has no API key and does not serve the route |
-
-## POST /api/archives/:id/changes/summary — the route that asks for a summary of a diff
-
-This is also a route that writes. **Have Claude summarize** (Claude に要約させる), under the diff of the two captures
-picked in the [history](/screens/#history), uses it. `:id` is the After capture, and the body is
-`{ "since": "<id of the Before capture>" }`. The ledger has Claude summarize the same diff that
-`GET /api/archives/:id/changes` reads, and returns that diff's answer with the summary filled in (`summary`: the
-model, the prompt version and the cost; and the weight, Claude's line and the quotes) and `reused` added. The
-workbench only draws the answer.
-
-- The same checks as `POST /api/crawls` (`Origin`, JSON, 1 MiB), and the same token.
-- **Only this exact shape is relayed:** the id has the shape of a UUID, and nothing follows `/summary`, not even a
-  query. The shapes are `isWriteRoute` in `src/lib.mjs`.
-- **The same diff is not paid for twice.** When a summary of the same diff exists, the ledger returns it without
-  calling Claude (`reused: true`). The GET that reads the diff returns the summary too when there is one, so opening
-  the view again shows it without pressing.
-
-| The ledger's answer | When |
-| --- | --- |
-| 200 | summarized, or a summary made earlier was found (the diff's answer, plus `reused`) |
-| 404 | the identity may not start crawls, one of the two captures does not exist or may not be viewed (`{"error":"not found"}`), or the ledger has no API key and does not serve the route |
-| 422 | the two captures are of different URLs (`different url`), there is no diff (`nothing to summarize`), the After capture is not tied to a crawl so there is no organization to charge (`no organization`), or Claude declined (`claude refused`) |
-| 429 `claude budget exhausted` | the organization reached this month's limit (with `spentUsd` and `budgetUsd`); Claude is not called |
-| 502 | Claude did not answer (`claude failed`), or the store did not answer (`storage unreachable`) |
-
-## POST /api/robots-exemptions — registering and revoking a robots.txt exemption
-
-These write too. The robots.txt exemptions view ([Screens](/screens/)) uses them. There are two shapes:
-`POST /api/robots-exemptions` registers a row and `POST /api/robots-exemptions/:id/revoke` revokes one.
-Reading is `GET /api/robots-exemptions`, passed through like any other read. The ledger has these routes
-from v0.116.0. `GET /api/me` is passed through the same way; the view reads its per-organization view
-and edit permissions (`robotsExemptions`) to hide buttons that cannot work, and the Capture scripts screen
-reads `canSubmit` to say you may not see capture scripts instead of saying none are registered (the ledger
-answers the list as if nothing were there; CAPTURE-524). `robotsExemptions` comes with
-capture-ledger v0.122.0 (CAPTURE-509); without it the view behaves as before. The per-organization
-`manage` (whether you manage the authzdesk area) and the area name `area` come with v0.124.0 (CAPTURE-522);
-the view joins them with `authzdeskOrigin` from `/healthz` into a link to authzdesk's area page, and shows no
-link without them.
-
-- The checks and the access token are the same as `POST /api/crawls` (`Origin`, JSON, 1 MiB). A revoke
-  has no body and still sends `{}`.
-- **Only exactly these shapes are relayed.** The id is the ledger's serial number, and only 1 to 18
-  digits pass; nothing follows `/revoke` (no query either). The shapes are in `isWriteRoute` in
-  `src/lib.mjs`.
-- **Revoking is a POST too.** The relay only writes with POST, so the ledger's route has that shape.
-- The body that registers is
-  `{ orgId, host, pathPattern?, scope, appliesTo?, userAgent, reason, expiresAt, dailyLimit?, linkLimit? }`.
-  `expiresAt` is ISO 8601 with an offset: the workbench sends the end of the chosen day (23:59:59 in the
-  device's time) as UTC (`…Z`). Empty fields (the path pattern, the limits) are not sent, so the ledger's
-  defaults apply (`/`, 100 and 20).
-- The ledger decides (it asks authzdesk for the permissions). The workbench does not check the fields,
-  nor who may register (`/api/me` only hides buttons that cannot work). The page shows the
-  ledger's phrase in the screen's language when its dictionary has it (`ledger.error.<phrase>`), and as
-  it arrived when it does not.
-
-| The ledger's answer | When |
-| --- | --- |
-| 201 (register), 200 (revoke) | the row registered, or the row revoked |
-| 400 `{ "error": "<phrase>", "field": "<field>" }` | a field does not follow the rules (the first one found; the workbench shows the sentence under the field named). Unknown keys and wrong types in the body are Fastify's own 400 (`message`) |
-| 403 | no permission to edit (`no permission to edit robots exemptions`; ledgers before v0.122.0 say `not an organization admin`), a machine identity (`machine identities cannot manage robots exemptions`), or a ledger that takes identities from headers (`robots exemptions are not available with header identities`) |
-| 404 `{"error":"not found"}` | no such row to revoke, or the row is not of one of the identity's organizations |
-| 409 | registering: an active row already covers the same organization, host and path pattern (with its `id`), or active rows for the host use a different User-Agent (with that `userAgent`). Revoking: already revoked, or already expired |
-| 503 `{ "error": "<phrase>", "code": "<code>" }` | the permission could not be decided (list, register or revoke). `code` is `authzUnavailable` (authzdesk unreachable), `authzOverloaded` (busy; `Retry-After: 1`) or `authzUnconfigured` (not configured). The workbench picks its sentence by `code`, and never shows a 503 list as "no exemptions yet" |
+- Only the POST routes in the table are forwarded. `isWriteRoute` in `src/lib.mjs` matches the entire URL. Extra path segments, query strings, percent escapes and dots are rejected. Other POST requests under `/api/` return 405.
+- The `Origin` must match the workbench origin. Send JSON up to 1 MiB, using `{}` for operations with no arguments. Checking declarations also sends source in the body and follows these rules.
+- Crawl and schedule IDs accept lowercase hexadecimal digits and hyphens. Script names accept lowercase letters, digits and hyphens. A summary requires a lowercase UUID. Revocation requires 1–18 digits with no leading zero.
+- The session token, retry on 401 and language handling work as for GET. The workbench forwards the body unchanged for capture-ledger to validate.
+- Only `POST /api/crawls` forwards the `Idempotency-Key` header. The UI reuses the key for the same body after a network failure or 5xx. It generates a fresh key after editing the body or receiving a 202 or 4xx.
 
 ## /wacz/:id/… — routes into a WACZ
 

@@ -71,6 +71,14 @@ for (const [locale, f] of [...en.map((f) => ["", f]), ...ja.map((f) => ["ja/", f
     }
   }
 
+  // エンドポイントの見出しへのリンクは、ビルド後の実際の id を見る。
+  const routes = readFileSync(join(ROOT, "docs-site/dist", locale, "routes/index.html"), "utf8");
+  for (const [, anchor] of prose.matchAll(/\]\(\/(?:ja\/)?routes\/#([^)]+)\)/g)) {
+    if (!routes.includes('id="' + decodeURIComponent(anchor) + '"')) {
+      problems.push(rel + ": routes に見出し #" + anchor + " が無い");
+    }
+  }
+
   // ─── 3. 名指した path の実在 ─────────────────────────────────────────
   // root の file は名前で見る。素の `package.json` は root のもの (docs-site のものは `docs-site/package.json`)
   for (const [, path] of text.matchAll(
