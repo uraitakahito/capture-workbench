@@ -18,6 +18,7 @@
     "node": ">=26"
   },
   "scripts": {
+    "openapi:sync": "node scripts/sync-ledger-openapi.mjs",
     "smithy": "bash scripts/smithy.sh",
     "smithy:check": "bash scripts/smithy.sh check",
     "smithy:format": "bash scripts/smithy.sh format",
