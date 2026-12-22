@@ -52,6 +52,9 @@ jobs:
       - name: Install docs-site dependencies
         run: npm ci --prefix docs-site
 
+      - name: ledger のタグと取得した仕様を照合
+        run: npm run openapi:sync -- --check
+
       - name: Build and check
         run: npm run site:check
       - name: capture-ledger の操作と中継する POST を照合
