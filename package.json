@@ -38,10 +38,11 @@
     "sandbox": "(container image inspect sandbox-validator:latest >/dev/null 2>&1 || npm run sandbox:build) && container-compose up -d && node --watch --env-file=sandbox/sandbox.env src/server.mjs",
     "sandbox:build": "container build --target daemon -t sandbox-validator:latest ../wacz-validator",
     "sandbox:down": "container-compose down",
+    "docs:routes": "node scripts/routes-table.mjs",
     "site:dev": "npm --prefix docs-site run dev",
     "site:build": "npm --prefix docs-site run build",
     "site:preview": "npm --prefix docs-site run preview",
-    "site:check": "npm run openapi:check && bash scripts/docs-redoc.sh --check && npm run site:build && node scripts/check-doc-refs.mjs && node scripts/check-api-docs.mjs",
+    "site:check": "npm run openapi:check && npm run docs:routes -- --check && bash scripts/docs-redoc.sh --check && npm run site:build && node scripts/check-doc-refs.mjs && node scripts/check-api-docs.mjs && node scripts/check-ledger-links.mjs",
     "site:api": "node scripts/check-api-docs.mjs --browser",
     "docs:shots": "node docs-site/scripts/docs-shots.mjs",
     "check:test-hosts": "node scripts/check-test-hosts.mjs"

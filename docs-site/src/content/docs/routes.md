@@ -3,29 +3,28 @@ title: Routes
 description: Sign-in, requests relayed to capture-ledger, headers, WACZ operations and errors.
 ---
 
-capture-workbench's server only relays. The workbench's logic lives in the browser (`public/`); all the
-server does is provide a way to the ledger and the daemon, and serve the workbench's files. The
-moment logic lived on the server, there would be a copy of what the ledger knows, so it does
-not.
+The server handles health checks and sign-in and sign-out, forwards WACZ operations to the daemon,
+and relays `/api/` requests to capture-ledger. The UI runs in the browser (`public/`).
+The [API reference](/api-reference/) lists each read operation grouped together in the table below.
 
 | Route | Answered by |
 | --- | --- |
-| `GET /healthz` | the server itself (liveness, and the settings the workbench needs) |
-| `GET /login`, `GET /callback`, `GET /logout` | the server itself (signing in on the IdP, and signing out) |
-| [`POST /api/crawls`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/StartCrawl) | the ledger (writes: starts a crawl) |
-| [`POST /api/crawls/:id/inline/:name/fix`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/FixInlineScript) | the ledger (writes: asks how to fix an inline script's type errors) |
-| [`POST /api/schedules`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/CreateSchedule) | the ledger (writes: makes a schedule) |
-| [`POST /api/schedules/:id/pause`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/PauseSchedule) | Pause (schedule) |
-| [`POST /api/schedules/:id/resume`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/ResumeSchedule) | Resume (schedule) |
-| [`POST /api/schedules/:id/run`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/RunSchedule) | Run now (schedule) |
-| [`POST /api/schedules/:id/repin`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/RepinSchedule) | Update pinned versions (schedule) |
-| [`POST /api/schedules/:id/delete`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/DeleteSchedule) | Delete (schedule) |
-| [`POST /api/crawls/:id/failed`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/CloseCrawl) | the ledger (writes: closes a crawl left running) |
-| [`POST /api/archives/:id/changes/summary`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/SummarizeChanges) | the ledger (writes: has Claude summarize the diff of the two captures picked) |
-| [`POST /api/robots-exemptions`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/CreateExemption) | the ledger (writes: registers a robots.txt exemption) |
-| [`POST /api/robots-exemptions/:id/revoke`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/RevokeExemption) | the ledger (writes: revokes a robots.txt exemption) |
-| [`POST /api/capture-scripts/check`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/CheckScript) | the ledger (asks what an inline script declares; writes nothing, and goes through the same checks because the source travels in the body) |
-| [`GET /api/archives/:id/screenshots/:stage`](https://uraitakahito.github.io/capture-ledger/api-reference/#operation/GetScreenshot) | passed through to the ledger (a stage screenshot; passes as WebP bytes, not as text) |
+| [`GET /healthz`](/api-reference/#operation/GetWorkbenchHealth) | the server itself (liveness, and the settings the workbench needs) |
+| [`GET /login`](/api-reference/#operation/Login), [`GET /callback`](/api-reference/#operation/LoginCallback), [`GET /logout`](/api-reference/#operation/Logout) | the server itself (signing in on the IdP, and signing out) |
+| [`POST /api/crawls`](/api-reference/#operation/StartCrawl) | the ledger (writes: starts a crawl) |
+| [`POST /api/crawls/:id/inline/:name/fix`](/api-reference/#operation/FixInlineScript) | the ledger (writes: asks how to fix an inline script's type errors) |
+| [`POST /api/schedules`](/api-reference/#operation/CreateSchedule) | the ledger (writes: makes a schedule) |
+| [`POST /api/schedules/:id/pause`](/api-reference/#operation/PauseSchedule) | Pause (schedule) |
+| [`POST /api/schedules/:id/resume`](/api-reference/#operation/ResumeSchedule) | Resume (schedule) |
+| [`POST /api/schedules/:id/run`](/api-reference/#operation/RunSchedule) | Run now (schedule) |
+| [`POST /api/schedules/:id/repin`](/api-reference/#operation/RepinSchedule) | Update pinned versions (schedule) |
+| [`POST /api/schedules/:id/delete`](/api-reference/#operation/DeleteSchedule) | Delete (schedule) |
+| [`POST /api/crawls/:id/failed`](/api-reference/#operation/CloseCrawl) | the ledger (writes: closes a crawl left running) |
+| [`POST /api/archives/:id/changes/summary`](/api-reference/#operation/SummarizeChanges) | the ledger (writes: has Claude summarize the diff of the two captures picked) |
+| [`POST /api/robots-exemptions`](/api-reference/#operation/CreateExemption) | the ledger (writes: registers a robots.txt exemption) |
+| [`POST /api/robots-exemptions/:id/revoke`](/api-reference/#operation/RevokeExemption) | the ledger (writes: revokes a robots.txt exemption) |
+| [`POST /api/capture-scripts/check`](/api-reference/#operation/CheckScript) | the ledger (asks what an inline script declares; writes nothing, and goes through the same checks because the source travels in the body) |
+| [`GET /api/archives/:id/screenshots/:stage`](/api-reference/#operation/GetScreenshot) | passed through to the ledger (a stage screenshot; passes as WebP bytes, not as text) |
 | `/api/*` (the rest) | passed through to the ledger (GET only) |
 | `/wacz/:id/…` | signed by the ledger, then answered by the daemon |
 | `GET` a view's path (`/crawls`, `/crawls/<id>`, `/trace/…`, `/archive/…`, … — the first word is one of `SCREENS` in `public/paths.js`) | `public/index.html`, which opens the view from the path (when the sign-in is configured and there is no session, a redirect to `/login?back=<path>`) |
@@ -42,18 +41,7 @@ its own origin, by pointing its domain name at 127.0.0.1 (DNS rebinding).
 
 Returns liveness and the settings the workbench needs.
 
-```json
-{
-  "ok": true,
-  "signedIn": { "user": "alice", "groups": ["acme"] },
-  "replaywebPlayerOrigin": "http://127.0.0.1:8899",
-  "capturePlayerOrigin": "http://127.0.0.1:8897",
-  "windmillOrigin": "http://127.0.0.1:8000",
-  "windmillWorkspace": "crawler",
-  "authzdeskOrigin": "http://127.0.0.1:8805",
-  "writeLimit": 1048576
-}
-```
+See the [response fields](/api-reference/#operation/GetWorkbenchHealth).
 
 The workbench reads it when it opens, to learn who is signed in and where the deep links go.
 `signedIn` comes from the access token's `username` and `cognito:groups`, read without checking the
@@ -143,7 +131,7 @@ cannot call it directly, the server relays it to make it same-origin.
   list and of the pages table ([Screens](/screens/)) loads it with an `<img>`.
 
 The UI (`public/app.js`) chooses what to read. The server has no allowlist for GET requests.
-See the [capture-ledger API reference](https://uraitakahito.github.io/capture-ledger/api-reference/) for parameters, responses and errors. Each linked route in the table opens its operation.
+See the [workbench API reference](/api-reference/) for parameters, responses and errors. Each linked route in the table opens its operation.
 
 ## Conditions for forwarding POST requests
 
@@ -161,12 +149,12 @@ and its indexes are read one window at a time.
 
 | The workbench calls | Sent to the daemon | Returns |
 | --- | --- | --- |
-| `POST /wacz/:id/validate?locale=&profile=` | `POST /validate` | the validation report, in the page's language, under the profile (`spec` or `browserhive`; the daemon's default `spec` when not sent) |
-| `GET /wacz/:id/lines?path=&from=&count=` | `POST /lines` | a window of lines |
-| `GET /wacz/:id/line?path=&n=` | `POST /line` | one whole line, and its fields |
-| `GET /wacz/:id/records?path=&from=&count=` | `POST /records` | the records, walking the WARC from the start |
-| `GET /wacz/:id/record?path=&offset=&length=` | `POST /record` | one record (WARC headers, HTTP, body) |
-| `GET /wacz/:id/record/body?path=&offset=&length=` | `POST /record/body` | the image itself; raster only, with `nosniff` and `sandbox`, 415 otherwise |
+| [`POST /wacz/:id/validate?locale=&profile=`](/api-reference/#operation/ValidateWacz) | `POST /validate` | the validation report, in the page's language, under the profile (`spec` or `browserhive`; the daemon's default `spec` when not sent) |
+| [`GET /wacz/:id/lines?path=&from=&count=`](/api-reference/#operation/ListWaczLines) | `POST /lines` | a window of lines |
+| [`GET /wacz/:id/line?path=&n=`](/api-reference/#operation/GetWaczLine) | `POST /line` | one whole line, and its fields |
+| [`GET /wacz/:id/records?path=&from=&count=`](/api-reference/#operation/ListWaczRecords) | `POST /records` | the records, walking the WARC from the start |
+| [`GET /wacz/:id/record?path=&offset=&length=`](/api-reference/#operation/GetWaczRecord) | `POST /record` | one record (WARC headers, HTTP, body) |
+| [`GET /wacz/:id/record/body?path=&offset=&length=`](/api-reference/#operation/GetWaczRecordBody) | `POST /record/body` | the image itself; raster only, with `nosniff` and `sandbox`, 415 otherwise |
 
 This table is checked against `OPS` in `src/wacz.mjs` (`npm run site:check`). To add a route,
 change `OPS`, `paramsFor` and this table.
@@ -178,7 +166,7 @@ change `OPS`, `paramsFor` and this table.
   can be fetched with a GET. Only validation is a POST from the workbench as well (it runs only when
   you press it).
 - The body sent to the daemon is `{ "source": { "kind": "uri", "uri": "<signed URL>" }, …arguments }`.
-  Validation's only argument is `locale`: `ja` or `en`, the language of the page (`ja` when the
+  Validation accepts `profile` and `locale`. The locale is `ja` or `en`, the language of the page (`ja` when the
   query has none). Any other value is a 400; it is not quietly turned into another language.
 
 ## Headers that pass

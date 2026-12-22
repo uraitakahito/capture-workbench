@@ -273,6 +273,30 @@ npm run site:check          # push の前に
   IdP が返す物はアクセストークンと書きます（英語版は access token）。
   2 つを混ぜた形は、`npm run check` の中の `scripts/check-terms.mjs` が見張ります。
 
+## API リファレンスの更新
+
+[API リファレンス](/api-reference/) は `model/` にある workbench 固有の操作と、capture-ledger に中継する操作をまとめたものです。
+ledger の API は capture-ledger で変更します。リリースを取り込むときは
+`npm run openapi:sync -- v0.128.0` のタグを対象の版に替えて実行し、
+`upstream/capture-ledger/source.json` のコミットと SHA-256、`src/lib.mjs` の POST の許可範囲を確認します。
+固有の操作は Smithy ファイルを編集し、リポジトリのルートで次を実行します。初回は CLI と依存ファイルをダウンロードします。
+
+```sh
+npm run smithy:format
+npm run smithy
+npm run openapi:merge
+npm run docs:routes
+npm run smithy:check
+npm run openapi:check
+npm ci --prefix docs-site
+npm run site:check
+npm run site:api
+```
+
+Chrome の場所は `PUPPETEER_EXECUTABLE_PATH` で指定できます。
+`generated/` の JSON と日英のルート表の差分を確認し、定義と一緒にコミットします。
+WACZ の表は最初の列を生成します。daemon の列と説明は日英とも手で更新します。
+
 ## 画面の絵を撮り直す
 
 [画面](/screens/)のページの絵は、`npm run docs:shots`（`docs-site/scripts/docs-shots.mjs`）が[サンドボックス](#サンドボックスで開く)を相手に撮った物です。
