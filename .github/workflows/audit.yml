@@ -4,7 +4,7 @@ name: audit
 #
 # **なぜ別 workflow か。** この repo の lockfile は docs-site と highlighter の 2 本で、workbench は
 # npm の依存を持たない。ci.yml は install しない job なので、そこに混ぜると「依存を入れない job」が
-# 依存を見ることになる。capture-fixtures が audit を分けたのは、docs-site の lockfile に
+# 依存を見ることになる。web-fixtures が audit を分けたのは、docs-site の lockfile に
 # astro の critical 勧告が居座ったまま、どこも赤くならなかったため。
 #
 # 毎日も走らせる —— 勧告は PR の合間にも公開される。
