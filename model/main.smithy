@@ -12,5 +12,14 @@ service CaptureWorkbench {
     version: "1"
     operations: [
         GetWorkbenchHealth
+        Login
+        LoginCallback
+        Logout
+        ValidateWacz
+        ListWaczLines
+        GetWaczLine
+        ListWaczRecords
+        GetWaczRecord
+        GetWaczRecordBody
     ]
 }

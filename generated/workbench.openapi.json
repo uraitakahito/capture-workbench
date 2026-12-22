@@ -1,6 +1,108 @@
 {
   "components": {
     "schemas": {
+      "ArchiveNotFoundResponseContent": {
+        "description": "対象が存在しないか、閲覧が許可されていません。",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "BodyKind": {
+        "enum": [
+          "text",
+          "image",
+          "binary"
+        ],
+        "type": "string"
+      },
+      "Field": {
+        "properties": {
+          "fromJson": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromJson",
+          "label",
+          "value"
+        ],
+        "type": "object"
+      },
+      "GetWaczLineResponseContent": {
+        "properties": {
+          "binary": {
+            "type": "boolean"
+          },
+          "bytes": {
+            "type": "number"
+          },
+          "cut": {
+            "type": "boolean"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/Field"
+            },
+            "type": "array"
+          },
+          "gunzipped": {
+            "type": "boolean"
+          },
+          "n": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "binary",
+          "bytes",
+          "cut",
+          "fields",
+          "gunzipped",
+          "n",
+          "text"
+        ],
+        "type": "object"
+      },
+      "GetWaczRecordBodyOutputPayload": {
+        "format": "binary",
+        "type": "string"
+      },
+      "GetWaczRecordResponseContent": {
+        "properties": {
+          "body": {
+            "$ref": "#/components/schemas/RecordBody"
+          },
+          "http": {
+            "$ref": "#/components/schemas/HttpBlock"
+          },
+          "warc": {
+            "items": {
+              "$ref": "#/components/schemas/Header"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "body",
+          "warc"
+        ],
+        "type": "object"
+      },
       "GetWorkbenchHealthResponseContent": {
         "properties": {
           "authzdeskOrigin": {
@@ -49,6 +151,45 @@
         ],
         "type": "object"
       },
+      "Header": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "HttpBlock": {
+        "properties": {
+          "headers": {
+            "items": {
+              "$ref": "#/components/schemas/Header"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "headers",
+          "status"
+        ],
+        "type": "object"
+      },
+      "IdentityUnavailableErrorPayload": {
+        "type": "string"
+      },
+      "InvalidCallbackErrorPayload": {
+        "type": "string"
+      },
       "InvalidHostResponseContent": {
         "description": "Host が workbench のものと一致しません。",
         "properties": {
@@ -58,6 +199,181 @@
         },
         "required": [
           "error"
+        ],
+        "type": "object"
+      },
+      "InvalidWaczRequestResponseContent": {
+        "description": "引数を確認してください。検証サービスからのエラーは code と message を返します。",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "params": {}
+        },
+        "type": "object"
+      },
+      "ListWaczLinesResponseContent": {
+        "properties": {
+          "gunzipped": {
+            "type": "boolean"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/WireLine"
+            },
+            "type": "array"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "gunzipped",
+          "lines",
+          "next"
+        ],
+        "type": "object"
+      },
+      "ListWaczRecordsResponseContent": {
+        "properties": {
+          "next": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/RecordSummary"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "next",
+          "records",
+          "total"
+        ],
+        "type": "object"
+      },
+      "Locale": {
+        "enum": [
+          "ja",
+          "en"
+        ],
+        "type": "string"
+      },
+      "NotRasterResponseContent": {
+        "description": "画像以外のデータや SVG は表示できません。",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "NotSignedInResponseContent": {
+        "description": "セッションが無いか、更新できませんでした。login に移動してください。",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "login": {
+            "type": "string"
+          },
+          "params": {}
+        },
+        "required": [
+          "error",
+          "login"
+        ],
+        "type": "object"
+      },
+      "RecordBody": {
+        "properties": {
+          "byteLength": {
+            "type": "number"
+          },
+          "content": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BodyKind"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "RecordSummary": {
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "indexed": {
+            "type": "boolean"
+          },
+          "length": {
+            "type": "number"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "offset": {
+            "type": "number"
+          },
+          "status": {
+            "type": "number"
+          },
+          "type": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "indexed",
+          "length",
+          "offset",
+          "type"
         ],
         "type": "object"
       },
@@ -78,6 +394,124 @@
           "user"
         ],
         "type": "object"
+      },
+      "UpstreamFailureResponseContent": {
+        "description": "IdP、capture-ledger、検証サービスなどへの接続に失敗しました。",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "params": {}
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "ValidateWaczResponseContent": {
+        "properties": {
+          "entries": {
+            "items": {},
+            "type": "array"
+          },
+          "issues": {
+            "items": {},
+            "type": "array"
+          },
+          "profile": {},
+          "rules": {
+            "items": {},
+            "type": "array"
+          },
+          "skipped": {
+            "items": {},
+            "type": "array"
+          },
+          "source": {},
+          "stats": {},
+          "summary": {
+            "$ref": "#/components/schemas/ValidationSummary"
+          },
+          "validatorVersion": {
+            "type": "string"
+          },
+          "warcinfo": {
+            "items": {},
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries",
+          "issues",
+          "profile",
+          "rules",
+          "source",
+          "summary",
+          "validatorVersion"
+        ],
+        "type": "object"
+      },
+      "ValidationProfile": {
+        "enum": [
+          "spec",
+          "browserhive"
+        ],
+        "type": "string"
+      },
+      "ValidationSummary": {
+        "properties": {
+          "durationMs": {
+            "format": "double",
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "info": {
+            "type": "number"
+          },
+          "passed": {
+            "type": "number"
+          },
+          "warnings": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "durationMs",
+          "failed",
+          "info",
+          "passed",
+          "warnings"
+        ],
+        "type": "object"
+      },
+      "WireLine": {
+        "properties": {
+          "binary": {
+            "type": "boolean"
+          },
+          "bytes": {
+            "type": "number"
+          },
+          "cut": {
+            "type": "boolean"
+          },
+          "n": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "binary",
+          "bytes",
+          "cut",
+          "n",
+          "text"
+        ],
+        "type": "object"
       }
     }
   },
@@ -88,6 +522,84 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/callback": {
+      "get": {
+        "description": "IdP から戻ったコードを交換し、セッションを設定して元の画面に戻ります。",
+        "operationId": "LoginCallback",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "LoginCallback 302 response",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "description": "workbench_session を設定します。サインアウト時は Max-Age=0 で削除します。",
+                "required": true,
+                "schema": {
+                  "description": "workbench_session を設定します。サインアウト時は Max-Age=0 で削除します。",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidCallbackErrorPayload"
+                }
+              }
+            },
+            "description": "InvalidCallback 400 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidHostResponseContent"
+                }
+              }
+            },
+            "description": "InvalidHost 403 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "サインイン"
+        ]
+      }
+    },
     "/healthz": {
       "get": {
         "description": "サーバーの稼働状況と、画面で使う接続先を返します。サインインは不要です。",
@@ -116,6 +628,780 @@
         },
         "tags": [
           "稼働状況"
+        ]
+      }
+    },
+    "/login": {
+      "get": {
+        "description": "IdP のサインイン画面へ移動します。state と PKCE の verifier をサーバーに保存します。",
+        "operationId": "Login",
+        "parameters": [
+          {
+            "description": "戻り先の画面のパス。対象外のパスや 2000 字を超える値は / に戻ります。",
+            "in": "query",
+            "name": "back",
+            "schema": {
+              "description": "戻り先の画面のパス。対象外のパスや 2000 字を超える値は / に戻ります。",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Login 302 response",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidHostResponseContent"
+                }
+              }
+            },
+            "description": "InvalidHost 403 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          },
+          "503": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityUnavailableErrorPayload"
+                }
+              }
+            },
+            "description": "IdentityUnavailable 503 response"
+          }
+        },
+        "tags": [
+          "サインイン"
+        ]
+      }
+    },
+    "/logout": {
+      "get": {
+        "description": "セッションと Cookie を削除し、IdP のサインアウト先へ移動します。取得できない場合は / に戻ります。",
+        "operationId": "Logout",
+        "responses": {
+          "302": {
+            "description": "Logout 302 response",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "description": "workbench_session を設定します。サインアウト時は Max-Age=0 で削除します。",
+                "required": true,
+                "schema": {
+                  "description": "workbench_session を設定します。サインアウト時は Max-Age=0 で削除します。",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidHostResponseContent"
+                }
+              }
+            },
+            "description": "InvalidHost 403 response"
+          }
+        },
+        "tags": [
+          "サインイン"
+        ]
+      }
+    },
+    "/wacz/{id}/line": {
+      "get": {
+        "description": "0 始まりの行番号で 1 行を取得します。切り詰めた行とバイナリの fields は空です。",
+        "operationId": "GetWaczLine",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "n",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWaczLineResponseContent"
+                }
+              }
+            },
+            "description": "GetWaczLine 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidWaczRequestResponseContent"
+                }
+              }
+            },
+            "description": "InvalidWaczRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSignedInResponseContent"
+                }
+              }
+            },
+            "description": "NotSignedIn 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidHostResponseContent"
+                }
+              }
+            },
+            "description": "InvalidHost 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveNotFoundResponseContent"
+                }
+              }
+            },
+            "description": "ArchiveNotFound 404 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "WACZ"
+        ]
+      }
+    },
+    "/wacz/{id}/lines": {
+      "get": {
+        "description": "ファイルの行を 0 始まりで最大 500 行取得します。末尾では next が null になります。",
+        "operationId": "ListWaczLines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "count",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListWaczLinesResponseContent"
+                }
+              }
+            },
+            "description": "ListWaczLines 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidWaczRequestResponseContent"
+                }
+              }
+            },
+            "description": "InvalidWaczRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSignedInResponseContent"
+                }
+              }
+            },
+            "description": "NotSignedIn 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidHostResponseContent"
+                }
+              }
+            },
+            "description": "InvalidHost 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveNotFoundResponseContent"
+                }
+              }
+            },
+            "description": "ArchiveNotFound 404 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "WACZ"
+        ]
+      }
+    },
+    "/wacz/{id}/record": {
+      "get": {
+        "description": "一覧の offset と length でレコードを指定し、見出しと本文の情報を取得します。",
+        "operationId": "GetWaczRecord",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "length",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWaczRecordResponseContent"
+                }
+              }
+            },
+            "description": "GetWaczRecord 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidWaczRequestResponseContent"
+                }
+              }
+            },
+            "description": "InvalidWaczRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSignedInResponseContent"
+                }
+              }
+            },
+            "description": "NotSignedIn 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidHostResponseContent"
+                }
+              }
+            },
+            "description": "InvalidHost 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveNotFoundResponseContent"
+                }
+              }
+            },
+            "description": "ArchiveNotFound 404 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "WACZ"
+        ]
+      }
+    },
+    "/wacz/{id}/record/body": {
+      "get": {
+        "description": "レコードの画像をバイト列で取得します。応答は nosniff、sandbox、no-store 付きです。",
+        "operationId": "GetWaczRecordBody",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "length",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/avif": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWaczRecordBodyOutputPayload"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWaczRecordBodyOutputPayload"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWaczRecordBodyOutputPayload"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWaczRecordBodyOutputPayload"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWaczRecordBodyOutputPayload"
+                }
+              }
+            },
+            "description": "GetWaczRecordBody 200 response",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "Content-Security-Policy": {
+                "schema": {
+                  "const": "sandbox",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidWaczRequestResponseContent"
+                }
+              }
+            },
+            "description": "InvalidWaczRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSignedInResponseContent"
+                }
+              }
+            },
+            "description": "NotSignedIn 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidHostResponseContent"
+                }
+              }
+            },
+            "description": "InvalidHost 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveNotFoundResponseContent"
+                }
+              }
+            },
+            "description": "ArchiveNotFound 404 response"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotRasterResponseContent"
+                }
+              }
+            },
+            "description": "NotRaster 415 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "WACZ"
+        ]
+      }
+    },
+    "/wacz/{id}/records": {
+      "get": {
+        "description": "WARC レコードを 0 始まりで最大 1000 件取得します。末尾では next が null になります。",
+        "operationId": "ListWaczRecords",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "count",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListWaczRecordsResponseContent"
+                }
+              }
+            },
+            "description": "ListWaczRecords 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidWaczRequestResponseContent"
+                }
+              }
+            },
+            "description": "InvalidWaczRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSignedInResponseContent"
+                }
+              }
+            },
+            "description": "NotSignedIn 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidHostResponseContent"
+                }
+              }
+            },
+            "description": "InvalidHost 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveNotFoundResponseContent"
+                }
+              }
+            },
+            "description": "ArchiveNotFound 404 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "WACZ"
+        ]
+      }
+    },
+    "/wacz/{id}/validate": {
+      "post": {
+        "description": "WACZ を検証します。本文は不要です。locale の既定は ja、profile の既定は spec です。",
+        "operationId": "ValidateWacz",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "$ref": "#/components/schemas/Locale"
+            }
+          },
+          {
+            "in": "query",
+            "name": "profile",
+            "schema": {
+              "$ref": "#/components/schemas/ValidationProfile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateWaczResponseContent"
+                }
+              }
+            },
+            "description": "ValidateWacz 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidWaczRequestResponseContent"
+                }
+              }
+            },
+            "description": "InvalidWaczRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSignedInResponseContent"
+                }
+              }
+            },
+            "description": "NotSignedIn 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidHostResponseContent"
+                }
+              }
+            },
+            "description": "InvalidHost 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveNotFoundResponseContent"
+                }
+              }
+            },
+            "description": "ArchiveNotFound 404 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "WACZ"
         ]
       }
     }
