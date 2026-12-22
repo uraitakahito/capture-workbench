@@ -465,7 +465,7 @@ reads the ledger's `GET /api/crawls/:id/pages/:page/trace/failure-screenshot`.
 
 The arithmetic (axis, bars, marks, request bars, counts, where the screenshots are) is
 `public/timeline.js`, pinned by `test/timeline.test.mjs` and `test/timeline-trace.test.mjs` against
-real answers from capturing capture-fixtures on a local stack. The screenshot part is pinned by
+real answers from capturing [web-fixtures](https://uraitakahito.github.io/web-fixtures/) (then called capture-fixtures) on a local stack. The screenshot part is pinned by
 `test/timeline-shots.test.mjs` against real WACZ files made by BrowserHive captures
 (`sandbox/samples/`), and the random values line by `test/timeline-random.test.mjs`.
 

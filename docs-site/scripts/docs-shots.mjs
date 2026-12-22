@@ -311,7 +311,7 @@ const SHOTS = [
   },
   {
     name: "trace",
-    // 取り込み 1 回の経緯（CAPTURE-270）。代役の 5b0c000b のページ 1301 —— BrowserHive v30.0.0 が capture-fixtures の
+    // 取り込み 1 回の経緯（CAPTURE-270）。代役の 5b0c000b のページ 1301 —— BrowserHive v30.0.0 が web-fixtures（当時の capture-fixtures）の
     // /charset/ を撮った本物の答え（取り込みの欄・ログ・要求の行）。題の行から要求の並びまで（注記とログは写さない）。
     // 時間軸は窓の幅いっぱいに伸びるので、表と同じく縮めて載せる（狭く切ると、軸の右が欠ける）
     path: "/trace/5b0c000b-6a1e-4000-8000-00000000000b/1301",
