@@ -373,7 +373,8 @@ if (broken.length > 0) {
 
 // 追跡している物と、まだ add していない新しい物（`repo-files.mjs`）。
 const files = repoFiles(ROOT).filter(
-  (f) => f !== SELF && !f.endsWith("package-lock.json") && !f.startsWith(COPIED),
+  (f) => f !== SELF && !f.endsWith("package-lock.json") && !f.startsWith(COPIED) &&
+    !f.startsWith("docs-site/public/api-reference/redoc/"),
 );
 
 const hits = RULES.map(() => []);

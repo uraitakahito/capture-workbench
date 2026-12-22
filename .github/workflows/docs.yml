@@ -51,6 +51,10 @@ jobs:
       # site:build ではなく site:check。build は `.md` では守りにならない (site.yml の註を参照)
       - name: Build and check
         run: npm run site:check
+      - name: Redoc で日英の全操作を検査
+        run: npm run site:api
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
       - name: capture-ledger の操作と中継する POST を照合
         run: node scripts/check-ledger-links.mjs --published
 

@@ -66,7 +66,7 @@ for (const [locale, f] of [...en.map((f) => ["", f]), ...ja.map((f) => ["ja/", f
   // code (fence と span) の中はリンクではない。`[link](/page/)` と書いた説明文を実リンクと読まないように
   const prose = text.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "");
   for (const [, slug] of prose.matchAll(/\]\(\/([a-z0-9-]+)\/(?:#[^)]*)?\)/g)) {
-    if (!existsSync(join(DOCS, locale, `${slug}.md`))) {
+    if (slug !== "api-reference" && !existsSync(join(DOCS, locale, `${slug}.md`))) {
       problems.push(`${rel}: リンク /${slug}/ の先のページが無い`);
     }
   }
