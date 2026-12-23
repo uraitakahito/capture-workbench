@@ -7,7 +7,7 @@
  *
  * 読む物は 2 種類: capture script の 1 版（`GET /api/capture-scripts/:id/versions/:version`）と、受け皿 `__bh` の型
  * （`GET /api/host-types`）。どちらも JS にする前の TypeScript で、走った JS（アーカイブの
- * `behaviors/custom.jsonl`）とは行が合わない。
+ * `behaviors/custom.jsonl`。遷移の前に走る物は `preload/scripts.jsonl`）とは行が合わない。
  */
 import { t } from "./i18n.js";
 

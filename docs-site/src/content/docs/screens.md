@@ -609,7 +609,7 @@ a window for reading a registered capture script, and, while **Follow links** is
   refused by the ledger with a 400, and under the left column you read something like
   `body/scripts/0/inline/name must match pattern "^[a-z][a-z0-9-]*$"`. The name is sent only when
   the box holds a script; with an empty box it is not used. The id appears in a crawl's list of what
-  ran, as the source of its lines in a page's log, and in the archive's `behaviors/custom.jsonl`.
+  ran, as the source of its lines in a page's log, and in the archive's `behaviors/custom.jsonl` (`preload/scripts.jsonl` when it runs before navigation).
   BrowserHive attaches it to the lines your script logs (`__bh.log.info(…)` and so on) and reports
   (`__bh.report(…)`), so the script itself never writes it. **Back to the form** fetches your
   script back by this name.
@@ -960,7 +960,7 @@ On the right is the TypeScript the ledger keeps, before it becomes JavaScript, w
   scrolled at once. The marked line stays one color. If the colors cannot be loaded, a line above
   the source says so, and the source stays readable in one color.
 - **The lines are the TypeScript's.** A crawl runs the compiled JavaScript, which is what the archive
-  keeps in `behaviors/custom.jsonl`, and its lines are a few off from these in places.
+  keeps in `behaviors/custom.jsonl` (`preload/scripts.jsonl` for one that runs before navigation), and its lines are a few off from these in places.
 - **Read in a crawl's detail opens the version that crawl ran,** and carries the start of its
   sha256 as well. Version numbers can be reused (removing the newest version and adding one again
   gives the number to different bytes), so when the bytes differ, the view says so above the source.

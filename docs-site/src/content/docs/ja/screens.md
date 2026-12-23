@@ -388,7 +388,7 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
   右の列の「Capture script の名前」の欄に、このクロール専用の script の名前を書きます。前の `inline-` は付いたままで、たとえば `close-banner` なら id は `inline-close-banner` です。
   綴りは英小文字で始め、英小文字・数字・`-` だけで、57 字までです（capture-ledger の決まり）。workbench は検査しません。違えば、名前が空でも、capture-ledger が 400 で断り、左の列の下に `body/scripts/0/inline/name must match pattern "^[a-z][a-z0-9-]*$"` のような文が出ます。
   名前を送るのは、箱に何か書いてあるときだけです。箱が空なら、名前は使いません。
-  id は、クロールの行の「走らせたもの」と、ページのログの行の出どころと、アーカイブの `behaviors/custom.jsonl` に出ます。ログ（`__bh.log.info(…)` など）と報告（`__bh.report(…)`）の行には BrowserHive がこの id を付けるので、capture scripts の中に id を書く所はありません。「欄に戻す」も、この名前で TS を取り戻します。
+  id は、クロールの行の「走らせたもの」と、ページのログの行の出どころと、アーカイブの `behaviors/custom.jsonl`（「遷移の前」なら `preload/scripts.jsonl`）に出ます。ログ（`__bh.log.info(…)` など）と報告（`__bh.report(…)`）の行には BrowserHive がこの id を付けるので、capture scripts の中に id を書く所はありません。「欄に戻す」も、この名前で TS を取り戻します。
 - **このクロール専用の script は、strict で型を検査されます。**
   最初の段の compile で検査され、1 つでも誤りがあればクロールごと落ちます。診断は件数と最初の 5 件が、行を開くと読めます。
   IIFE で包み、取り出す要素には型を付けて `?.` で扱ってください。`export` は書けません。compile が `BH0006` で止めます（ページでは構文エラーになり、何も走らないため）。
@@ -689,7 +689,7 @@ capture-ledger の全文検索で、撮ったページの題と文字を探す�
   行は先に 1 色で出て、色は少し後から来ます。色付けは画面を描く thread の外（worker）で走るので、長いファイルでもすぐに読めて、流せます。
   印を付けた行は 1 色のままです。色を読み込めないときは本文の上の 1 行で言い、本文は 1 色のまま読めます。
 - **行は TypeScript の行です。**
-  クロールが走らせるのは変換後の JavaScript で、アーカイブの `behaviors/custom.jsonl` に残るのもそちらです。行は所々で数行ずれます。
+  クロールが走らせるのは変換後の JavaScript で、アーカイブの `behaviors/custom.jsonl`（遷移の前に走る物は `preload/scripts.jsonl`）に残るのもそちらです。行は所々で数行ずれます。
 - **クロールの「読む」は、そのクロールが走らせた版を開く。**
   sha256 の先頭も一緒に運びます。版の番号は使い回されることがある（最新の版を消して足し直すと、同じ番号が別の中身になる）ので、中身が違えば本文の上で言います。
 - **取るのは、開いたものだけ。**
