@@ -572,17 +572,17 @@ test("シークレットの 400（capture-ledger v0.90.0）: 残すかの食い�
   );
   const refused = startAnswer(400, {
     error: "formats that cannot hide secrets",
-    formats: ["png", "html"],
+    formats: ["webp", "html"],
     names: ["api_token", "session"],
     hint:
-      "CAPTURE_LEDGER_CAPTURE_FORMATS の png・html は値を置き換えられない (BrowserHive が断る)。" +
+      "CAPTURE_LEDGER_CAPTURE_FORMATS の webp・html は値を置き換えられない (BrowserHive が断る)。" +
       '形式から外すか、値を BrowserHive WARC に残すなら宣言に archive: "keep" と書く',
   });
   assert.equal(refused.kind, "bad");
   assert.equal(
     refused.text,
     "400 —— いまの形式では隠せないシークレットがあります: api_token, session" +
-      "（CAPTURE_LEDGER_CAPTURE_FORMATS の png・html は値を置き換えられない (BrowserHive が断る)。" +
+      "（CAPTURE_LEDGER_CAPTURE_FORMATS の webp・html は値を置き換えられない (BrowserHive が断る)。" +
       '形式から外すか、値を BrowserHive WARC に残すなら宣言に archive: "keep" と書く）',
   );
 });

@@ -585,9 +585,9 @@ a window for reading a registered capture script, and, while **Follow links** is
   gone from the snapshots, the page text and title, and the logs. A hidden value needs at least 8
   characters, and BrowserHive refuses a capture given a shorter one (see "WARC に残すか" in the
   capture-scripts README). When a hidden secret is used while the deployment's formats (the ledger's
-  `CAPTURE_LEDGER_CAPTURE_FORMATS`) include PNG, WebP, HTML or MHTML, none of which can have the value
+  `CAPTURE_LEDGER_CAPTURE_FORMATS`) include WebP, HTML or MHTML, none of which can have the value
   replaced, the ledger refuses with a 400 before it creates a row, naming the secrets and how to fix it
-  (under the left column: `400 — Secrets the formats cannot hide: api_token (png in CAPTURE_LEDGER_CAPTURE_FORMATS cannot replace the values …)`; the part in parentheses is the ledger's reason. A ledger from before v0.102.0 sends it only as a Japanese sentence, and it is then shown in Japanese).
+  (under the left column: `400 — Secrets the formats cannot hide: api_token (webp in CAPTURE_LEDGER_CAPTURE_FORMATS cannot replace the values …)`; the part in parentheses is the ledger's reason. A ledger from before v0.102.0 sends it only as a Japanese sentence, and it is then shown in Japanese).
   Declaring one name as kept in one capture script and hidden in another gives
   `400 — Conflicting params: api_token`. No bundled capture script declares a secret,
   so this view passes variables only; your own script can declare a secret (`inline.params`) only when

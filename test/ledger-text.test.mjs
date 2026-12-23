@@ -87,8 +87,8 @@ const SAMPLES = [
   { key: "variables.tooLong", params: { name: "lang", max: 3 }, text: "lang は 3 字まで" },
   {
     key: "formats.cannotHideSecrets",
-    params: { formats: ["png", "html"] },
-    text: "CAPTURE_LEDGER_CAPTURE_FORMATS の png・html は値を置き換えられない (BrowserHive が断る)。形式から外すか、値を BrowserHive WARC に残すなら宣言に archive: \"keep\" と書く",
+    params: { formats: ["webp", "html"] },
+    text: "CAPTURE_LEDGER_CAPTURE_FORMATS の webp・html は値を置き換えられない (BrowserHive が断る)。形式から外すか、値を BrowserHive WARC に残すなら宣言に archive: \"keep\" と書く",
   },
   { key: "inlineParams.secretsOnly", text: "params に書けるのはシークレットだけ。変数は source の defineParams で宣言する" },
   { key: "fix.noEdits", text: "置き換えが 1 つも無い" },
@@ -147,9 +147,9 @@ test("並びの値は、値の名前で決めた区切りで繋ぐ: values・for
   const oneOf = { key: "variables.notInEnum", params: { name: "lang", values: ["ja", "en", "fr"] }, text: "×" };
   assert.equal(hintText(oneOf), "lang は ja・en・fr のどれか");
   assert.equal(inEnglish(() => hintText(oneOf)), "lang must be one of ja, en, fr");
-  const formats = { key: "formats.cannotHideSecrets", params: { formats: ["png", "webp"] }, text: "×" };
-  assert.match(hintText(formats), /^CAPTURE_LEDGER_CAPTURE_FORMATS の png・webp は/);
-  assert.match(inEnglish(() => hintText(formats)), /^png, webp in CAPTURE_LEDGER_CAPTURE_FORMATS cannot/);
+  const formats = { key: "formats.cannotHideSecrets", params: { formats: ["webp", "html"] }, text: "×" };
+  assert.match(hintText(formats), /^CAPTURE_LEDGER_CAPTURE_FORMATS の webp・html は/);
+  assert.match(inEnglish(() => hintText(formats)), /^webp, html in CAPTURE_LEDGER_CAPTURE_FORMATS cannot/);
   const keys = { key: "params.unknownKeys", params: { name: "token", keys: ["default", "pattern"] }, text: "×" };
   assert.equal(hintText(keys), "params の token に知らない鍵: default, pattern");
   assert.equal(inEnglish(() => hintText(keys)), "Unknown keys on token in params: default, pattern");
@@ -391,10 +391,10 @@ test("代役の断り（hints つき）を始める答えにすると、日本�
     "400 — Invalid params: inline-probe (params can only declare secrets. Declare variables with defineParams in the source)",
   );
 
-  const formats = refusedBy({ scripts: [inline("x;", [{ name: "api_token", kind: "secret" }])] }, ["wacz", "png"]);
+  const formats = refusedBy({ scripts: [inline("x;", [{ name: "api_token", kind: "secret" }])] }, ["wacz", "webp"]);
   assert.equal(startAnswer(400, formats).text, startAnswer(400, withoutHints(formats)).text);
   const english = inEnglish(() => startAnswer(400, formats).text);
-  assert.match(english, /^400 — Secrets the formats cannot hide: api_token \(png in CAPTURE_LEDGER_CAPTURE_FORMATS cannot replace/);
+  assert.match(english, /^400 — Secrets the formats cannot hide: api_token \(webp in CAPTURE_LEDGER_CAPTURE_FORMATS cannot replace/);
   assert.doesNotMatch(english, JA);
 });
 

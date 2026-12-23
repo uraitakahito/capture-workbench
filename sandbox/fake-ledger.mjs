@@ -985,7 +985,7 @@ const NO_WINDMILL = { secrets: [], variables: [], editedAt: null };
  */
 const DEFAULT_FORMATS = ["wacz"];
 /** 隠すシークレットの値を置き換えられない形式 (capture-ledger v0.90.0 の `FORMATS_WITHOUT_REPLACEMENT`。この順で名指す)。 */
-const FORMATS_WITHOUT_REPLACEMENT = ["png", "webp", "html", "mhtml"];
+const FORMATS_WITHOUT_REPLACEMENT = ["webp", "html", "mhtml"];
 
 /**
  * 断りの文の鍵 → その文に埋める値の名前。**capture-ledger の `src/types/hint.ts` の `HINT_KEYS` の写し** ——

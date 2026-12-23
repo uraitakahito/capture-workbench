@@ -375,7 +375,7 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
   シークレット（`kind: secret`）の宣言は「使うシークレット」として名前だけが並び、値の欄はありません。名前の横に、WARC で隠すか残すか（宣言の `archive`。省けば隠す）が出ます。
   値は Windmill の変数 `f/waggle_secrets/<名前>` に人が置きます。capture-ledger が在るかを確かめ（無ければ 400 で名前と path を名指します）、クロールのたびに Windmill の中で解いて capture scripts に渡します。値は workbench にも capture-ledger にも残りません。
   BrowserHive WACZ では、隠すシークレットの値は WARC の中で `***` に置き換わり、`archive: "keep"` と宣言した物は値のまま残ります。どちらも写し・ページの文字と題・ログからは消えます。隠す値は 8 字以上が要り、短い値を渡した取り込みは BrowserHive が断ります（capture-scripts の README の「WARC に残すか」）。
-  隠すシークレットを使うのに、配備の形式（capture-ledger の `CAPTURE_LEDGER_CAPTURE_FORMATS`）に PNG・WebP・HTML・MHTML のどれかがあると、値を置き換えられないので capture-ledger が行を立てる前に 400 で断ります。左の列の下に `400 —— いまの形式では隠せないシークレットがあります: api_token（CAPTURE_LEDGER_CAPTURE_FORMATS の png は値を置き換えられない …）` のように、名前と直し方が出ます。括弧の中は capture-ledger の理由の文で、英語の画面では英語になります（v0.102.0 より前の capture-ledger は日本語の文しか返さないので、英語の画面でも日本語のまま出ます）。
+  隠すシークレットを使うのに、配備の形式（capture-ledger の `CAPTURE_LEDGER_CAPTURE_FORMATS`）に WebP・HTML・MHTML のどれかがあると、値を置き換えられないので capture-ledger が行を立てる前に 400 で断ります。左の列の下に `400 —— いまの形式では隠せないシークレットがあります: api_token（CAPTURE_LEDGER_CAPTURE_FORMATS の webp は値を置き換えられない …）` のように、名前と直し方が出ます。括弧の中は capture-ledger の理由の文で、英語の画面では英語になります（v0.102.0 より前の capture-ledger は日本語の文しか返さないので、英語の画面でも日本語のまま出ます）。
   同じ名前を、残す宣言と隠す宣言の両方ですると `400 —— 同じ名前の宣言が食い違っています: api_token` です。
   同梱の capture scripts にシークレットを宣言する物は無く、この画面から渡せるのは変数だけです。このクロール専用の script がシークレットを宣言する（`inline.params`）のは、capture-ledger の API に直に送るときだけです。
 - **既定では走らない capture scripts は、外れた状態で並ぶ。**

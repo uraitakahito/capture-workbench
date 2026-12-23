@@ -44,7 +44,7 @@
     "windmillSecrets / windmillVariables: Windmill の代わり。始めるエンドポイントが、宣言したシークレットをこれに照らす —— windmillSecrets に在れば通り、",
     "        windmillVariables に在れば「secret でない」の 400、どちらにも無い必須の物は「無い」の 400 (capture-ledger と同じ文)。値はどこにも書かない。",
     "captureFormats: 配備の形式 (capture-ledger の CAPTURE_LEDGER_CAPTURE_FORMATS。小文字の名前の並び) の代わり。capture-ledger の既定と同じく wacz だけ。",
-    "        png・webp・html・mhtml のどれかを足すと、隠すシークレット (archive の無い宣言) を送る頼みは 400 (formats that cannot hide secrets。capture-ledger と同じ文)。",
+    "        webp・html・mhtml のどれかを足すと、隠すシークレット (archive の無い宣言) を送る頼みは 400 (formats that cannot hide secrets。capture-ledger と同じ文)。",
     "crawls の pages: 開いた行の「ページ」の表と、1 ページのログ (capture-ledger の GET /api/crawls/:id/pages と …/pages/:page/log の形)。",
     "        id は capture-ledger と同じく数字だけの文字列で、一覧は id の昇順。log は BrowserHive の答えの log (lines と dropped。counts は",
     "        省けば lines から数える) で、ページの行の logCounts は log から組む。log の無いページはログを読めない —— 理由は",

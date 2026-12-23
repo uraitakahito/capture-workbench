@@ -1117,21 +1117,21 @@ test("隠すシークレットを送るのに配備の形式が値を置き換�
     submitCrawl(rows, { seeds: ["https://site.test/"], scripts: [probe(params)] }, NOW, RUNS, versions, WINDMILL, formats);
   const token = { name: "api_token", kind: "secret" };
   const login = { name: "login", kind: "secret", archive: "keep" };
-  assert.deepEqual(post([token, login], ["wacz", "png", "mhtml", "links"]), {
+  assert.deepEqual(post([token, login], ["wacz", "webp", "mhtml", "links"]), {
     status: 400,
     body: {
       error: "formats that cannot hide secrets",
-      formats: ["png", "mhtml"],
+      formats: ["webp", "mhtml"],
       names: ["api_token"],
       hint:
-        "CAPTURE_LEDGER_CAPTURE_FORMATS の png・mhtml は値を置き換えられない (BrowserHive が断る)。" +
+        "CAPTURE_LEDGER_CAPTURE_FORMATS の webp・mhtml は値を置き換えられない (BrowserHive が断る)。" +
         '形式から外すか、値を BrowserHive WARC に残すなら宣言に archive: "keep" と書く',
       hints: [
         {
           key: "formats.cannotHideSecrets",
-          params: { formats: ["png", "mhtml"] },
+          params: { formats: ["webp", "mhtml"] },
           text:
-            "CAPTURE_LEDGER_CAPTURE_FORMATS の png・mhtml は値を置き換えられない (BrowserHive が断る)。" +
+            "CAPTURE_LEDGER_CAPTURE_FORMATS の webp・mhtml は値を置き換えられない (BrowserHive が断る)。" +
             '形式から外すか、値を BrowserHive WARC に残すなら宣言に archive: "keep" と書く',
         },
       ],
@@ -1139,10 +1139,10 @@ test("隠すシークレットを送るのに配備の形式が値を置き換�
   });
   assert.equal(rows.length, 0, "断った頼みは行にしない");
   // 残すシークレットだけなら、どの形式でも通る
-  assert.equal(post([login], ["wacz", "png", "webp", "html", "mhtml"]).status, 202);
+  assert.equal(post([login], ["wacz", "webp", "html", "mhtml"]).status, 202);
   rows.length = 0;
   // 任意で Windmill に無いシークレットは送られないので、断る理由にならない
-  assert.equal(post([{ name: "nope", kind: "secret" }, login], ["wacz", "png"]).status, 202);
+  assert.equal(post([{ name: "nope", kind: "secret" }, login], ["wacz", "webp"]).status, 202);
   rows.length = 0;
   // 形式を渡さなければ capture-ledger の既定（wacz だけ）で、台本も同じ
   assert.equal(post([token]).status, 202);
