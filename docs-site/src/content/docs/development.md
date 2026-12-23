@@ -191,7 +191,7 @@ had used two words for one thing, the dictionary takes one.
 | `crawls.state.withFailed` | ・2 枚取れず | · 2 pages failed | the ledger's field is `pagesFailed` |
 | `crawls.state.pageOnly` | このページだけ | This page only | |
 | `archives.check.*` | 問題なし・失敗 1・警告 3・検証できず | No problems, 1 failure, 3 warnings, Could not validate | a crawl is Failed; a validation has failures |
-| `start.tab.inline` | その場の TS | Your script | "inline" is kept for the id (`inline-<name>`) and the API |
+| `start.tab.inline` | このクロール専用の script | Your script | "inline" is kept for the id (`inline-<name>`) and the API |
 | `start.schedule.make` | 定期にする | Make a schedule | |
 | `common.col.goto` | 行き先 | Open in | "Links" is the リンク column |
 | a level and a step | 段 | level (one round of a crawl), step (of a capture or of compile) | |

@@ -11,7 +11,7 @@ URL の path が画面を決めます（`/crawls`・`/start`・`/schedules`・`/
 | 画面 | 画面の内容 |
 | --- | --- |
 | クロール | 1 行 = 1 クロール。状態・撮れた数・リンクの数・WACZ（撮ったページを 1 つの ZIP にまとめたアーカイブ）の数・かかった時間・run と replayweb-player（クロールを 1 つのアーカイブとして）への行き先 |
-| 新しいクロール | 起点の URL・capture scripts・深さを選び、capture scripts が宣言した変数の値を書き、その場の TS を書いて始める。Capture scripts は右の列のタブで読める |
+| 新しいクロール | 起点の URL・capture scripts・深さを選び、capture scripts が宣言した変数の値を書き、このクロール専用の script を書いて始める。Capture scripts は右の列のタブで読める |
 | 定期実行 | 予定と回。予定を止める・再開する・いま撮る・固定し直す・消す。 |
 | 変化 | 予定の回を前の回と比べた結果。同じ URL の取り込みを並べて好きな 2 本を比べる[履歴](#履歴)も、この画面の中 |
 | アーカイブ | 見えている WACZ（一覧）と、撮った時の絵。行から検証・WACZ の画面・[replayweb-player](https://github.com/uraitakahito/replayweb-player)（WACZ をブラウザで再生する画面）へ |
@@ -95,7 +95,7 @@ capture-ledger がクロールの合本を書いていれば、隣の「ReplayWe
   開いた行のページの表は、字を増やさず、色と説明だけを付けます。
   決まりは `public/players.js` の `isPartialBundle` で、`test/players.test.mjs` が固定しています。
 
-![クロールの画面の開いた行。走らせたもの（その場の TS に「欄に戻す」）・渡した値と使ったシークレット（WARC で隠す物と残す物）・規則ごとの数・落とした物・Windmill で調べるリンク](../../../assets/screens/crawl-detail.webp)
+![クロールの画面の開いた行。走らせたもの（このクロール専用の script に「欄に戻す」）・渡した値と使ったシークレット（WARC で隠す物と残す物）・規則ごとの数・落とした物・Windmill で調べるリンク](../../../assets/screens/crawl-detail.webp)
 
 ① 走らせたもの（並びが実行順）\
 ② 欄に戻す\
@@ -111,7 +111,7 @@ capture-ledger がクロールの合本を書いていれば、隣の「ReplayWe
   先頭は capture-ledger の `error` で、届いた字のまま出します（言語を見る版の capture-ledger が自分で書いた文は、画面の言語で届きます。flow が報告した文は、保存された字のままです。段を送り直したなら、その回数と最後の誤りがさらに前に出ます）。
   compile の段で落ちたクロールは 1 枚も撮っていないので、取れなかったページが空になり、それだけでは成功のように読めるためです。
   次が走らせたもので、並びが実行順です。
-  登録済みの capture scripts は版と「読む」（押すと[Capture scripts](#capture-scripts) の画面で、そのクロールが走らせた版が開きます）を、その場で書いた物は「その場」と大きさ（バイト）を出し、その場の物には「欄に戻す」が付きます（押すと[新しいクロール](#新しいクロール)の画面へ移ります）。
+  登録済みの capture scripts は版と「読む」（押すと[Capture scripts](#capture-scripts) の画面で、そのクロールが走らせた版が開きます）を、そのクロール専用の物は「このクロール専用」と大きさ（バイト）を出し、「欄に戻す」が付きます（押すと[新しいクロール](#新しいクロール)の画面へ移ります）。
   サイト用の capture scripts には対象サイト（`laws.e-gov.go.jp 用` のような印）が付きます。
   その次が渡した値です。
   始めるときに渡した変数（capture-ledger の `variables`）の名前と値と、使ったシークレット（`secrets`）の名前・Windmill の変数の path・capture-ledger が在るかを確かめたときの `edited_at`・WARC に値を残すか（`archive`）が並びます。
@@ -129,7 +129,7 @@ capture-ledger がクロールの合本を書いていれば、隣の「ReplayWe
   capture-ledger の `error` が compile の段の 422 を言うとき、workbench は `/api/crawls/:id/diagnostics` も引きます。
   capture-ledger がクロールの capture scripts を ts-compile-service に送り直し、表には誤りが全部、capture scripts・行と列・code・文で並びます（`error` は capture-ledger の上限で切られ、最初の数件しか言いません）。
   表のために Claude は呼びません。
-  型の誤りの在るその場の TS には、「欄に戻す」の隣に「直し方を訊く」が出ます。
+  型の誤りの在る「このクロール専用の script」には、「欄に戻す」の隣に「直し方を訊く」が出ます。
   押したときだけ capture-ledger を通して Claude を呼び、capture-ledger は同じ検査に通った直しだけを返します。
   答えには、理由・置き換えた行（消した行と足した行を、行番号つきで）・往復の回数・費用と、「直した版を欄に戻す」が出ます。
   「直した版を欄に戻す」は「欄に戻す」と同じ動きで、source だけが直した版です（名前と phase は元のまま）。
@@ -316,12 +316,12 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
 ## 新しいクロール
 
 タブ「新しいクロール」の画面から、クロールを始めます。
-左の列に起点の URL・capture scripts・クロールごとの値（チェックした capture scripts が宣言していれば）・User-Agent の箱・「乱数を記録する」のチェック・深さと「始める」、右の列にその場の TS の箱と辿り方が並びます。
+左の列に起点の URL・capture scripts・クロールごとの値（チェックした capture scripts が宣言していれば）・User-Agent の箱・「乱数を記録する」のチェック・深さと「始める」、右の列に「このクロール専用の script」の箱と辿り方が並びます。
 右の列はタブで、capture scripts を読む窓に切り替わり、「リンクを辿る」を選んでいる間は「辿り方」にも切り替わります。
 箱は窓の高さいっぱいまで伸び、左に行番号が付きます。巨大な JS を貼って、読んで、少し直して始めるための形です。
 起点の URL を 1 行に 1 本書き、「このページだけ」か「リンクを辿る」を選んで「始める」を押します。
 
-![新しいクロールの画面の左の列。起点の URL（e-Gov 法令検索）・capture scripts の行（走る順の番号・チェック・↑↓。その場の TS の行、サイト用の egov-law-search、外れた「既定では走らない」autofetch を含む）・egov-law-search が宣言した変数 query の欄・User-Agent の箱とボタン・「乱数を記録する」のチェック・このページだけかリンクを辿るか・始める](../../../assets/screens/start.webp)
+![新しいクロールの画面の左の列。起点の URL（e-Gov 法令検索）・capture scripts の行（走る順の番号・チェック・↑↓。このクロール専用の script の行、サイト用の egov-law-search、外れた「既定では走らない」autofetch を含む）・egov-law-search が宣言した変数 query の欄・User-Agent の箱とボタン・「乱数を記録する」のチェック・このページだけかリンクを辿るか・始める](../../../assets/screens/start.webp)
 
 ① 起点の URL\
 ② Capture scripts（走る順の番号・チェックと「読む」・↑↓）\
@@ -330,7 +330,7 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
 ⑤ 乱数（「乱数を記録する」のチェック）\
 ⑥ 始める
 
-![新しいクロールの画面の右の列。タブ「その場の TS」・capture script の名前・読み込みの後か遷移の前か・TS の箱](../../../assets/screens/start-js.webp)
+![新しいクロールの画面の右の列。タブ「このクロール専用の script」・capture script の名前・読み込みの後か遷移の前か・TS の箱](../../../assets/screens/start-js.webp)
 
 ① 右の列のタブ\
 ② Capture script の名前\
@@ -338,14 +338,14 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
 
 - **送るのは、起点の URL と、深さ 0 かどうかと、走らせるもの（既定から変えたときだけ）と、クロールごとの変数（値を書いたときだけ）。**
   「このページだけ」は `maxDepth: 0` を送ります。「リンクを辿る」は規則を送り、深さと枚数は書いたときだけ送ります（空なら capture-ledger の既定）。
-  起点で決まる既定の顔ぶれ（既定に入る capture scripts のうち、対象サイトの無い物と、起点に合うサイト用の物）を選んだまま順も動かさず、その場の TS も無ければ、`scripts` は送りません。capture-ledger も起点から同じ物を同じ順で選んで走らせます。
+  起点で決まる既定の顔ぶれ（既定に入る capture scripts のうち、対象サイトの無い物と、起点に合うサイト用の物）を選んだまま順も動かさず、このクロール専用の script も無ければ、`scripts` は送りません。capture-ledger も起点から同じ物を同じ順で選んで走らせます。
   登録済みの capture scripts が無ければ今までどおり 400 で、capture scripts は在るのに起点に合う物が 1 つも無ければ、別の文の 400 です。
-  そうでなければ `scripts` を番号の順で送ります（「遷移の前」のその場の TS は先頭）。全部外せば `[]` で、何も走らせません。
+  そうでなければ `scripts` を番号の順で送ります（「このクロール専用の script」は、「遷移の前」なら先頭）。全部外せば `[]` で、何も走らせません。
   URL も capture script の名前も workbench では検査せず、capture-ledger が 400 で言います（断った id を名指します）。
 - **走る順は番号で見え、↑↓ で変えられる。**
   チェックの付いた行に番号が付き、その順に走ります。初めは [capture-scripts](https://github.com/uraitakahito/capture-scripts) の `catalog.json` の順で（capture-ledger v0.75.0 から）、`autofetch` を付けるだけなら `autoscroll` の後に走ります。
   ↑↓ は番号の行どうしを入れ替えます。チェックを外しても行は動かず、番号と矢印が消えるだけです。起点に合わないサイト用の行は下にまとまります。
-  「読み込みの後」のその場の TS は、書くと行が出て（初めは先頭）、一緒に動かせます。「遷移の前」の物は行に出ず、いつも最初に走ります。
+  「このクロール専用の script」は、「読み込みの後」なら、書くと行が出て（初めは先頭）、一緒に動かせます。「遷移の前」なら行に出ず、いつも最初に走ります。
   動かした順は一覧の引き直しでも、始めた後でも残り、ページを読み直すと元に戻ります。
 - **サイト用の capture scripts は、起点がそのサイトのときだけ選べる。**
   対象サイトのある capture scripts は、起点のどれかが対象サイトのホストにあるときだけチェックを押せます。照らすのは起点のホスト名との完全一致で、ポートは見ません（`laws.e-gov.go.jp` と `www.e-gov.go.jp` は別のホスト）。
@@ -364,20 +364,20 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
   BrowserHive は、ページの JS より先に、乱数を記録するスクリプトをページに入れ、ページの JS が `Math.random`・`crypto.getRandomValues`・`crypto.randomUUID` から受け取った値を、[BrowserHive WACZ](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.26.0/ja/#random-directory) の `random/values.jsonl` に書きます。
   Web Capture ↗（capture-player）の再生は、記録した値を返します。見せる物を乱数で選ぶページも、撮った時に選んだ物を選びます。ReplayWeb.page ↗ は返しません。
   クロールの画面の開いた行には「乱数を記録した」と出て、取り込みごとの経緯の画面が、記録した数を言います。
-- **チェックした capture scripts やその場の TS が値を宣言していれば、「クロールごとの値」の欄が出る。**
+- **チェックした capture scripts や、このクロール専用の script が値を宣言していれば、「クロールごとの値」の欄が出る。**
   Capture scripts は読む変数を、ソースの `const { query } = defineParams(z.object({ query: z.string().min(1).describe("…") }))` で宣言します。[capture-scripts](https://github.com/uraitakahito/capture-scripts) の capture scripts は `catalog.json` の `params` にも同じ宣言があり、capture-ledger は版ごとに持ち、`GET /api/capture-scripts` が運びます。
-  その場の TS は、箱が 800 ms 止まると capture-ledger に訊きます（`POST /api/capture-scripts/check`）。ファイルを読んだときも、「欄に戻す」でも、「下敷きにする」でも欄が出ます。
+  このクロール専用の script は、箱が 800 ms 止まると capture-ledger に訊きます（`POST /api/capture-scripts/check`）。ファイルを読んだときも、「欄に戻す」でも、「下敷きにする」でも欄が出ます。
   変数（`kind: variable`）の宣言は、名前と説明と値の欄の 1 行になります（`z.enum` の宣言は選択の欄）。上の絵の `query` は `egov-law-search` が法令名の検索語として宣言した物です。必須の宣言（`.optional()` の無い物）には「必須」の印が付きます。
   値を書いた欄だけを `variables` で送ります。任意の欄が空なら送らず、capture scripts は `undefined` を読みます。
   書いた値は覚えていて、202 の後も、チェックを外して欄が消えても残り、付け直せば欄に戻ります。
   workbench は値を検査しません。名前の綴り（英小文字で始め、英小文字・数字・`_` で 64 字まで）・1 クロール 32 個・値は 4,096 字まで・capture scripts が宣言した形は capture-ledger の決まりです。必須の欄が空のときと、どの capture scripts も宣言していない名前のときと、形に合わない値のときは、capture-ledger が行を立てる前に 400 で名前を名指します（左の列の下に `400 —— 必須の変数が渡されていません: query` のように出ます）。
-  その場の TS の宣言を読めないときと、capture-ledger に訊けないときは、箱の下に赤で理由が出ます。`BH0002`（走らせずに読める形でない）、`BH0004`（「遷移の前」の capture scripts には変数を読む先が無い）、「宣言を確かめられません」と状態の数と capture-ledger の答え（句は、辞書に在れば訳します）、のどれかです。ふつうの型の誤りはここには出ません。走らせたときに compile の段が言います。
+  このクロール専用の script の宣言を読めないときと、capture-ledger に訊けないときは、箱の下に赤で理由が出ます。`BH0002`（走らせずに読める形でない）、`BH0004`（「遷移の前」の capture scripts には変数を読む先が無い）、「宣言を確かめられません」と状態の数と capture-ledger の答え（句は、辞書に在れば訳します）、のどれかです。ふつうの型の誤りはここには出ません。走らせたときに compile の段が言います。
   シークレット（`kind: secret`）の宣言は「使うシークレット」として名前だけが並び、値の欄はありません。名前の横に、WARC で隠すか残すか（宣言の `archive`。省けば隠す）が出ます。
   値は Windmill の変数 `f/waggle_secrets/<名前>` に人が置きます。capture-ledger が在るかを確かめ（無ければ 400 で名前と path を名指します）、クロールのたびに Windmill の中で解いて capture scripts に渡します。値は workbench にも capture-ledger にも残りません。
   BrowserHive WACZ では、隠すシークレットの値は WARC の中で `***` に置き換わり、`archive: "keep"` と宣言した物は値のまま残ります。どちらも写し・ページの文字と題・ログからは消えます。隠す値は 8 字以上が要り、短い値を渡した取り込みは BrowserHive が断ります（capture-scripts の README の「WARC に残すか」）。
   隠すシークレットを使うのに、配備の形式（capture-ledger の `CAPTURE_LEDGER_CAPTURE_FORMATS`）に PNG・WebP・HTML・MHTML のどれかがあると、値を置き換えられないので capture-ledger が行を立てる前に 400 で断ります。左の列の下に `400 —— いまの形式では隠せないシークレットがあります: api_token（CAPTURE_LEDGER_CAPTURE_FORMATS の png は値を置き換えられない …）` のように、名前と直し方が出ます。括弧の中は capture-ledger の理由の文で、英語の画面では英語になります（v0.102.0 より前の capture-ledger は日本語の文しか返さないので、英語の画面でも日本語のまま出ます）。
   同じ名前を、残す宣言と隠す宣言の両方ですると `400 —— 同じ名前の宣言が食い違っています: api_token` です。
-  同梱の capture scripts にシークレットを宣言する物は無く、この画面から渡せるのは変数だけです。その場の TS がシークレットを宣言する（`inline.params`）のは、capture-ledger の API に直に送るときだけです。
+  同梱の capture scripts にシークレットを宣言する物は無く、この画面から渡せるのは変数だけです。このクロール専用の script がシークレットを宣言する（`inline.params`）のは、capture-ledger の API に直に送るときだけです。
 - **既定では走らない capture scripts は、外れた状態で並ぶ。**
   名前の横に「既定では走らない」と出ます（上の絵では autofetch）。[capture-scripts](https://github.com/uraitakahito/capture-scripts) の `catalog.json` に `"default": false` と書いた capture scripts で、capture-ledger はその全部の版を無効にして持ちます。何も名指さないクロールでは走りません。
   付ければ名指して送り、capture-ledger はその最新版を走らせます。付けたチェックも外したチェックと同じく覚えていて、引き直しても戻しません。
@@ -385,11 +385,11 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
   箱の下に、行数・送る本文の大きさ（UTF-8 のバイト）・上限に対する割合が出ます。
   上限は書き込みのエンドポイントと同じで、サーバが `/healthz` の `writeLimit` で配ります。超えると赤で言い、「始める」を押せなくなります。
 - **Capture script の名前が、その capture script の id になる。**
-  右の列の「Capture script の名前」の欄に、その場の TS の名前を書きます。前の `inline-` は付いたままで、たとえば `close-banner` なら id は `inline-close-banner` です。
+  右の列の「Capture script の名前」の欄に、このクロール専用の script の名前を書きます。前の `inline-` は付いたままで、たとえば `close-banner` なら id は `inline-close-banner` です。
   綴りは英小文字で始め、英小文字・数字・`-` だけで、57 字までです（capture-ledger の決まり）。workbench は検査しません。違えば、名前が空でも、capture-ledger が 400 で断り、左の列の下に `body/scripts/0/inline/name must match pattern "^[a-z][a-z0-9-]*$"` のような文が出ます。
   名前を送るのは、箱に何か書いてあるときだけです。箱が空なら、名前は使いません。
   id は、クロールの行の「走らせたもの」と、ページのログの行の出どころと、アーカイブの `behaviors/custom.jsonl` に出ます。ログ（`__bh.log.info(…)` など）と報告（`__bh.report(…)`）の行には BrowserHive がこの id を付けるので、capture scripts の中に id を書く所はありません。「欄に戻す」も、この名前で TS を取り戻します。
-- **その場の TS は、strict で型を検査されます。**
+- **このクロール専用の script は、strict で型を検査されます。**
   最初の段の compile で検査され、1 つでも誤りがあればクロールごと落ちます。診断は件数と最初の 5 件が、行を開くと読めます。
   IIFE で包み、取り出す要素には型を付けて `?.` で扱ってください。`export` は書けません。compile が `BH0006` で止めます（ページでは構文エラーになり、何も走らないため）。
 - **Zod を使えます。**
@@ -404,7 +404,7 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
   「ファイルを読む」は、別の所で書いたファイルを箱に読み込みます（ブラウザの中だけで読みます）。Capture script の名前の欄が空なら、拡張子を除いたファイル名が入ります。綴りが決まりに合わなければ（大文字や `_`）、直してから始めてください。
 - **Capture scripts は、右の列で読める。**
   チェックの横の「読む」を押すと、右の列に 2 つ目のタブ（`autoscroll v2` のような名前）が開き、そのチェックの版の source が色つきで出ます。画面は移りません。
-  TS の箱は隠れるだけで、書きかけも流した位置も残り、タブ「その場の TS」で戻ります。読みながらチェックを付け外しできます。押せないサイト用の capture scripts の横の「読む」も押せます。
+  TS の箱は隠れるだけで、書きかけも流した位置も残り、タブ「このクロール専用の script」で戻ります。読みながらチェックを付け外しできます。押せないサイト用の capture scripts の横の「読む」も押せます。
   開いておけるのは 1 つで、別の「読む」で入れ替わり、× で閉じます。窓には「写す」「下敷きにする」と、Capture scripts の画面で開くリンクがあります（版のリンクと行の URL は[Capture scripts](#capture-scripts) の画面にだけ在ります）。
   ⌘ や Ctrl を押しながら押すと、ブラウザが Capture scripts の画面を別のタブで開きます。
 
@@ -414,17 +414,17 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
   受理されたら始めた行に、走行中のクロールがあれば塞いでいる行に印が付きます（capture-ledger は全体で 1 本しか走らせません）。
   受理されたので、足元は 2 秒ごとに引くようになります。
   それ以外（400・413・届かない）はこの画面に残り、左の列の下に、状態の数と理由を 1 行で出します。capture-ledger の断りは、句と理由の文が辞書に在れば画面の言語に訳し、無ければ届いたまま出します。
-- **202 の後、起点の URL は消え、その場の TS と変数の値は残る。**
+- **202 の後、起点の URL は消え、このクロール専用の script と変数の値は残る。**
   直して撮り直すことが多いからです。
 - **「欄に戻す」で、この画面に戻る。**
-  クロールの画面で行を開き、その場の TS の「欄に戻す」を押すと、この画面へ移り、名前・phase・TS が戻ります。
+  クロールの画面で行を開き、そのクロール専用の script の「欄に戻す」を押すと、この画面へ移り、名前・phase・TS が戻ります。
   TS は capture-ledger の `/api/crawls/:id/inline/:name` から取ります（行の詳しい所には大きさしか載りません）。起点と capture scripts の選びは触りません。
-  右の列で読んでいても、タブ「その場の TS」に替わります。
+  右の列で読んでいても、タブ「このクロール専用の script」に替わります。
 - **[Capture scripts](#capture-scripts) の画面の「下敷きにする」で、capture script がこの画面に来る。**
   名前の欄が空なら `my-<id>` が入ります。替えるのは、その capture script 自身の id を名指す形 `__bh.opts["<id>"]`（設定を読む所）だけで、`inline-<名前>` にします。報告とログの行は id を取らないので、替えません。替えた行は左の列の下に出ます。
   元の capture script のチェックは外します（両方走ると 2 回走ります）。箱に書きかけがあれば、Capture scripts の画面で置き換えるかを訊きます。
-  右の列の読む窓の「下敷きにする」も同じです（確認は読む窓の中で訊きます）。写した後はタブ「その場の TS」に替わり、読む窓は開いたままなので、元と見比べられます。
-  サイト用の capture scripts を下敷きにしても、対象サイトは写しに付きません。その場の TS はどの起点でも走るので、capture script の冒頭の見分け（`location.hostname` を比べる行）が、ほかのサイトでは何もさせません。
+  右の列の読む窓の「下敷きにする」も同じです（確認は読む窓の中で訊きます）。写した後はタブ「このクロール専用の script」に替わり、読む窓は開いたままなので、元と見比べられます。
+  サイト用の capture scripts を下敷きにしても、対象サイトは写しに付きません。このクロール専用の script はどの起点でも走るので、capture script の冒頭の見分け（`location.hostname` を比べる行）が、ほかのサイトでは何もさせません。
 - **受け皿（`__bh`）の型は、注意書きのリンクから読める。**
   左の列の下の注意書きに、型へのリンク（`/capture-scripts/types/host.d.ts`）があります。ふつうに押すと、右の列の読む窓に開きます。
 - **「リンクを辿る」を選ぶと、「辿り方」のタブが開く。**
@@ -683,7 +683,7 @@ capture-ledger の全文検索で、撮ったページの題と文字を探す�
 - **行を押すと、その行が URL になる。**
   人にそのまま渡せます。ブラウザの履歴は増えず、画面も描き直しません。
 - **「写す」で source をクリップボードへ。**
-  「下敷きにする」は、[新しいクロール](#新しいクロール)の画面へ、その場の TS として持って行きます。
+  「下敷きにする」は、[新しいクロール](#新しいクロール)の画面へ、このクロール専用の script として持って行きます。
 - **source に色が付く。**
   色付けは [Shiki](https://shiki.style)（VS Code と同じ TypeScript の文法）で、配色は画面の明暗に合わせて GitHub Light High Contrast か GitHub Dark Default です（画面の地の上で、どの色も読める濃さを保つ組）。
   行は先に 1 色で出て、色は少し後から来ます。色付けは画面を描く thread の外（worker）で走るので、長いファイルでもすぐに読めて、流せます。

@@ -6,7 +6,7 @@
  *
  * - `GET /api/crawls/:id/diagnostics` —— 行に固定した組み合わせを ts-compile-service に送り直した型の誤り。
  *   Claude は呼ばない。capture-ledger が ts-compile の宛先を持たない配備には、エンドポイントごと無い（Fastify の 404）
- * - `POST /api/crawls/:id/inline/:name/fix` —— その場の TS の直し方を Claude に訊く。**検査に通った案だけ**が
+ * - `POST /api/crawls/:id/inline/:name/fix` —— このクロール専用の script の直し方を Claude に訊く。**検査に通った案だけ**が
  *   200 で返り、Claude を呼んだ答えには回数と費用が載る
  *
  * capture-ledger の句（`error`）は、辞書に在れば訳し（`errorText`）、状態の数と一緒に出す。字は辞書（`i18n/*.json`）に在る。

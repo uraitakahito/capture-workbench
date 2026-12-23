@@ -20,7 +20,7 @@
  *
  * ## 書き込みのエンドポイント
  *
- * capture-ledger へ渡す POST は、`lib.mjs` の `WRITE_ROUTES` の形だけ（クロールを始める・その場の TS の直し方を訊く・
+ * capture-ledger へ渡す POST は、`lib.mjs` の `WRITE_ROUTES` の形だけ（クロールを始める・このクロール専用の script の直し方を訊く・
  * 宣言を訊く・定期実行の予定を作る／操作する・走ったままのクロールを締める・差分を Claude に要約させる・robots.txt の例外を登録する／取り消す）で、中身は検査せずに
  * capture-ledger へ渡す。
  * 起点の URL も方針も、直しが検査に通るかも、決めるのは capture-ledger。代わりに門を通す —— 全部のエンドポイントで Host を見て（DNS rebinding）、書き込みのエンドポイントでは workbench の

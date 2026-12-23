@@ -516,19 +516,19 @@ test("クロール 1 本は、workbench が読む seeds・error・scripts・fail
   assert.deepEqual(detail.scripts, []);
 });
 
-test("同梱の台本に、その場の TS で完走した行と、compile の段で落ちた行が在る", () => {
+test("同梱の台本に、このクロール専用の script で完走した行と、compile の段で落ちた行が在る", () => {
   const withInline = scenario.crawls.filter((c) => c.scripts?.some((s) => s.inline !== undefined));
   assert.deepEqual([...new Set(withInline.map((c) => c.state))].sort(), ["failed", "succeeded"]);
   assert.equal(withInline.filter((c) => c.state === "failed").length, 1, "compile の段で落ちた行は 1 本");
   const broken = crawlDetail(withInline.find((c) => c.state === "failed"));
   assert.match(broken.error, /compile 422 .*inline-close-banner\.ts/);
-  // capture-ledger と同じく、その場の物にだけ inline が付き、登録済みの capture scripts は身元だけ
+  // capture-ledger と同じく、そのクロール専用の物にだけ inline が付き、登録済みの capture scripts は身元だけ
   assert.equal(broken.scripts[0].id, "inline-close-banner");
   assert.equal(broken.scripts[0].inline.name, "close-banner");
   assert.equal("inline" in broken.scripts[1], false);
 });
 
-test("scripts を受けると、その場の TS は inline- の id・版 1 で写り、詳しい所には名前・phase・バイト数だけが出る", () => {
+test("scripts を受けると、このクロール専用の script は inline- の id・版 1 で写り、詳しい所には名前・phase・バイト数だけが出る", () => {
   const rows = [];
   const inline = { name: "close-banner", phase: "preload", source: "x;" };
   const answer = submitCrawl(
@@ -555,7 +555,7 @@ test("scripts を受けると、その場の TS は inline- の id・版 1 で�
   assert.equal("scripts" in submittedRow(rows[0], NOW), false);
 });
 
-test("名前で引くエンドポイントは、受けた行と台本の行の両方で、その場の TS を source ごと返す", () => {
+test("名前で引くエンドポイントは、受けた行と台本の行の両方で、このクロール専用の script を source ごと返す", () => {
   const rows = [];
   const inline = { name: "close-banner", phase: "preload", source: "x;" };
   submitCrawl(
@@ -863,7 +863,7 @@ const WINDMILL = { secrets: scenario.windmillSecrets, variables: scenario.windmi
 const probe = (params) => ({
   inline: { name: "probe", phase: "behavior", source: "x;", ...(params === undefined ? {} : { params }) },
 });
-/** `fields` を defineParams で宣言するその場の TS。 */
+/** `fields` を defineParams で宣言する「このクロール専用の script」。 */
 const declaring = (name, fields) => ({
   inline: { name, phase: "behavior", source: `import { z } from "zod";\nconst v = defineParams(z.object({ ${fields} }));\n` },
 });
@@ -898,7 +898,7 @@ test("知らない鍵は schema の 400 で、capture-ledger の鍵（maxDepth�
   );
 });
 
-test("必須の変数が無ければ、ほかの値の誤りより先に 400 で名指し、行を立てない —— 登録済みの capture scripts もその場の TS も", () => {
+test("必須の変数が無ければ、ほかの値の誤りより先に 400 で名指し、行を立てない —— 登録済みの capture scripts も、このクロール専用の script も", () => {
   const rows = [];
   const post = (body) => submitCrawl(rows, { seeds: ["https://laws.e-gov.go.jp/"], ...body }, NOW, RUNS, versions, WINDMILL);
   assert.deepEqual(post({}), {
@@ -928,7 +928,7 @@ test("必須の変数が無ければ、ほかの値の誤りより先に 400 で
 
 test("値は宣言に照らして capture-ledger と同じ順と文で 400 —— 別の種類か形の宣言 → シークレットの名前 → 知らない名前 → 形に合わない", () => {
   const post = (body) => submitCrawl([], { seeds: ["https://site.test/"], ...body }, NOW, RUNS, versions, WINDMILL);
-  // 宣言の無い名前は渡せない。宣言の無いその場の TS が在っても同じ（読むなら defineParams で宣言する）
+  // 宣言の無い名前は渡せない。宣言の無い「このクロール専用の script」が在っても同じ（読むなら defineParams で宣言する）
   assert.deepEqual(post({ variables: { qeury: "x" } }), { status: 400, body: { error: "unknown variables", names: ["qeury"] } });
   assert.deepEqual(post({ scripts: [probe()], variables: { anything: "x" } }), {
     status: 400,
@@ -971,7 +971,7 @@ test("値は宣言に照らして capture-ledger と同じ順と文で 400 —�
   assert.equal(post({ scripts: [typed], variables: { level: "low", word: "𠮷野", code: "𠮷野" } }).status, 202);
 });
 
-test("その場の TS の params に変数は書けない。宣言の形の誤りは schema の 400、同じ名前が 2 度あるのは capture-ledger の handler の 400", () => {
+test("このクロール専用の script の params に変数は書けない。宣言の形の誤りは schema の 400、同じ名前が 2 度あるのは capture-ledger の handler の 400", () => {
   const post = (body) => submitCrawl([], { seeds: ["https://site.test/"], ...body }, NOW, RUNS, versions, WINDMILL);
   assert.deepEqual(post({ scripts: [probe([{ name: "q", kind: "variable", required: true, summary: "語" }])] }), {
     status: 400,
@@ -1006,7 +1006,7 @@ test("その場の TS の params に変数は書けない。宣言の形の誤�
   });
 });
 
-test("その場の TS のシークレットの宣言は archive: \"keep\" を持てる。ほかの値は capture-ledger v0.90.0 の schema と同じ文で 400", () => {
+test("このクロール専用の script のシークレットの宣言は archive: \"keep\" を持てる。ほかの値は capture-ledger v0.90.0 の schema と同じ文で 400", () => {
   const post = (archive) =>
     submitCrawl([], { seeds: ["https://site.test/"], scripts: [probe([{ name: "q", kind: "secret", archive }])] }, NOW, RUNS, versions, WINDMILL);
   assert.equal(post("keep").status, 202);
@@ -1173,7 +1173,7 @@ test("行の詳しい所は variables と secrets を必ず持つ —— 台本�
     assert.deepEqual(Object.keys(s).sort(), ["archive", "editedAt", "name", "path", "rotated"]);
     assert.ok(Date.parse(s.editedAt) > 0);
   }
-  // シークレットの宣言はその場の TS の params に在り、台本の Windmill に両方が置いてある（同じ頼みを送れば通る形）
+  // シークレットの宣言はこのクロール専用の script の params に在り、台本の Windmill に両方が置いてある（同じ頼みを送れば通る形）
   assert.deepEqual(
     c.scripts[0].inline.params.map((p) => [p.name, p.kind, p.archive]),
     [
@@ -1952,7 +1952,7 @@ test("台本の 5b0c0009 は、時間切れのページ（warn と error の行�
   for (const log of logs) for (const line of log.lines) if (line.script !== undefined) assert.ok(ran.has(line.script), line.script);
 });
 
-test("代役は、型で落ちた 5b0c0008 に取り直した型の誤りを返し、その場の TS に直し方を訊ける", () => {
+test("代役は、型で落ちた 5b0c0008 に取り直した型の誤りを返し、このクロール専用の script に直し方を訊ける", () => {
   const c = scenario.crawls.find((x) => x.crawlId.startsWith("5b0c0008"));
   // 画面が取り直しに行くのは、失敗の文が型の検査で落ちたと言う行だけ
   assert.equal(failedOnTypes(crawlDetail(c).error), true);

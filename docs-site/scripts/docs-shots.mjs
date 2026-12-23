@@ -121,7 +121,7 @@ const decodeLooks = async (page, scope) => {
   }, scope);
 };
 
-/** 新しいクロールの左の列（起点）と右の列（その場の TS）に書く。start と start-js は同じ状態の両側。 */
+/** 新しいクロールの左の列（起点）と右の列（このクロール専用の script）に書く。start と start-js は同じ状態の両側。 */
 const writeStart = async (page) => {
   await fill(page, "start-seeds", "https://laws.e-gov.go.jp/");
   await fill(page, "start-inline-name", "close-banner");

@@ -12,8 +12,8 @@ description: workbench の認証、capture-ledger へ中継するリクエスト
 | [`GET /healthz`](/api-reference/#operation/GetWorkbenchHealth) | サーバ自身（生存と、workbench が要る設定） |
 | [`GET /login`](/api-reference/#operation/Login)・[`GET /callback`](/api-reference/#operation/LoginCallback)・[`GET /logout`](/api-reference/#operation/Logout) | サーバ自身（IdP でのサインインと、サインアウト） |
 | [`POST /api/crawls`](/api-reference/#operation/StartCrawl) | capture-ledger へ（書き込み。クロールを始める） |
-| [`POST /api/crawls/:id/inline/:name/fix`](/api-reference/#operation/FixInlineScript) | capture-ledger へ（書き込み。その場の TS の型の誤りの直し方を訊く） |
-| [`POST /api/capture-scripts/check`](/api-reference/#operation/CheckScript) | capture-ledger へ（その場の TS の宣言を訊く。何も書かないが、本文で source を送るので書き込みのエンドポイントと同じ門を通す） |
+| [`POST /api/crawls/:id/inline/:name/fix`](/api-reference/#operation/FixInlineScript) | capture-ledger へ（書き込み。このクロール専用の script の型の誤りの直し方を訊く） |
+| [`POST /api/capture-scripts/check`](/api-reference/#operation/CheckScript) | capture-ledger へ（このクロール専用の script の宣言を訊く。何も書かないが、本文で source を送るので書き込みのエンドポイントと同じ門を通す） |
 | [`POST /api/schedules`](/api-reference/#operation/CreateSchedule) | capture-ledger へ（書き込み。定期実行の予定を作る） |
 | [`POST /api/schedules/:id/pause`](/api-reference/#operation/PauseSchedule) | 定期実行を一時停止 |
 | [`POST /api/schedules/:id/resume`](/api-reference/#operation/ResumeSchedule) | 定期実行を再開 |
