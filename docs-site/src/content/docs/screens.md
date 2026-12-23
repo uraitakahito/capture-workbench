@@ -8,7 +8,7 @@ which view is shown (`/crawls`, `/start`, `/schedules`, `/changes`, `/archives`,
 
 ![The tabs at the top: クロール, 新しいクロール, 定期実行, 変化, アーカイブ, 検索, Capture scripts and robots.txt の例外, with 新しいクロール selected](../../assets/screens/tabs.webp)
 
-| View | What it lists |
+| View | What it shows |
 | --- | --- |
 | Crawls | one row per crawl: state, pages captured, links, number of WACZ files (the archive format that packs captured pages into one ZIP), time taken, links to the run and to replayweb-player (the whole crawl as one archive) |
 | New crawl | the form that starts a crawl: seed URLs, registered capture scripts, depth, the values of the variables the ticked capture scripts declare. |

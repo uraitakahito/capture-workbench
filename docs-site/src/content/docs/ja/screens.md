@@ -1,6 +1,6 @@
 ---
 title: 画面
-description: 画面ごとに何が並ぶか —— クロール・新しいクロール・定期実行・変化・URL の履歴・アーカイブ・検索・Capture scripts・robots.txt の例外・検証・WACZ。状態の言い方と、引く間隔
+description: 画面ごとの内容 —— クロール・新しいクロール・定期実行・変化・URL の履歴・アーカイブ・検索・Capture scripts・robots.txt の例外・検証・WACZ。状態の言い方と、引く間隔
 ---
 
 capture-workbench は、上のタブで切り替える画面からなります。
@@ -8,7 +8,7 @@ URL の path が画面を決めます（`/crawls`・`/start`・`/schedules`・`/
 
 ![上のタブ。クロール・新しいクロール・定期実行・変化・アーカイブ・検索・Capture scripts・robots.txt の例外が並び、新しいクロールが選ばれている](../../../assets/screens/tabs.webp)
 
-| 画面 | 何が並ぶか |
+| 画面 | 画面の内容 |
 | --- | --- |
 | クロール | 1 行 = 1 クロール。状態・撮れた数・リンクの数・WACZ（撮ったページを 1 つの ZIP にまとめたアーカイブ）の数・かかった時間・run と replayweb-player（クロールを 1 つのアーカイブとして）への行き先 |
 | 新しいクロール | 起点の URL・capture scripts・深さを選び、capture scripts が宣言した変数の値を書き、その場の TS を書いて始める。Capture scripts は右の列のタブで読める |
