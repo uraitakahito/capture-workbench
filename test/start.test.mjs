@@ -287,6 +287,12 @@ test("このクロール専用の script は、名前・phase・source を送る
   assert.deepEqual(body.scripts[0], { inline: { name: "close-banner", phase: "preload", source } });
 });
 
+test("「中身をアーカイブに残さない」は、入れたときだけ archive: digest を送る", () => {
+  const asked = (hidden) => scriptsOf({ order: [INLINE_ROW], picked: [], defaults: [], inline: { name: "a", phase: "behavior", source: "x;", hidden } });
+  assert.deepEqual(asked(true), [{ inline: { name: "a", phase: "behavior", source: "x;", archive: "digest" } }]);
+  assert.deepEqual(asked(false), [{ inline: { name: "a", phase: "behavior", source: "x;" } }]);
+});
+
 test("読み込みの後に走る「このクロール専用の script」は、順の中の位置で送る", () => {
   const inline = { inline: LATER };
   assert.deepEqual(scriptsOf(run(CATALOG, LATER)), [inline, { catalog: "autoscroll" }, { catalog: "autofetch" }]);

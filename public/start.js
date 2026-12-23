@@ -104,14 +104,22 @@ export const shownOrder = (order, scripts, hosts) => {
  *
  * 送るときは `liveOrder` のとおり —— 画面の番号の順で、遷移の前に走る「このクロール専用の script」だけ先頭に。全部外せば `[]` ——
  * 「何も走らせない」。source は削らない —— capture-ledger が打つ sha256 は、書いたバイト列の物。名前は前後の
- * 空白だけ落とす。綴りは検査しない（capture-ledger が 400 で言う）。
+ * 空白だけ落とす。綴りは検査しない（capture-ledger が 400 で言う）。「中身をアーカイブに残さない」（`hidden`）は、入れたとき
+ * だけ `archive: "digest"` を送る（CAPTURE-74。外したときは鍵ごと送らない）。
  */
 export const scriptsOf = (run) => {
   const { defaults, inline } = run;
   const live = liveOrder(run);
   const asDefault = live.length === defaults.length && defaults.every((id, i) => live[i] === id);
   if (!written(inline) && asDefault) return undefined;
-  const item = { inline: { name: inline.name.trim(), phase: inline.phase, source: inline.source } };
+  const item = {
+    inline: {
+      name: inline.name.trim(),
+      phase: inline.phase,
+      source: inline.source,
+      ...(inline.hidden === true && { archive: "digest" }),
+    },
+  };
   return [
     ...(written(inline) && inline.phase === "preload" ? [item] : []),
     ...live.map((id) => (id === INLINE_ROW ? item : { catalog: id })),

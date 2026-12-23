@@ -104,6 +104,9 @@ test("見出しの文: 数は 3 桁ずつ、型は phase を持たない", () =>
   ]);
   const { phase: _phase, ...types } = doc;
   assert.equal(metaOf(types)[0], "55 行");
+  // 中身をアーカイブに残さない版だけが、終わりにそう言う
+  assert.equal(metaOf({ ...doc, archive: "digest" }).at(-1), "中身はアーカイブに残さない");
+  assert.deepEqual(metaOf({ ...doc, archive: "source" }), metaOf(doc));
 });
 
 test("渡す値が空なら「既定のまま」と言い、あればそのまま見せる", () => {

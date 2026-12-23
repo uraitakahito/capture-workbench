@@ -24,6 +24,7 @@ import {
   reasonText,
   rowsOf,
   sourceOf,
+  aliasesOf,
   tallyOf,
   toggleLog,
   viewOf,
@@ -193,6 +194,17 @@ test("行の欄: ms は 3 桁ずつ、出どころにスクリプトの id、dat
   assert.equal(msOf({ ms: 14873 }), "14,873 ms");
   assert.equal(sourceOf(LINES[1]), "script inline-search");
   assert.equal(sourceOf(LINES[2]), "page");
+  // 中身をアーカイブに残さなかった物の行は別名で来るので、元の名前を添える（引けなければ届いた字のまま）
+  const aliases = aliasesOf([
+    { id: "autoscroll", archive: "source", alias: null },
+    { id: "my-search", archive: "digest", alias: "hidden-1" },
+    { id: "old" }, // archive と alias を返さない capture-ledger（v0.129.0 まで）
+  ]);
+  assert.deepEqual([...aliases], [["hidden-1", "my-search"]]);
+  assert.equal(sourceOf({ source: "script", script: "hidden-1" }, aliases), "script hidden-1（my-search）");
+  assert.equal(sourceOf({ source: "script", script: "hidden-2" }, aliases), "script hidden-2");
+  assert.equal(sourceOf({ source: "script", script: "autoscroll" }, aliases), "script autoscroll");
+  assert.equal(aliasesOf(undefined).size, 0);
   assert.equal(dataOf({ data: { query: "個人情報", n: [1, 2] } }), '{"query":"個人情報","n":[1,2]}');
   assert.equal(dataOf({}), "");
   assert.equal(dataOf({ data: null }), "null");

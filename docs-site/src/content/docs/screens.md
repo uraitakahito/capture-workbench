@@ -140,7 +140,8 @@ the crawl's bundle.
   [Capture scripts view](#capture-scripts) at the version the crawl ran, and capture scripts written in the form marked
   `your script` (このクロール専用) with their size in bytes, each with a **Back to the form** (欄に戻す) button that
   takes you to the [new crawl view](#start-a-crawl). A site capture script carries its sites, as a chip such as
-  `for laws.e-gov.go.jp` (`laws.e-gov.go.jp 用`). Then come the values: the variables the crawl was started with (the ledger's
+  `for laws.e-gov.go.jp` (`laws.e-gov.go.jp 用`). One whose code was kept out of the archive says what it is called
+  there (an alias such as `hidden-1`). Then come the values: the variables the crawl was started with (the ledger's
   `variables`, name and value) and the secrets it used (`secrets`: the name, the path of the Windmill
   variable, its `edited_at` when the ledger checked that it existed, and whether its value stays in
   the WARC, `archive`). A secret's value never appears: only Windmill holds it, the ledger does not,
@@ -234,7 +235,9 @@ the crawl's bundle.
   again). The lines come in the order they arrived: the milliseconds since the capture started, the
   source (`script` and the capture script's id for a capture script's lines, `page` for the captured page's console
   and exceptions, `browserhive` for BrowserHive's own lines), the level, the message and the data.
-  BrowserHive attaches whose line it is, so a capture script never writes its id. Messages are not reworded,
+  BrowserHive attaches whose line it is, so a capture script never writes its id. The lines of a capture script
+  whose code was kept out of the archive arrive under an alias, and are shown with its name beside it, as in
+  `script hidden-1 (my-search)` (so is its bar in [One capture's trace](#one-captures-trace)); the message and the data stay as they came. Messages are not reworded,
   and the data follows the message as JSON. The filter starts at **All** (すべて), and offers **warn and above**
   (warn 以上) and **error only** (error だけ); its numbers are how many lines each one shows. A line
   BrowserHive cut at its per-line limit is marked `cut short` (途中で切った), and when lines were
@@ -613,6 +616,16 @@ a window for reading a registered capture script, and, while **Follow links** is
   BrowserHive attaches it to the lines your script logs (`__bh.log.info(…)` and so on) and reports
   (`__bh.report(…)`), so the script itself never writes it. **Back to the form** fetches your
   script back by this name.
+- **Keep the code out of the archive** (中身をアーカイブに残さない) leaves an alias (such as `hidden-1`) instead of the name,
+  and only a digest instead of the JavaScript, in the archive's `behaviors/custom.jsonl` (`preload/scripts.jsonl` when it
+  runs before navigation). It hides them from the people who receive the archive, and no further: the crawl's row, this
+  screen and the Windmill run still have the code and the name, and what the capture script writes to its log or adds to
+  the page stays in the archive. **Back to the form** and **Put the fixed version in the form** restore this tick as the
+  crawl had it. For registered capture scripts it is decided when they are registered and cannot be changed here; a
+  version that is kept out carries the chip **Code kept out of the archive** (中身はアーカイブに残さない). How to show
+  later which code was placed in the page is in the ledger's
+  [Capture options](https://uraitakahito.github.io/capture-ledger/capture-options/#keeping-the-code-out-of-the-archive).
+  It takes capture-ledger v0.130.0.
 - **A script of your own is type-checked as strict TypeScript** at the first level's compile step,
   and a single error fails the crawl; open its row to read the number of diagnostics and the first
   five. Wrap it in an IIFE, give the elements you look up a type, and use `?.`. It cannot contain
@@ -961,6 +974,7 @@ On the right is the TypeScript the ledger keeps, before it becomes JavaScript, w
   the source says so, and the source stays readable in one color.
 - **The lines are the TypeScript's.** A crawl runs the compiled JavaScript, which is what the archive
   keeps in `behaviors/custom.jsonl` (`preload/scripts.jsonl` for one that runs before navigation), and its lines are a few off from these in places.
+  For a version whose code is kept out of the archive, the archive has only a digest.
 - **Read in a crawl's detail opens the version that crawl ran,** and carries the start of its
   sha256 as well. Version numbers can be reused (removing the newest version and adding one again
   gives the number to different bytes), so when the bytes differ, the view says so above the source.
