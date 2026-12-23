@@ -12,7 +12,7 @@
  *
  * 順は `chooseLang`: URL の `?lang=`（その回だけ）→ 画面の切り替えで覚えた選び（`localStorage`）→ ブラウザの言語
  * → 英語。画面を描いた後に言語が変わることは無いので、描く側は「いまの言語」を気にせずに `t()` を呼ぶ。
- * 切り替え（`switchLang`）は、選びを覚えて頁を読み直す。試験は `setLang()` で固定する（`test/lang-ja.mjs`）。
+ * 切り替え（`switchLang`）は、選びを覚えてページを読み直す。試験は `setLang()` で固定する（`test/lang-ja.mjs`）。
  *
  * ## 鍵は、文字列をそのまま書く
  *
@@ -70,7 +70,7 @@ const read = (fn) => {
 };
 
 /**
- * ブラウザが言っていること。**頁の無い所（試験の node）では何も読まない** —— node にも `navigator.languages` が
+ * ブラウザが言っていること。**ページの無い所（試験の node）では何も読まない** —— node にも `navigator.languages` が
  * 在り、機械ごとに値が違う。
  */
 const browserSays = () =>
@@ -110,7 +110,7 @@ export const switchedUrl = (href, next, remembered) => {
 };
 
 /**
- * 画面の切り替え。選びを覚え、頁を読み直す（描いた字は描き直さないので、読み直しが要る）。
+ * 画面の切り替え。選びを覚え、ページを読み直す（描いた字は描き直さないので、読み直しが要る）。
  * 書きかけを確かめるのは呼び手（`app.js`）。
  */
 export const switchLang = (next) => {
@@ -121,7 +121,7 @@ export const switchLang = (next) => {
   } catch {
     remembered = false;
   }
-  // hash だけが違う URL へ移っても、頁は読み直されない。URL を書き換えてから、読み直す
+  // hash だけが違う URL へ移っても、ページは読み直されない。URL を書き換えてから、読み直す
   globalThis.history.replaceState(null, "", switchedUrl(globalThis.location.href, next, remembered));
   globalThis.location.reload();
 };

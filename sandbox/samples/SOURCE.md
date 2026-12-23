@@ -42,7 +42,7 @@ corpus は Unlicense（public domain）。
 した物で、画面はこの WACZ のレコードの `WARC-Date` から要求の印を置く。
 **WACZ と答えは同じ 1 回の取り込みの物なので、WACZ を差し替えるなら、台本の 1301 と 1303 の答えも同じ取り込みの物に替える。**
 
-中に在るのは capture-fixtures の頁だけ（手元のスタックの中の名前 `capture-fixtures.capture-ledger:8080` で撮った）。
+中に在るのは capture-fixtures のページだけ（手元のスタックの中の名前 `capture-fixtures.capture-ledger:8080` で撮った）。
 capture-fixtures は Unlicense（public domain）。
 
 ## BrowserHive の e2e の取り込みの 3 本（節目のスクリーンショット）
@@ -69,7 +69,7 @@ WACZ に無い欄（`status`・`timestamp`・`captureProcessingTimeMs`・`httpSt
 （筋書きの既定の時刻）より前に来る。docs の絵 `archives` は表の頭から 5 行を写し、その中に絵の在る行・絵を残さなかった行
 （`withheld`・`secret`）・記録の無い行が並ぶ。
 
-中に在るのは capture-fixtures の頁だけ（e2e のスタックの中の名前 `capture-fixtures-N-a.browserhive:8080` で撮った）。
+中に在るのは capture-fixtures のページだけ（e2e のスタックの中の名前 `capture-fixtures-N-a.browserhive:8080` で撮った）。
 
 ## 一覧の行の絵
 

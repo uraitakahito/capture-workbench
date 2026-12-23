@@ -276,7 +276,7 @@ test("metadata だけの要求は「記録した時刻の印」。終わらな�
   assert.equal(marks.exchanges.length, 1);
   assert.equal(marks.notes.length, 1);
   assert.equal(marks.notes[0].kind, "unread");
-  // 頁は読み込みの 300 ms 後に要求を出したが、印は軸の終わり（記録を止めた時刻）に在る
+  // ページは読み込みの 300 ms 後に要求を出したが、印は軸の終わり（記録を止めた時刻）に在る
   assert.equal(marks.notes[0].uri, "http://capture-fixtures.capture-ledger:8080/slow-response?delayMs=120000");
   assert.ok(marks.notes[0].ms > 3000, String(marks.notes[0].ms));
   assert.ok(endMs - marks.notes[0].ms < 100, `${String(marks.notes[0].ms)} / ${String(endMs)}`);

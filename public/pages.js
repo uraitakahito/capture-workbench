@@ -47,8 +47,8 @@ export const outcomeOf = (page, crawlState) => {
     page.reason === null || page.reason === undefined
       ? String(page.state)
       : `${String(page.state)}: ${page.reason}`;
-  // capture-ledger は報告の来なかった頁を pending のまま残す（結末が分からない。capture-ledger の POST /api/crawls/:id/failed の
-  // 注記）。終わったクロールでそのまま出すと、落ちたクロールの頁が「待っている」ように読める。capture-ledger の語は残す
+  // capture-ledger は報告の来なかったページを pending のまま残す（結末が分からない。capture-ledger の POST /api/crawls/:id/failed の
+  // 注記）。終わったクロールでそのまま出すと、落ちたクロールのページが「待っている」ように読める。capture-ledger の語は残す
   return page.state === "pending" && crawlState !== undefined && crawlState !== "running"
     ? t("crawls.pages.noReport", { said })
     : said;

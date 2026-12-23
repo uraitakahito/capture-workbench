@@ -818,7 +818,7 @@
   "common.lang.label": "言語",
   "common.lang.ja": "日本語",
   "common.lang.en": "English",
-  "common.lang.askDraft": "言語を替えると、頁を読み直します。新しいクロールの画面の書きかけは消えます。替えますか？",
+  "common.lang.askDraft": "言語を替えると、ページを読み直します。新しいクロールの画面の書きかけは消えます。替えますか？",
   "crawls.reason.closed from the schedules view": "定期実行の画面から締めた",
   "ledger.error.seeds is required": "起点の URL が要ります",
   "ledger.error.userAgent must be printable ASCII, at most 512 characters": "User-Agent は、表示できる ASCII で 512 字までです",

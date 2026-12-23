@@ -310,7 +310,7 @@ const startDraft = () =>
   $("start-random").checked ||
   [...document.querySelectorAll("#start-vars input")].some((box) => box.value !== "");
 
-// 言語の切り替え。選びを覚えて頁を読み直すので、書きかけが在れば先に確かめる
+// 言語の切り替え。選びを覚えてページを読み直すので、書きかけが在れば先に確かめる
 for (const b of document.querySelectorAll("#lang button")) {
   const current = b.dataset.lang === langOf();
   b.disabled = current;

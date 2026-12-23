@@ -350,7 +350,7 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
 - **サイト用の capture scripts は、起点がそのサイトのときだけ選べる。**
   対象サイトのある capture scripts は、起点のどれかが対象サイトのホストにあるときだけチェックを押せます。照らすのは起点のホスト名との完全一致で、ポートは見ません（`laws.e-gov.go.jp` と `www.e-gov.go.jp` は別のホスト）。
   起点を書くと、合う capture scripts には自動でチェックが付き、合わない capture scripts は押せなくなって「起点に laws.e-gov.go.jp がありません」のように理由が出ます。起点が空なら「起点を書くと選べます」です。
-  見本は capture-scripts の `egov-law-search`（対象サイト `laws.e-gov.go.jp`）で、[e-Gov 法令検索](https://laws.e-gov.go.jp/)の頁の中で法令名を必須の変数 `query` の語で検索します。起点に `https://laws.e-gov.go.jp/` を書くと選べます（上の絵）。
+  見本は capture-scripts の `egov-law-search`（対象サイト `laws.e-gov.go.jp`）で、[e-Gov 法令検索](https://laws.e-gov.go.jp/)のページの中で法令名を必須の変数 `query` の語で検索します。起点に `https://laws.e-gov.go.jp/` を書くと選べます（上の絵）。
   外したチェックは覚えていて、起点を書き換えても付け直しません。決まりは capture-ledger と同じで、合わない capture scripts を名指して送れば、capture-ledger が 400 で断ります。
 - **User-Agent の箱で、クロールの `User-Agent` を決める。**
   空なら何も送らず、ブラウザの字（`HeadlessChrome` を含む）のまま撮ります。
@@ -472,7 +472,7 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
   待っている間は期限が動かず、終わった後に始まります。
 - **止まっていた間の回は 1 回にまとめる。**
   capture-ledger が止まっていた間の回は、戻ったときに 1 回だけ撮り、まとめた数を「欠け」に出します。
-- **頁の一部だけ失敗した回は「一部失敗」と出す。**
+- **ページの一部だけ失敗した回は「一部失敗」と出す。**
   帯には出しません。
   同じサイトが毎日落ちると帯が出続け、誰も見なくなるためです。
 - **「いま撮る」は静かな時間を見ない。**
@@ -621,8 +621,8 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
 - **「開く」で WACZ の画面に入る**（`/archive/<archiveId>`）。
 - **「ReplayWeb.page ↗」と「Web Capture ↗」は、取り込んだ URL を replay で直に開く。**
   行き先は、サーバが `/healthz` で配る replayweb-player の origin、capture-ledger が返す `objectKey`、行の URL と撮った時刻から組みます（`#view=replay&url=…&ts=…`）。
-  頁の script が動くので、JS で出す絵も出ます。BrowserHive が撮った DOM の写し（capture scripts の前と後）は、replay の Pages タブにあります。
-  replay は自分では最初の頁を選びません。ページ一覧を日付の新しい順に並べ、WACZ の `mainPageURL` は読みません。
+  ページの script が動くので、JS で出す絵も出ます。BrowserHive が撮った DOM の写し（capture scripts の前と後）は、replay の Pages タブにあります。
+  replay は自分では最初のページを選びません。ページ一覧を日付の新しい順に並べ、WACZ の `mainPageURL` は読みません。
   開くのはその WACZ 1 本です。クロールのほかのページへリンクで行くなら、[クロール](#クロール)の画面の行の ReplayWeb.page ↗・Web Capture ↗ から開きます。
 - **「履歴」は、同じ URL の取り込みの[履歴](#履歴)を開く。**
   その行の取り込みを「今」に選んだ形で開きます。
@@ -641,7 +641,7 @@ capture-ledger の全文検索で、撮ったページの題と文字を探す�
   capture-ledger が、アーカイブの一覧と同じ認可で絞ります。
   件数は並んだ行の数で、capture-ledger が 1 回に返すのは 50 件までです。
 - **「ReplayWeb.page ↗」と「Web Capture ↗」は、文書の行なら取り込んだ URL を、写しの行なら写しを直に開く。**
-  文書の行は頁の script が動く形で、写しの行は script の無い DOM の写し（その時点の頁の姿）です。
+  文書の行はページの script が動く形で、写しの行は script の無い DOM の写し（その時点のページの姿）です。
 - **「開く」で WACZ の画面に入る**（アーカイブの画面の一覧に在るアーカイブだけ）。
 - **「履歴」は、取り込んだ URL の[履歴](#履歴)を開く。**
   写しの行でも、引くのは写しの URI ではなく、取り込んだ URL です。当たったアーカイブを「今」に選んだ形で開きます。
@@ -676,10 +676,10 @@ capture-ledger の全文検索で、撮ったページの題と文字を探す�
   版のリンクにその id の版が全部並び、既定の版には「既定」、無効な版には「無効」が付きます。
   その下に、行数・大きさ・sha256 の先頭・取り込んだ日・渡す設定（`{}` はコードに書いた既定のまま）・既定で走る版かどうかが出ます。
   サイト用の capture scripts なら名前の横に対象サイトが付き、既定の版は「起点に laws.e-gov.go.jp があれば既定で走る版」と言います。無効な版は「無効（既定では走らない）」です。
-- **対象サイトは、決まったサイトの頁でだけ意味のある capture scripts の印。**
+- **対象サイトは、決まったサイトのページでだけ意味のある capture scripts の印。**
   対象サイト（`sites`）はホスト名の列で、[capture-scripts](https://github.com/uraitakahito/capture-scripts) の `catalog.json` に書き、capture-ledger が版ごとに持ちます。
   対象サイトのある capture scripts は、クロールの起点のどれかがそのホストにあるときだけ既定で走ります。
-  決まりはクロールの単位なので、リンクを辿って別のホストへ出た頁でも走ります。Capture scripts は冒頭でホスト名を見て、ほかの頁では何もせずに終わります。
+  決まりはクロールの単位なので、リンクを辿って別のホストへ出たページでも走ります。Capture scripts は冒頭でホスト名を見て、ほかのページでは何もせずに終わります。
 - **行を押すと、その行が URL になる。**
   人にそのまま渡せます。ブラウザの履歴は増えず、画面も描き直しません。
 - **「写す」で source をクリップボードへ。**

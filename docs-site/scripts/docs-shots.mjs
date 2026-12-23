@@ -254,7 +254,7 @@ const SHOTS = [
   },
   {
     name: "links",
-    // リンクの構成（CAPTURE-246）。代役の 5b0c0003（深さ 1・8 ページ）で、ガイドの頁（304）を選んだ所。
+    // リンクの構成（CAPTURE-246）。代役の 5b0c0003（深さ 1・8 ページ）で、ガイドのページ（304）を選んだ所。
     // 数の内訳の帯から図まで。図は列 3 本で COLUMN に収まる（`public/links.js` の SIZE）
     path: "/links/5b0c0003-6a1e-4000-8000-000000000003/304",
     box: "#links-split, .links-frame",

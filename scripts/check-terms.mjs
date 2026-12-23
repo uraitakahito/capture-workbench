@@ -1,5 +1,5 @@
 /**
- * 語の取り違えを見張る。`npm run check` の中で走る。規則は下の RULES の 18 個。
+ * 語の取り違えを見張る。`npm run check` の中で走る。規則は下の RULES の 19 個。
  *
  * ## なぜ要るのか
  *
@@ -91,6 +91,9 @@
  *   capture-ledger が v0.126.0 で新しい名を足して古い名と並べて返し、v0.127.0 で古い名を消した。画面も v0.69.1 で
  *   古い欄を読むのをやめた。古い識別子（答えの欄・列・見出し・環境変数）を書くと、もう返らない欄を読み続ける。
  *   形の並びで見る（OLD_SESSION_NAME）。capture-ledger も同じ規則で見張っている
+ * - **page は「ページ」と書く。** 2026-12 に（Jira CAPTURE-155）、「頁」からそろえた（画面の字 1 つ・docs・コメント・
+ *   代役の台本・試験の名前。Web Capture の全 repo で同じ）。「頁」は page を 1 字で写した書き手の癖で、読み手に通じにくい。
+ *   許す語は無いので、字を全部見る（写しの sandbox/catalog/ は、下の「見ないもの」のとおり見ない）
  *
  * 書き手（人と Claude）は長くこの形で書いてきたので、見張らなければ戻ってくる。
  *
@@ -360,6 +363,12 @@ const RULES = [
       "CAPTURE_LEDGER_SESSION_NAME",
       "github.actor",
     ],
+  },
+  {
+    find: (line) => line.includes("頁"),
+    say: "「頁」が残っています。page は「ページ」と書きます（CAPTURE-155）。",
+    hits: ["頁の script が動く", "起点の頁を pending のまま持つ", "会員の頁"],
+    misses: ["ページの script が動く", "深さ 1・8 ページ", "{n} pages"],
   },
 ];
 
