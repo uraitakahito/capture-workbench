@@ -113,6 +113,7 @@ capture-ledger がクロールの合本を書いていれば、隣の「ReplayWe
   次が走らせたもので、並びが実行順です。
   登録済みの capture scripts は版と「読む」（押すと[Capture scripts](#capture-scripts) の画面で、そのクロールが走らせた版が開きます）を、そのクロール専用の物は「このクロール専用」と大きさ（バイト）を出し、「欄に戻す」が付きます（押すと[新しいクロール](#新しいクロール)の画面へ移ります）。
   サイト用の capture scripts には対象サイト（`laws.e-gov.go.jp 用` のような印）が付きます。
+  中身をアーカイブに残さなかった物には、アーカイブでの名前（`hidden-1` のような別名）を添えます。
   その次が渡した値です。
   始めるときに渡した変数（capture-ledger の `variables`）の名前と値と、使ったシークレット（`secrets`）の名前・Windmill の変数の path・capture-ledger が在るかを確かめたときの `edited_at`・WARC に値を残すか（`archive`）が並びます。
   シークレットの値は出ません。値は Windmill にだけ在って capture-ledger には無く、写し・ページの文字と題・ログからも消えます。
@@ -176,6 +177,7 @@ capture-ledger がクロールの合本を書いていれば、隣の「ReplayWe
   押したときに、capture-ledger の `/api/crawls/:id/pages/:page/log` を 1 度だけ引きます（閉じて開き直せば、また引きます）。
   行は届いた順で、取り込みの始まりからの ms・出どころ（capture scripts の行は `script` と capture script の id、取り込みのページの console と例外は `page`、BrowserHive 自身の行は `browserhive`）・level・文・data が並びます。
   誰の行かは BrowserHive が付けるので、capture scripts の側で id を書く所はありません。
+  中身をアーカイブに残さなかった capture scripts の行は別名で届くので、元の名前を並べて `script hidden-1（my-search）` と出します（[経緯](#経緯)の「Capture scripts」の帯も）。文と data は届いた字のままです。
   文は言い換えず、data は JSON のまま文の後ろに続けます。
   絞り込みは「すべて」が既定で、「warn 以上」「error だけ」も選べます。数は、その絞り込みで並ぶ行の数です。
   BrowserHive が 1 行の上限で切った行には「途中で切った」が付き、残さなかった行があれば「N 行は残していない（上限か方針で）」が出ます（取り込みの上限を超えて捨てた行と、方針で伏せた文書が console に書いた行。どちらの理由かは、ログの中の browserhive の行が言います）。
@@ -389,6 +391,12 @@ workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)�
   綴りは英小文字で始め、英小文字・数字・`-` だけで、57 字までです（capture-ledger の決まり）。workbench は検査しません。違えば、名前が空でも、capture-ledger が 400 で断り、左の列の下に `body/scripts/0/inline/name must match pattern "^[a-z][a-z0-9-]*$"` のような文が出ます。
   名前を送るのは、箱に何か書いてあるときだけです。箱が空なら、名前は使いません。
   id は、クロールの行の「走らせたもの」と、ページのログの行の出どころと、アーカイブの `behaviors/custom.jsonl`（「遷移の前」なら `preload/scripts.jsonl`）に出ます。ログ（`__bh.log.info(…)` など）と報告（`__bh.report(…)`）の行には BrowserHive がこの id を付けるので、capture scripts の中に id を書く所はありません。「欄に戻す」も、この名前で TS を取り戻します。
+- **「中身をアーカイブに残さない」で、アーカイブに中身と名前を残さない。**
+  入れると、アーカイブの `behaviors/custom.jsonl`（「遷移の前」なら `preload/scripts.jsonl`）には、名前の代わりに別名（`hidden-1` など）が、JavaScript の代わりに指紋だけが残ります。
+  隠す相手は、アーカイブを受け取った人までです。クロールの行・この画面・Windmill の run には、中身も名前も在ります。Capture script がログに書いた字や、ページに足した物は、アーカイブに残ります。
+  「欄に戻す」と「直した版を欄に戻す」は、元のクロールのとおりにこのチェックも戻します。隠す版を「下敷きにする」と、チェックが入ります（外して始めると、写しの中身はアーカイブに残ります）。
+  登録済みの capture scripts は登録の時に決めるので、ここでは替えられません。隠す版には「中身はアーカイブに残さない」の印が付きます。
+  後から「ページに置いたのはこのコードだ」と示す手順は、capture-ledger の「[取り込みの設定](https://uraitakahito.github.io/capture-ledger/ja/capture-options/#中身をアーカイブに残さない)」に在ります。capture-ledger v0.130.0 から使えます。
 - **このクロール専用の script は、strict で型を検査されます。**
   最初の段の compile で検査され、1 つでも誤りがあればクロールごと落ちます。診断は件数と最初の 5 件が、行を開くと読めます。
   IIFE で包み、取り出す要素には型を付けて `?.` で扱ってください。`export` は書けません。compile が `BH0006` で止めます（ページでは構文エラーになり、何も走らないため）。
@@ -674,7 +682,7 @@ capture-ledger の全文検索で、撮ったページの題と文字を探す�
 
 - **見出しが、読んでいる版を言う。**
   版のリンクにその id の版が全部並び、既定の版には「既定」、無効な版には「無効」が付きます。
-  その下に、行数・大きさ・sha256 の先頭・取り込んだ日・渡す設定（`{}` はコードに書いた既定のまま）・既定で走る版かどうかが出ます。
+  その下に、行数・大きさ・sha256 の先頭・取り込んだ日・（中身をアーカイブに残さない版なら）その印・渡す設定（`{}` はコードに書いた既定のまま）・既定で走る版かどうかが出ます。
   サイト用の capture scripts なら名前の横に対象サイトが付き、既定の版は「起点に laws.e-gov.go.jp があれば既定で走る版」と言います。無効な版は「無効（既定では走らない）」です。
 - **対象サイトは、決まったサイトのページでだけ意味のある capture scripts の印。**
   対象サイト（`sites`）はホスト名の列で、[capture-scripts](https://github.com/uraitakahito/capture-scripts) の `catalog.json` に書き、capture-ledger が版ごとに持ちます。
@@ -689,7 +697,7 @@ capture-ledger の全文検索で、撮ったページの題と文字を探す�
   行は先に 1 色で出て、色は少し後から来ます。色付けは画面を描く thread の外（worker）で走るので、長いファイルでもすぐに読めて、流せます。
   印を付けた行は 1 色のままです。色を読み込めないときは本文の上の 1 行で言い、本文は 1 色のまま読めます。
 - **行は TypeScript の行です。**
-  クロールが走らせるのは変換後の JavaScript で、アーカイブの `behaviors/custom.jsonl`（遷移の前に走る物は `preload/scripts.jsonl`）に残るのもそちらです。行は所々で数行ずれます。
+  クロールが走らせるのは変換後の JavaScript で、アーカイブの `behaviors/custom.jsonl`（遷移の前に走る物は `preload/scripts.jsonl`）に残るのもそちらです。行は所々で数行ずれます。中身をアーカイブに残さない版では、アーカイブに在るのは指紋だけです。
 - **クロールの「読む」は、そのクロールが走らせた版を開く。**
   sha256 の先頭も一緒に運びます。版の番号は使い回されることがある（最新の版を消して足し直すと、同じ番号が別の中身になる）ので、中身が違えば本文の上で言います。
 - **取るのは、開いたものだけ。**

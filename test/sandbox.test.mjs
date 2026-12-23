@@ -549,10 +549,37 @@ test("scripts を受けると、このクロール専用の script は inline- �
   );
   // source は運ばない（capture-ledger v0.59.0）。走行中の行は 2 秒ごとに引き直すので
   assert.deepEqual(detail.scripts[0].inline, { name: "close-banner", phase: "preload", bytes: 2 });
-  assert.equal(JSON.stringify(detail).includes('"source"'), false);
+  assert.equal(JSON.stringify(detail).includes('"source":'), false);
   assert.equal("inline" in detail.scripts[1], false);
   // 一覧の行には出さない（欄は capture-ledger の一覧と揃えて固定している）
   assert.equal("scripts" in submittedRow(rows[0], NOW), false);
+});
+
+test("中身を残さないと頼んだ物だけに、走る順に数えた別名が付く。同じ中身を残す側でも頼めば 400", () => {
+  const post = (scripts) => {
+    const rows = [];
+    const answer = submitCrawl(rows, { seeds: ["https://site.test/"], scripts }, NOW, RUNS, versions);
+    return { answer, scripts: rows[0] && crawlDetail(submittedRow(rows[0], NOW), rows[0].scripts).scripts };
+  };
+  const inline = (name, source, archive) => ({ inline: { name, phase: "behavior", source, ...(archive && { archive }) } });
+  assert.deepEqual(
+    post([inline("a", "a;", "digest"), { catalog: "autofetch" }, inline("b", "b;", "digest"), inline("c", "c;")]).scripts.map(
+      (s) => [s.id, s.archive, s.alias],
+    ),
+    [
+      ["inline-a", "digest", "hidden-1"],
+      ["autofetch", "source", null],
+      ["inline-b", "digest", "hidden-2"],
+      ["inline-c", "source", null],
+    ],
+  );
+  const both = post([inline("a", "same;", "digest"), inline("b", "same;")]).answer;
+  assert.equal(both.status, 400);
+  assert.deepEqual(both.body, { error: "the same source is both hidden and not hidden", ids: ["inline-a", "inline-b"] });
+  assert.equal(
+    post([inline("a", "a;", "source")]).answer.body.message,
+    "body/scripts/0/inline/archive must be equal to one of the allowed values",
+  );
 });
 
 test("名前で引くエンドポイントは、受けた行と台本の行の両方で、このクロール専用の script を source ごと返す", () => {
@@ -763,7 +790,7 @@ test("版の一覧は新しい順で、どの版にも source が無い。知ら
     [2, 1],
   );
   for (const v of answer.body.versions) {
-    assert.deepEqual(Object.keys(v).sort(), ["bytes", "createdAt", "enabled", "params", "phase", "sha256", "sites", "version"]);
+    assert.deepEqual(Object.keys(v).sort(), ["archive", "bytes", "createdAt", "enabled", "params", "phase", "sha256", "sites", "version"]);
   }
   assert.deepEqual(versionsOf(versions, "nope"), { status: 404, body: { error: "not found" } });
 });
@@ -874,9 +901,9 @@ test("一覧と 1 版のエンドポイントは宣言（params）を運ぶ —�
     { name: "query", kind: "variable", required: true, summary: "法令名の検索語", schema: { type: "string", minLength: 1 } },
   ]);
   assert.deepEqual(list.find((v) => v.id === "autoscroll").params, []);
-  // 一覧の行の欄は、身元と対象サイトと enabled と宣言だけ（source・options・bytes は 1 版のエンドポイント）
+  // 一覧の行の欄は、身元と対象サイトと enabled と宣言と、アーカイブに残す物だけ（source・options・bytes は 1 版のエンドポイント）
   for (const row of list) {
-    assert.deepEqual(Object.keys(row).sort(), ["enabled", "id", "params", "phase", "sha256", "sites", "version"]);
+    assert.deepEqual(Object.keys(row).sort(), ["archive", "enabled", "id", "params", "phase", "sha256", "sites", "version"]);
   }
   assert.deepEqual(
     versionOf(versions, "egov-law-search", "1").body.params.map((p) => p.name),

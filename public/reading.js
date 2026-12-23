@@ -68,6 +68,8 @@ export const metaOf = (doc) => [
   t("scripts.meta.bytes", { n: doc.bytes }),
   `sha256 ${doc.sha256.slice(0, 12)}…`,
   t("scripts.meta.imported", { date: new Date(doc.createdAt).toLocaleDateString("sv-SE") }),
+  // 中身をアーカイブに残さない版（CAPTURE-74）。残す版と、欄を持たない受け皿の型・古い capture-ledger では何も言わない
+  ...(doc.archive === "digest" ? [t("common.hiddenSource")] : []),
 ];
 
 /**

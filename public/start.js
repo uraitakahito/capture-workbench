@@ -97,6 +97,15 @@ export const shownOrder = (order, scripts, hosts) => {
   return [...order.filter((id) => !off.includes(id)), ...order.filter((id) => off.includes(id))];
 };
 
+/** 中身をアーカイブに残さない capture script か（クロールの行の 1 本・登録済みの 1 版のどちらも、同じ `archive` を持つ）。 */
+export const isHidden = (script) => script.archive === "digest";
+
+/**
+ * 下敷きにした後の、チェック「中身をアーカイブに残さない」。隠す版の写しなら入れる。残す版の写しでは、書き手が先に入れた
+ * チェック（`now`）を消さない。
+ */
+export const hiddenAfterTemplate = (doc, now) => now || isHidden(doc);
+
 /**
  * 走らせるもの（capture-ledger の `scripts`）。**既定のまま —— 走るスクリプトが既定の顔ぶれ（`defaultIds`）と同じ物を同じ順で、
  * このクロール専用の script が空 —— なら送らない**（`undefined`）。capture-ledger も起点から同じ物を同じ順で選ぶので、省いても走る物は
@@ -104,14 +113,22 @@ export const shownOrder = (order, scripts, hosts) => {
  *
  * 送るときは `liveOrder` のとおり —— 画面の番号の順で、遷移の前に走る「このクロール専用の script」だけ先頭に。全部外せば `[]` ——
  * 「何も走らせない」。source は削らない —— capture-ledger が打つ sha256 は、書いたバイト列の物。名前は前後の
- * 空白だけ落とす。綴りは検査しない（capture-ledger が 400 で言う）。
+ * 空白だけ落とす。綴りは検査しない（capture-ledger が 400 で言う）。「中身をアーカイブに残さない」（`hidden`）は、入れたとき
+ * だけ `archive: "digest"` を送る（CAPTURE-74。外したときは鍵ごと送らない）。
  */
 export const scriptsOf = (run) => {
   const { defaults, inline } = run;
   const live = liveOrder(run);
   const asDefault = live.length === defaults.length && defaults.every((id, i) => live[i] === id);
   if (!written(inline) && asDefault) return undefined;
-  const item = { inline: { name: inline.name.trim(), phase: inline.phase, source: inline.source } };
+  const item = {
+    inline: {
+      name: inline.name.trim(),
+      phase: inline.phase,
+      source: inline.source,
+      ...(inline.hidden === true && { archive: "digest" }),
+    },
+  };
   return [
     ...(written(inline) && inline.phase === "preload" ? [item] : []),
     ...live.map((id) => (id === INLINE_ROW ? item : { catalog: id })),

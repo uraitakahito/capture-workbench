@@ -41,7 +41,9 @@ import {
   declaredWith,
   defaultIds,
   hasNocheck,
+  hiddenAfterTemplate,
   INLINE_ROW,
+  isHidden,
   inlineDeclared,
   keepsKey,
   keyFor,
@@ -242,6 +244,7 @@ import {
   stageLabel,
 } from "/search.js";
 import {
+  aliasesOf,
   dataOf,
   droppedOf,
   waczLogTarget,
@@ -251,6 +254,7 @@ import {
   logPath,
   moreOf,
   msOf,
+  namedOf,
   outcomeOf,
   overrideOf,
   readPages,
@@ -619,7 +623,7 @@ const fixOf = (crawlId, script) => {
     for (const note of state.body.notes ?? []) notes.append(tag("li", noteText(note)));
     const back = document.createElement("p");
     back.append(
-      button(t("crawls.fix.apply"), () => intoForm(name, script.phase, state.body.source)),
+      button(t("crawls.fix.apply"), () => intoForm(script, { phase: script.phase, source: state.body.source })),
       tag("span", t("crawls.fix.onlyTypes"), "muted"),
     );
     box.append(notes, diffBoxOf(state.body.edits), back);
@@ -676,10 +680,14 @@ const ranOf = (one) => {
     item.append(tag("span", script.id, "mono"));
     if (script.sites.length > 0) item.append(siteChip(script.sites));
     item.append(tag("span", where, "muted"));
+    // 中身をアーカイブに残さなかった物。アーカイブとログの行は、この別名で出る
+    if (isHidden(script)) {
+      item.append(tag("span", t("crawls.detail.hidden", { alias: String(script.alias) }), "muted"));
+    }
     // このクロール専用の script は、直して撮り直せるように欄へ戻せる（登録済みの capture scripts は capture-ledger に在る）。source は詳しい所に
     // 無いので、押したときに名前で引くエンドポイントから取る
     if (script.inline !== undefined) {
-      item.append(button(t("crawls.detail.backToForm"), () => void putBack(one.crawlId, script.inline.name)));
+      item.append(button(t("crawls.detail.backToForm"), () => void putBack(one.crawlId, script)));
       // 型の誤りの在る「このクロール専用の script」には、直し方を訊く道も（押したときだけ Claude を呼ぶ）
       if (hasErrorsIn(one.diagnosed, script.id)) item.append(...fixOf(one.crawlId, script));
     } else {
@@ -960,7 +968,7 @@ const drawLog = (state) => {
     msg.append(String(line.msg));
     const data = dataOf(line);
     if (data !== "") msg.append(" ", tag("span", data, "data"));
-    row.append(cell(msOf(line), "num mono"), cell(sourceOf(line), "mono"), level, msg);
+    row.append(cell(msOf(line), "num mono"), cell(sourceOf(line, state.aliases), "mono"), level, msg);
     table.append(row);
   }
   // 流した位置は覚えておき、箱を移した後に戻す（DOM から外すと 0 に戻る）
@@ -1228,7 +1236,11 @@ const redrawDetail = (crawlId) => {
 /** ページのログの箱を開け閉めし、開いたなら引く。 */
 const toggleOne = (crawlId, pageId) => {
   const state = toggleLog(views, crawlId, pageId);
-  if (state !== undefined) void loadLog(crawlId, pageId, state);
+  if (state !== undefined) {
+    // 行を開いているので、クロールの詳しい所はもう引いてある。走らせたものは始めた後に変わらない
+    state.aliases = aliasesOf(opened.get(crawlId)?.scripts);
+    void loadLog(crawlId, pageId, state);
+  }
   redrawDetail(crawlId);
 };
 
@@ -1544,7 +1556,7 @@ let catalogKey;
 const drawPicks = (scripts) => {
   // 宣言した値（params）も鍵に入れる —— 版が同じでも宣言が変われば、値の欄を描き直す
   const key = scripts
-    .map((s) => `${s.id}@${String(s.version)}~${s.sites.join(" ")}~${String(s.enabled)}~${JSON.stringify(s.params ?? [])}`)
+    .map((s) => `${s.id}@${String(s.version)}~${s.sites.join(" ")}~${String(s.enabled)}~${String(s.archive)}~${JSON.stringify(s.params ?? [])}`)
     .join(",");
   if (key === catalogKey) return;
   catalogKey = key;
@@ -1571,9 +1583,11 @@ const drawPicks = (scripts) => {
     const why = script.sites.length === 0 ? undefined : tag("span", "", "why");
     // 既定に入らないスクリプト。チェックは外れた状態で出るが、付ければ走る（capture-ledger は名指しを通す）
     const off = script.enabled ? [] : [tag("span", t("start.scripts.notDefault"), "off")];
+    // 中身をアーカイブに残さない版。登録の時に決まる物で、ここでは替えられない
+    const hidden = isHidden(script) ? [tag("span", t("common.hiddenSource"), "off")] : [];
     // 名前と対象サイトをまとめる。狭い列で対象サイトや「読む」が折り返しても、名前の下に揃う（理由の行と同じ）
     const head = tag("span", "", "phead");
-    head.append(name, ...(script.sites.length === 0 ? [] : [siteChip(script.sites)]), ...off, read);
+    head.append(name, ...(script.sites.length === 0 ? [] : [siteChip(script.sites)]), ...off, ...hidden, read);
     label.append(input, head, ...(why === undefined ? [] : [why]));
     const moves = {
       up: t("start.scripts.moveUp", { name: script.id }),
@@ -1667,6 +1681,7 @@ const inlineNow = () => ({
   name: $("start-inline-name").value,
   phase: $("start-inline-preload").checked ? "preload" : "behavior",
   source: $("start-inline-source").value,
+  hidden: $("start-inline-hidden").checked,
 });
 
 /** 箱の TS について capture-ledger が答えた宣言と、箱の下の 1 行（`start.js` の `inlineDeclared`）。 */
@@ -1766,7 +1781,8 @@ const drawValues = () => {
  * このクロール専用の script を欄に戻し、新しいクロールの画面へ移る。直して撮り直すため。**起点とスクリプトの選びは触らない。**
  * source は詳しい所に無い（capture-ledger v0.59.0）ので、名前で引くエンドポイントから取る。
  */
-const putBack = async (crawlId, name) => {
+const putBack = async (crawlId, script) => {
+  const { name } = script.inline;
   let back;
   try {
     back = await api(`/api/crawls/${crawlId}/inline/${enc(name)}`);
@@ -1774,17 +1790,19 @@ const putBack = async (crawlId, name) => {
     trouble(t("start.inline.cannotPutBack", { said: failedText(err) }));
     return;
   }
-  intoForm(name, back.phase, back.source);
+  intoForm(script, back);
 };
 
 /**
  * このクロール専用の script を新しいクロールの画面の欄に入れ、その画面へ移る。「欄に戻す」と「直した版を欄に戻す」が使う
  * （直した版は、名前と phase を元のまま、source だけを直した物にする）。**起点とスクリプトの選びは触らない。**
+ * 「中身をアーカイブに残さない」も元のクロールのとおりに戻す —— 戻し忘れると、撮り直したアーカイブに中身が残る。
  */
-const intoForm = (name, phase, source) => {
-  $("start-inline-name").value = name;
+const intoForm = (script, { phase, source }) => {
+  $("start-inline-name").value = script.inline.name;
   $(phase === "preload" ? "start-inline-preload" : "start-inline-behavior").checked = true;
   $("start-inline-source").value = source;
+  $("start-inline-hidden").checked = isHidden(script);
   $("start-answer").hidden = true; // 前の答えは、戻した TS の物ではない
   navigate("/start");
   // 画面とタブを今出す —— 隠れた箱には focus が効かない（URL が既に /start なら、navigate は何もしない）
@@ -3116,6 +3134,8 @@ const putTemplate = (doc, { replace = false, at = IN_CATALOG } = {}) => {
   $("start-inline-name").value = name;
   $(doc.phase === "preload" ? "start-inline-preload" : "start-inline-behavior").checked = true;
   box.value = source;
+  const hidden = $("start-inline-hidden");
+  hidden.checked = hiddenAfterTemplate(doc, hidden.checked);
   // 元を外す。両方走ると 2 回走り、coverage は id を見ずに、先に走る方の報告を採る
   chosen.set(doc.id, false);
   catalogKey = undefined; // drawPicks は登録済みの capture scripts が変わったときだけ描くので、ここで描き直させる
@@ -3132,6 +3152,7 @@ const putTemplate = (doc, { replace = false, at = IN_CATALOG } = {}) => {
         ? t("scripts.template.changedLine", { line: changed[0], name })
         : t("scripts.template.changedLines", { lines: changed.join(t("common.sep.dot")), name }),
     t("scripts.template.unticked", { id: doc.id }),
+    ...(isHidden(doc) ? [t("scripts.template.hidden")] : []),
     // このクロール専用の script は対象サイトを持たない。スクリプトの冒頭の見分けが、ほかのサイトでは何もさせない
     ...(doc.sites.length === 0 ? [] : [t("scripts.template.sites", { sites: doc.sites.join(t("common.sep.dot")) })]),
   ].join(t("common.sep.sentence"));
@@ -5457,7 +5478,7 @@ const drawTraceChart = () => {
       traceRow(
         t("trace.row.scripts"),
         scripts.map((one, index) =>
-          traceMark({ row: "script", index, ...one, className: one.open ? "bar script open" : "bar script", text: one.script, title: one.open ? t("trace.bar.titleOpen", { name: one.script, from: secondsText(one.fromMs) }) : barTitle(one.script, one) }, endMs),
+          traceMark({ row: "script", index, ...one, className: one.open ? "bar script open" : "bar script", text: namedOf(one.script, traceView.aliases), title: one.open ? t("trace.bar.titleOpen", { name: namedOf(one.script, traceView.aliases), from: secondsText(one.fromMs) }) : barTitle(namedOf(one.script, traceView.aliases), one) }, endMs),
         ),
       ),
     );
@@ -5897,7 +5918,7 @@ const drawTracePanel = () => {
   } else if (row === "script") {
     const one = scriptsOf(lines, axis.endMs)[index];
     if (one === undefined) return;
-    put(t("trace.panel.script"), one.script, "mono");
+    put(t("trace.panel.script"), namedOf(one.script, traceView.aliases), "mono");
     put(t("trace.panel.start"), secondsText(one.fromMs));
     put(t("trace.panel.length"), one.open ? t("trace.panel.scriptOpen") : secondsText(one.toMs - one.fromMs));
   } else if (row === "console") {
@@ -6043,7 +6064,7 @@ const drawTraceLog = () => {
     return;
   }
   // ページの表のログの箱と同じ描き方（絞り込みと、流した位置を覚える）
-  traceView.log ??= { answer: { page: answer.page, log: answer.log, reason: null }, filter: "all", scrollTop: 0, box: undefined };
+  traceView.log ??= { answer: { page: answer.page, log: answer.log, reason: null }, filter: "all", scrollTop: 0, box: undefined, aliases: traceView.aliases };
   box.append(logBoxOf(traceView.log));
 };
 
@@ -6111,8 +6132,13 @@ const loadTraceFailure = async (crawlId, pageId) => {
 
 const loadTrace = async (crawlId, pageId) => {
   let answer;
+  let aliases;
   try {
-    answer = await api(tracePath(crawlId, pageId));
+    // 別名を元の名前に引き直す対は、クロールの詳しい所に在る。引けなくても経緯は出す（別名のまま）
+    [answer, aliases] = await Promise.all([
+      api(tracePath(crawlId, pageId)),
+      api(`/api/crawls/${crawlId}`).then((one) => aliasesOf(one.scripts), () => undefined),
+    ]);
   } catch (err) {
     if (traceIs(crawlId, pageId)) traceAnswer(t("trace.unreadable", { said: failedText(err) }));
     return;
@@ -6120,6 +6146,7 @@ const loadTrace = async (crawlId, pageId) => {
   if (!traceIs(crawlId, pageId)) return; // 別の取り込みを開いた・一覧へ戻った
   traceAnswer(undefined);
   traceView.answer = answer;
+  traceView.aliases = aliases;
   // 絵は、要求の読みと並べて読む。**絵の項目が無い取り込みでは、WACZ へ行かない**（引く物が無い）
   traceView.shots = readsScreenshots(answer) ? undefined : null;
   traceView.failure = hasFailureScreenshot(answer) ? undefined : null;

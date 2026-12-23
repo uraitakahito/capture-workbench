@@ -115,9 +115,22 @@ export const levelKind = (level) => KINDS.get(level) ?? "warn";
 /** 取り込みの始まりからの ms。 */
 export const msOf = (line) => `${count(line.ms)} ms`;
 
-/** 出どころ。スクリプトの行には、どのスクリプトか（BrowserHive が付けた id）を添える。 */
-export const sourceOf = (line) =>
-  line.script === undefined ? String(line.source) : `${String(line.source)} ${line.script}`;
+/**
+ * 中身をアーカイブに残さなかった capture scripts の、別名から元の名前への対（CAPTURE-74）。アーカイブとログの行は別名
+ * （`hidden-1`）で来るので、クロールの詳しい所（`GET /api/crawls/:id` の `scripts[]` の `alias`）で引き直す。
+ */
+export const aliasesOf = (scripts) =>
+  new Map((scripts ?? []).filter((s) => typeof s.alias === "string").map((s) => [s.alias, s.id]));
+
+/** 行の名前。別名なら元の名前を添える（`hidden-1（my-search）`）。引けない別名は、届いた字のまま。 */
+export const namedOf = (name, aliases) => {
+  const id = aliases?.get(name);
+  return id === undefined ? String(name) : t("crawls.log.aliasOf", { alias: name, id });
+};
+
+/** 出どころ。スクリプトの行には、どのスクリプトか（BrowserHive が付けた id。別名なら元の名前も）を添える。 */
+export const sourceOf = (line, aliases) =>
+  line.script === undefined ? String(line.source) : `${String(line.source)} ${namedOf(line.script, aliases)}`;
 
 /** data は JSON のまま 1 行に（文に言い換えない）。無ければ空。 */
 export const dataOf = (line) => (line.data === undefined ? "" : JSON.stringify(line.data));

@@ -247,7 +247,7 @@ export const crawlRow = (c, now) => ({
  * /api/crawls/:id の、走らせたもの 1 本。欄は capture-ledger v0.61.0 の src/api/crawls.ts と同じ ——
  * 登録済みの capture scripts は身元と対象サイトだけ、そのクロール専用の物にだけ `inline` が付く。**source は載せない**（名前・phase・バイト数）。
  */
-const detailScript = (s) => ({
+const detailScript = (s, i, all) => ({
   id: s.id,
   version: s.version,
   phase: s.phase,
@@ -256,6 +256,10 @@ const detailScript = (s) => ({
   sites: s.sites ?? [],
   jsSha256: s.jsSha256 ?? null,
   compiledWith: s.compiledWith ?? null,
+  // アーカイブに残す物と、中身を隠した物の別名 (capture-ledger v0.130.0。CAPTURE-74)。番号は、隠した物だけを走る順に数える
+  archive: s.archive ?? "source",
+  alias:
+    s.archive === "digest" ? `hidden-${String(all.slice(0, i + 1).filter((x) => x.archive === "digest").length)}` : null,
   ...(s.inline !== undefined && {
     inline: {
       name: s.inline.name,
@@ -1079,7 +1083,7 @@ const elementRefusal = (element, i) => {
       ? undefined
       : `${at}/catalog must NOT have fewer than 1 characters`;
   }
-  const { name, phase, source, params } = element.inline ?? {};
+  const { name, phase, source, params, archive } = element.inline ?? {};
   if (typeof name !== "string" || !INLINE_NAME.test(name) || name.length > 57) {
     return `${at}/inline/name must match pattern "^[a-z][a-z0-9-]*$"`;
   }
@@ -1088,6 +1092,9 @@ const elementRefusal = (element, i) => {
   }
   if (typeof source !== "string" || source === "") {
     return `${at}/inline/source must NOT have fewer than 1 characters`;
+  }
+  if (archive !== undefined && archive !== "digest") {
+    return `${at}/inline/archive must be equal to one of the allowed values`;
   }
   return paramsRefusal(params, `${at}/inline`);
 };
@@ -1427,6 +1434,7 @@ const resolveRun = (scripts, versions, hosts) => {
           phase: r.inline.phase,
           sha256: sha256Of(r.inline.source),
           inline: r.inline,
+          ...(r.inline.archive !== undefined && { archive: r.inline.archive }),
         },
   );
   const offsite = run.filter((s) => !onSeed(s.sites ?? [], hosts));
@@ -1441,6 +1449,11 @@ const resolveRun = (scripts, versions, hosts) => {
         hints: plainHints(theirSites),
       },
     };
+  }
+  // 同じ中身を、隠す物と隠さない物の両方で頼む (capture-ledger v0.130.0)。残す側の行に中身が残る
+  const both = run.filter((s) => run.some((o) => o.sha256 === s.sha256 && (o.archive === "digest") !== (s.archive === "digest")));
+  if (both.length > 0) {
+    return { status: 400, body: { error: "the same source is both hidden and not hidden", ids: both.map((s) => s.id) } };
   }
   return { scripts: run };
 };
@@ -1497,6 +1510,8 @@ export const catalogOf = (s, read = readBeside) =>
       options: v.options ?? {},
       // 宣言 (catalog.json の params)。capture-ledger v0.67.0 は版ごとに持ち、一覧と 1 版のエンドポイントに出す。無ければ空
       params: v.params ?? [],
+      // アーカイブに残す物 (capture-ledger v0.130.0)
+      archive: v.archive ?? "source",
     };
   });
 
@@ -1528,7 +1543,7 @@ export const pickable = (versions) =>
  * 変数の欄をこれから描く）。source・options・bytes は一覧に無い（capture-ledger と同じ）。
  */
 export const scriptRows = (versions) =>
-  pickable(versions).map(({ id, version, phase, sha256, sites, enabled, params }) => ({
+  pickable(versions).map(({ id, version, phase, sha256, sites, enabled, params, archive }) => ({
     id,
     version,
     phase,
@@ -1536,6 +1551,7 @@ export const scriptRows = (versions) =>
     sites,
     enabled,
     params,
+    archive,
   }));
 
 /** 対象サイトの無いスクリプトはいつでも、サイト用の capture scripts は対象サイトのどれかが起点のホストにあるとき（capture-ledger の onSeed）。 */
@@ -1556,12 +1572,13 @@ export const versionsOf = (versions, id) => {
     status: 200,
     body: {
       id,
-      versions: mine.map(({ version, phase, sha256, sites, params, enabled, bytes, createdAt }) => ({
+      versions: mine.map(({ version, phase, sha256, sites, params, archive, enabled, bytes, createdAt }) => ({
         version,
         phase,
         sha256,
         sites,
         params,
+        archive,
         enabled,
         bytes,
         createdAt,
