@@ -4,10 +4,7 @@ description: 画面ごとに何が並ぶか —— クロール・新しいク�
 ---
 
 capture-workbench は、上のタブで切り替える画面からなります。
-URL の path が画面を決めます（`/crawls`・`/start`・`/schedules`・`/changes`・`/archives`・`/search`・`/capture-scripts`・`/exemptions`。クロールの画面では開いた行と絞った出どころも（`/crawls/<クロールの id>?from=<出どころ>`）、検索の画面では探した語も、変化の画面では開いた回とページも、Capture scripts の画面では読んでいる物も URL が名指します。変化の画面の中の URL の履歴は `/history/<URL>` です）。
-**URL を送れば、相手も同じ画面を開けます**: 開くと、同じタブ・同じ行・同じ絞り込みで出ます（サインインが要れば、サインインの後に同じ path へ戻ります。2,000 字まで。[経路](/routes/)）。ブラウザの戻る・進むで、画面と開いた行を行き来できます。
-
-v0.62.0 より前のアドレス（`/#crawls`・`/#trace/…`・`/#wacz/…`）も開けます。workbench が path に置き換えます（`#wacz/…` は `/archive/…`、`#search/<語>` は `/search?q=<語>` に）。
+URL の path が画面を決めます（`/crawls`・`/start`・`/schedules`・`/changes`・`/archives`・`/search`・`/capture-scripts`・`/exemptions`）。
 
 ![上のタブ。クロール・新しいクロール・定期実行・変化・アーカイブ・検索・Capture scripts・robots.txt の例外が並び、新しいクロールが選ばれている](../../../assets/screens/tabs.webp)
 
