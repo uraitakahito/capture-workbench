@@ -5,15 +5,6 @@ description: What each view shows — crawls, start, schedules, changes, the his
 
 capture-workbench is a set of views you switch with the tabs at the top, and the path of the URL decides
 which view is shown (`/crawls`, `/start`, `/schedules`, `/changes`, `/archives`, `/search`, `/capture-scripts`, `/exemptions`).
-The URL also names the row opened in the crawls view and the origin it is narrowed to
-(`/crawls/<crawl id>?from=<origin>`), the words searched for in the search view, the run and the page opened
-in the changes view, and what is being read in the Capture scripts view. The history of a URL, inside the
-changes view, is `/history/<URL>`. **Sending the URL is enough to show someone the same view**: they open it
-and see the same tab, row and narrowing (after signing in, if they have to; the workbench returns to the
-same path, up to 2,000 characters — see [Routes](/routes/)). Back and forward step through the views and the rows opened.
-
-Addresses from before v0.62.0 (`/#crawls`, `/#trace/…`, `/#wacz/…`) still open: the workbench replaces
-them with the path (`#wacz/…` becomes `/archive/…`, and `#search/<words>` becomes `/search?q=<words>`).
 
 ![The tabs at the top: クロール, 新しいクロール, 定期実行, 変化, アーカイブ, 検索, Capture scripts and robots.txt の例外, with 新しいクロール selected](../../assets/screens/tabs.webp)
 
