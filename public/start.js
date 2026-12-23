@@ -97,6 +97,15 @@ export const shownOrder = (order, scripts, hosts) => {
   return [...order.filter((id) => !off.includes(id)), ...order.filter((id) => off.includes(id))];
 };
 
+/** 中身をアーカイブに残さない capture script か（クロールの行の 1 本・登録済みの 1 版のどちらも、同じ `archive` を持つ）。 */
+export const isHidden = (script) => script.archive === "digest";
+
+/**
+ * 下敷きにした後の、チェック「中身をアーカイブに残さない」。隠す版の写しなら入れる。残す版の写しでは、書き手が先に入れた
+ * チェック（`now`）を消さない。
+ */
+export const hiddenAfterTemplate = (doc, now) => now || isHidden(doc);
+
 /**
  * 走らせるもの（capture-ledger の `scripts`）。**既定のまま —— 走るスクリプトが既定の顔ぶれ（`defaultIds`）と同じ物を同じ順で、
  * このクロール専用の script が空 —— なら送らない**（`undefined`）。capture-ledger も起点から同じ物を同じ順で選ぶので、省いても走る物は

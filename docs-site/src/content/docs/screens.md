@@ -621,7 +621,8 @@ a window for reading a registered capture script, and, while **Follow links** is
   runs before navigation). It hides them from the people who receive the archive, and no further: the crawl's row, this
   screen and the Windmill run still have the code and the name, and what the capture script writes to its log or adds to
   the page stays in the archive. **Back to the form** and **Put the fixed version in the form** restore this tick as the
-  crawl had it. For registered capture scripts it is decided when they are registered and cannot be changed here; a
+  crawl had it. **Use as a template** on a version whose code is kept out ticks it too; untick it and the copy's code stays
+  in the archive. For registered capture scripts it is decided when they are registered and cannot be changed here; a
   version that is kept out carries the chip **Code kept out of the archive** (中身はアーカイブに残さない). How to show
   later which code was placed in the page is in the ledger's
   [Capture options](https://uraitakahito.github.io/capture-ledger/capture-options/#keeping-the-code-out-of-the-archive).

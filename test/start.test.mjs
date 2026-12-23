@@ -21,7 +21,9 @@ import {
   inlineDeclared,
   defaultIds,
   hasNocheck,
+  hiddenAfterTemplate,
   INLINE_ROW,
+  isHidden,
   keepsKey,
   keyFor,
   liveOrder,
@@ -291,6 +293,20 @@ test("「中身をアーカイブに残さない」は、入れたときだけ a
   const asked = (hidden) => scriptsOf({ order: [INLINE_ROW], picked: [], defaults: [], inline: { name: "a", phase: "behavior", source: "x;", hidden } });
   assert.deepEqual(asked(true), [{ inline: { name: "a", phase: "behavior", source: "x;", archive: "digest" } }]);
   assert.deepEqual(asked(false), [{ inline: { name: "a", phase: "behavior", source: "x;" } }]);
+});
+
+test("隠していた物を欄に戻して始めれば、また archive: digest を送る。隠していない物と、archive を返さない capture-ledger の物は送らない", () => {
+  const again = (script) =>
+    scriptsOf({ order: [INLINE_ROW], picked: [], defaults: [], inline: { name: "a", phase: "behavior", source: "x;", hidden: isHidden(script) } })[0].inline.archive;
+  assert.equal(again({ archive: "digest" }), "digest");
+  assert.equal(again({ archive: "source" }), undefined);
+  assert.equal(again({}), undefined);
+});
+
+test("隠す版を下敷きにするとチェックが入り、残す版では、先に入れたチェックを消さない", () => {
+  assert.equal(hiddenAfterTemplate({ archive: "digest" }, false), true);
+  assert.equal(hiddenAfterTemplate({ archive: "source" }, false), false);
+  assert.equal(hiddenAfterTemplate({ archive: "source" }, true), true);
 });
 
 test("読み込みの後に走る「このクロール専用の script」は、順の中の位置で送る", () => {

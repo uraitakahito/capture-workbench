@@ -41,7 +41,9 @@ import {
   declaredWith,
   defaultIds,
   hasNocheck,
+  hiddenAfterTemplate,
   INLINE_ROW,
+  isHidden,
   inlineDeclared,
   keepsKey,
   keyFor,
@@ -621,7 +623,7 @@ const fixOf = (crawlId, script) => {
     for (const note of state.body.notes ?? []) notes.append(tag("li", noteText(note)));
     const back = document.createElement("p");
     back.append(
-      button(t("crawls.fix.apply"), () => intoForm(name, script.phase, state.body.source, script.archive === "digest")),
+      button(t("crawls.fix.apply"), () => intoForm(script, { phase: script.phase, source: state.body.source })),
       tag("span", t("crawls.fix.onlyTypes"), "muted"),
     );
     box.append(notes, diffBoxOf(state.body.edits), back);
@@ -679,7 +681,7 @@ const ranOf = (one) => {
     if (script.sites.length > 0) item.append(siteChip(script.sites));
     item.append(tag("span", where, "muted"));
     // 中身をアーカイブに残さなかった物。アーカイブとログの行は、この別名で出る
-    if (script.archive === "digest") {
+    if (isHidden(script)) {
       item.append(tag("span", t("crawls.detail.hidden", { alias: String(script.alias) }), "muted"));
     }
     // このクロール専用の script は、直して撮り直せるように欄へ戻せる（登録済みの capture scripts は capture-ledger に在る）。source は詳しい所に
@@ -1582,7 +1584,7 @@ const drawPicks = (scripts) => {
     // 既定に入らないスクリプト。チェックは外れた状態で出るが、付ければ走る（capture-ledger は名指しを通す）
     const off = script.enabled ? [] : [tag("span", t("start.scripts.notDefault"), "off")];
     // 中身をアーカイブに残さない版。登録の時に決まる物で、ここでは替えられない
-    const hidden = script.archive === "digest" ? [tag("span", t("common.hiddenSource"), "off")] : [];
+    const hidden = isHidden(script) ? [tag("span", t("common.hiddenSource"), "off")] : [];
     // 名前と対象サイトをまとめる。狭い列で対象サイトや「読む」が折り返しても、名前の下に揃う（理由の行と同じ）
     const head = tag("span", "", "phead");
     head.append(name, ...(script.sites.length === 0 ? [] : [siteChip(script.sites)]), ...off, ...hidden, read);
@@ -1788,7 +1790,7 @@ const putBack = async (crawlId, script) => {
     trouble(t("start.inline.cannotPutBack", { said: failedText(err) }));
     return;
   }
-  intoForm(name, back.phase, back.source, script.archive === "digest");
+  intoForm(script, back);
 };
 
 /**
@@ -1796,11 +1798,11 @@ const putBack = async (crawlId, script) => {
  * （直した版は、名前と phase を元のまま、source だけを直した物にする）。**起点とスクリプトの選びは触らない。**
  * 「中身をアーカイブに残さない」も元のクロールのとおりに戻す —— 戻し忘れると、撮り直したアーカイブに中身が残る。
  */
-const intoForm = (name, phase, source, hidden) => {
-  $("start-inline-name").value = name;
+const intoForm = (script, { phase, source }) => {
+  $("start-inline-name").value = script.inline.name;
   $(phase === "preload" ? "start-inline-preload" : "start-inline-behavior").checked = true;
   $("start-inline-source").value = source;
-  $("start-inline-hidden").checked = hidden;
+  $("start-inline-hidden").checked = isHidden(script);
   $("start-answer").hidden = true; // 前の答えは、戻した TS の物ではない
   navigate("/start");
   // 画面とタブを今出す —— 隠れた箱には focus が効かない（URL が既に /start なら、navigate は何もしない）
@@ -3132,8 +3134,8 @@ const putTemplate = (doc, { replace = false, at = IN_CATALOG } = {}) => {
   $("start-inline-name").value = name;
   $(doc.phase === "preload" ? "start-inline-preload" : "start-inline-behavior").checked = true;
   box.value = source;
-  // 隠す版の写しは、隠すチェックを入れて渡す。残す版の写しでは触らない（書き手が先に入れたチェックを消さない）
-  if (doc.archive === "digest") $("start-inline-hidden").checked = true;
+  const hidden = $("start-inline-hidden");
+  hidden.checked = hiddenAfterTemplate(doc, hidden.checked);
   // 元を外す。両方走ると 2 回走り、coverage は id を見ずに、先に走る方の報告を採る
   chosen.set(doc.id, false);
   catalogKey = undefined; // drawPicks は登録済みの capture scripts が変わったときだけ描くので、ここで描き直させる
@@ -3150,7 +3152,7 @@ const putTemplate = (doc, { replace = false, at = IN_CATALOG } = {}) => {
         ? t("scripts.template.changedLine", { line: changed[0], name })
         : t("scripts.template.changedLines", { lines: changed.join(t("common.sep.dot")), name }),
     t("scripts.template.unticked", { id: doc.id }),
-    ...(doc.archive === "digest" ? [t("scripts.template.hidden")] : []),
+    ...(isHidden(doc) ? [t("scripts.template.hidden")] : []),
     // このクロール専用の script は対象サイトを持たない。スクリプトの冒頭の見分けが、ほかのサイトでは何もさせない
     ...(doc.sites.length === 0 ? [] : [t("scripts.template.sites", { sites: doc.sites.join(t("common.sep.dot")) })]),
   ].join(t("common.sep.sentence"));
