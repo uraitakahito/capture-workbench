@@ -1,7 +1,7 @@
 {
   "repository": "uraitakahito/capture-ledger",
-  "version": "v0.128.0",
-  "commit": "d1504ccb015f71dcb42b9b3421480a920ee7904f",
+  "version": "v0.130.0",
+  "commit": "4e86e53181ceff33a68fc8cb73f6485a694ffc65",
   "path": "generated/openapi.json",
-  "sha256": "e7aa1afbe90ae5c3caab09cfcd0b9ee8512af785225bad8b2a6389bf5135e370"
+  "sha256": "5aa273e6fe6ba8b1b5bceb3cfbabc60b9631a34c1ca256108892f5428140014d"
 }
