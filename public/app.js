@@ -302,7 +302,7 @@ const $ = (id) => document.getElementById(id);
 // index.html は字を書かず、鍵（data-i18n）を書く。描く前に、いまの言語の字を入れる
 applyI18n();
 
-/** 新しいクロールの画面に、読み直すと消える書きかけが在るか（起点・その場の TS・User-Agent・「乱数を記録する」・変数の値・予定の名前）。 */
+/** 新しいクロールの画面に、読み直すと消える書きかけが在るか（起点・このクロール専用の script・User-Agent・「乱数を記録する」・変数の値・予定の名前）。 */
 const startDraft = () =>
   ["start-seeds", "start-inline-source", "start-inline-name", "start-ua-text", "schedule-name"].some(
     (id) => $(id).value.trim() !== "",
@@ -659,8 +659,8 @@ const askFix = async (crawlId, name) => {
 };
 
 /**
- * 走らせたもの。**並びが実行順。** 登録済みの capture scripts は版を、その場で書いた物は「その場」と出す ——
- * その場の物にだけ、capture-ledger は頼まれた要素（`inline`）を返す。サイト用の capture scripts には対象サイトを添える。
+ * 走らせたもの。**並びが実行順。** 登録済みの capture scripts は版を、そのクロール専用の物は「このクロール専用」と出す ——
+ * そのクロール専用の物にだけ、capture-ledger は頼まれた要素（`inline`）を返す。サイト用の capture scripts には対象サイトを添える。
  */
 const ranOf = (one) => {
   const scripts = one.scripts ?? [];
@@ -676,11 +676,11 @@ const ranOf = (one) => {
     item.append(tag("span", script.id, "mono"));
     if (script.sites.length > 0) item.append(siteChip(script.sites));
     item.append(tag("span", where, "muted"));
-    // その場の TS は、直して撮り直せるように欄へ戻せる（登録済みの capture scripts は capture-ledger に在る）。source は詳しい所に
+    // このクロール専用の script は、直して撮り直せるように欄へ戻せる（登録済みの capture scripts は capture-ledger に在る）。source は詳しい所に
     // 無いので、押したときに名前で引くエンドポイントから取る
     if (script.inline !== undefined) {
       item.append(button(t("crawls.detail.backToForm"), () => void putBack(one.crawlId, script.inline.name)));
-      // 型の誤りの在るその場の TS には、直し方を訊く道も（押したときだけ Claude を呼ぶ）
+      // 型の誤りの在る「このクロール専用の script」には、直し方を訊く道も（押したときだけ Claude を呼ぶ）
       if (hasErrorsIn(one.diagnosed, script.id)) item.append(...fixOf(one.crawlId, script));
     } else {
       // 走った版を読む。番号は使い回されうるので sha256 の頭も渡し、読む所が食い違いを言う
@@ -1507,7 +1507,7 @@ const runRow = (id, labels, body) => {
 };
 
 /**
- * その場の TS の行。読み込みの後に走る物を書いたときだけ出す（`drawRunOrder`）。チェックは無い —— 書いてあれば走る。
+ * このクロール専用の script の行。読み込みの後に走る物を書いたときだけ出す（`drawRunOrder`）。チェックは無い —— 書いてあれば走る。
  * 最初に要るときに 1 度だけ作る（字を引くのは、読み込みの後）。
  */
 let inlineRowMade;
@@ -1662,7 +1662,7 @@ const runOf = () => {
   };
 };
 
-/** その場の TS の欄の今の中身。 */
+/** このクロール専用の script の欄の今の中身。 */
 const inlineNow = () => ({
   name: $("start-inline-name").value,
   phase: $("start-inline-preload").checked ? "preload" : "behavior",
@@ -1714,7 +1714,7 @@ const valueField = (v) => {
 };
 
 /**
- * クロールごとの値の欄。選んだスクリプトとその場の TS（`declaredNow`）が宣言した変数を 1 行ずつ（名前・説明・値の欄。必須に印）、
+ * クロールごとの値の欄。選んだスクリプトと、このクロール専用の script（`declaredNow`）が宣言した変数を 1 行ずつ（名前・説明・値の欄。必須に印）、
  * シークレットを名前の列に（値の欄は無い —— 値は Windmill の変数に人が置く。必須の印と、WARC に残すかの印が付く）。
  * 宣言が 1 つも無ければ fieldset ごと隠す。
  * 打った値は `values` に持ち、欄を作り直しても戻す。描き直すのはチェックの change と、起点が変わったとき（`syncPicks`）と、
@@ -1763,7 +1763,7 @@ const drawValues = () => {
 };
 
 /**
- * その場の TS を欄に戻し、新しいクロールの画面へ移る。直して撮り直すため。**起点とスクリプトの選びは触らない。**
+ * このクロール専用の script を欄に戻し、新しいクロールの画面へ移る。直して撮り直すため。**起点とスクリプトの選びは触らない。**
  * source は詳しい所に無い（capture-ledger v0.59.0）ので、名前で引くエンドポイントから取る。
  */
 const putBack = async (crawlId, name) => {
@@ -1778,7 +1778,7 @@ const putBack = async (crawlId, name) => {
 };
 
 /**
- * その場の TS を新しいクロールの画面の欄に入れ、その画面へ移る。「欄に戻す」と「直した版を欄に戻す」が使う
+ * このクロール専用の script を新しいクロールの画面の欄に入れ、その画面へ移る。「欄に戻す」と「直した版を欄に戻す」が使う
  * （直した版は、名前と phase を元のまま、source だけを直した物にする）。**起点とスクリプトの選びは触らない。**
  */
 const intoForm = (name, phase, source) => {
@@ -2118,7 +2118,7 @@ const startCrawl = async (event) => {
   line.hidden = false;
   line.className = `start-answer state ${said.kind}`;
   line.textContent = said.text;
-  // 起点は消す。その場の TS は残す —— 直して撮り直すことが多い。サイト用のチェックは起点に合わせる
+  // 起点は消す。このクロール専用の script は残す —— 直して撮り直すことが多い。サイト用のチェックは起点に合わせる
   if (status === 202) {
     $("start-seeds").value = "";
     syncPicks();
@@ -3101,7 +3101,7 @@ const askReplace = (at, doc, lines) => {
 };
 
 /**
- * スクリプトの 1 版を、その場の TS の欄に写して新しいクロールの画面へ移る。**書きかけを黙って消さない** —— 欄が空で
+ * スクリプトの 1 版を、このクロール専用の script の欄に写して新しいクロールの画面へ移る。**書きかけを黙って消さない** —— 欄が空で
  * なければ、置き換えるかを本文の上で訊く（replace は「置き換える」を押したときだけ true。訊くのは at の所）。
  * 入れ方は「欄に戻す」（intoForm）と同じ。
  */
@@ -3132,7 +3132,7 @@ const putTemplate = (doc, { replace = false, at = IN_CATALOG } = {}) => {
         ? t("scripts.template.changedLine", { line: changed[0], name })
         : t("scripts.template.changedLines", { lines: changed.join(t("common.sep.dot")), name }),
     t("scripts.template.unticked", { id: doc.id }),
-    // その場の TS は対象サイトを持たない。スクリプトの冒頭の見分けが、ほかのサイトでは何もさせない
+    // このクロール専用の script は対象サイトを持たない。スクリプトの冒頭の見分けが、ほかのサイトでは何もさせない
     ...(doc.sites.length === 0 ? [] : [t("scripts.template.sites", { sites: doc.sites.join(t("common.sep.dot")) })]),
   ].join(t("common.sep.sentence"));
   navigate("/start");

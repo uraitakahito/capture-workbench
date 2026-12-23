@@ -9,7 +9,7 @@
  */
 import { errorText, hintsText, t } from "./i18n.js";
 
-/** 走らせるものの欄が、何も選んでいない形（登録済みの capture scripts が無く、その場の TS も無い）。 */
+/** 走らせるものの欄が、何も選んでいない形（登録済みの capture scripts が無く、このクロール専用の script も無い）。 */
 const NOTHING_CHOSEN = {
   order: [],
   picked: [],
@@ -52,11 +52,11 @@ export const plainClick = (event) =>
 export const defaultIds = (scripts, hosts) =>
   scripts.filter((script) => script.enabled && onSeed(script, hosts)).map((script) => script.id);
 
-/** 走る順の中で、その場の TS の位置を指す印。スクリプトの id にはならない綴り（id は英小文字で始まる）。 */
+/** 走る順の中で、このクロール専用の script の位置を指す印。スクリプトの id にはならない綴り（id は英小文字で始まる）。 */
 export const INLINE_ROW = "@inline";
 
 /**
- * 走る順（`INLINE_ROW` とスクリプトの id の並び）。人が ↑↓ で動かす前（`moved` が undefined）は、その場の TS が
+ * 走る順（`INLINE_ROW` とスクリプトの id の並び）。人が ↑↓ で動かす前（`moved` が undefined）は、このクロール専用の script が
  * 先頭で、スクリプトは capture-ledger の並び —— capture-ledger の順が変われば付いていく。動かした後は人の決めた順を保ち、capture-ledger に新しく
  * 現れた id は後ろへ足す。チェックの外れた行も順の中に居る（付け直せば元の位置に戻る）。
  */
@@ -65,12 +65,12 @@ export const orderOf = (moved, ids) =>
     ? [INLINE_ROW, ...ids]
     : [...moved.filter((id) => id === INLINE_ROW || ids.includes(id)), ...ids.filter((id) => !moved.includes(id))];
 
-/** その場の TS を書いたか。空白だけなら書いていない。 */
+/** このクロール専用の script を書いたか。空白だけなら書いていない。 */
 const written = (inline) => inline.source.trim() !== "";
 
 /**
- * 走る物を、走る順に（画面で番号の付く行）。起点に合ってチェックの付いたスクリプトと、読み込みの後に走るその場の TS。
- * 遷移の前に走るその場の TS は入らない —— ページの読み込みより前に入るので、順を選ぶ意味が無い（送るときは先頭）。
+ * 走る物を、走る順に（画面で番号の付く行）。起点に合ってチェックの付いたスクリプトと、読み込みの後に走る「このクロール専用の script」。
+ * 遷移の前に走る「このクロール専用の script」は入らない —— ページの読み込みより前に入るので、順を選ぶ意味が無い（送るときは先頭）。
  *
  * 登録済みの capture scripts の `phase` は見ない。いまカタログに遷移の前に走る物は無い。足す日には、番号が走る順でなくなる。
  */
@@ -99,10 +99,10 @@ export const shownOrder = (order, scripts, hosts) => {
 
 /**
  * 走らせるもの（capture-ledger の `scripts`）。**既定のまま —— 走るスクリプトが既定の顔ぶれ（`defaultIds`）と同じ物を同じ順で、
- * その場の TS が空 —— なら送らない**（`undefined`）。capture-ledger も起点から同じ物を同じ順で選ぶので、省いても走る物は
+ * このクロール専用の script が空 —— なら送らない**（`undefined`）。capture-ledger も起点から同じ物を同じ順で選ぶので、省いても走る物は
  * 変わらない。省くのは、登録済みの capture scripts が無いときと、起点に合う物が無いときの 400 を capture-ledger に言わせるため。
  *
- * 送るときは `liveOrder` のとおり —— 画面の番号の順で、遷移の前に走るその場の TS だけ先頭に。全部外せば `[]` ——
+ * 送るときは `liveOrder` のとおり —— 画面の番号の順で、遷移の前に走る「このクロール専用の script」だけ先頭に。全部外せば `[]` ——
  * 「何も走らせない」。source は削らない —— capture-ledger が打つ sha256 は、書いたバイト列の物。名前は前後の
  * 空白だけ落とす。綴りは検査しない（capture-ledger が 400 で言う）。
  */
@@ -154,7 +154,7 @@ export const declaredOf = (scripts, picked, kind) => {
 };
 
 /**
- * 欄に出す宣言。チェックしたスクリプトの宣言（`declaredOf`）の前に、その場の TS が `defineParams` で宣言した変数
+ * 欄に出す宣言。チェックしたスクリプトの宣言（`declaredOf`）の前に、このクロール専用の script が `defineParams` で宣言した変数
  * （`inlineParams`。capture-ledger の `POST /api/capture-scripts/check` の答え）を足す。**箱が空なら足さない** —— 消した TS の答えを残さない。
  * 画面の `drawValues` と `variablesNow` の両方がここを読む（片方だけだと、欄は出るのに値が送られない）。
  */
@@ -465,7 +465,7 @@ export const startAnswer = (status, answer) => {
         ? answer.secrets.map((s) =>
             s.path === undefined ? String(s.name) : t("start.answer.secretAt", { name: String(s.name), path: String(s.path) }),
           )
-        : typeof answer.script === "string" // 宣言の形が読めないその場の TS（invalid params）
+        : typeof answer.script === "string" // 宣言の形が読めない「このクロール専用の script」（invalid params）
           ? [answer.script]
           : Array.isArray(answer.seeds)
             ? answer.seeds
@@ -527,8 +527,8 @@ export const withNocheck = (source, on) => {
 };
 
 /**
- * スクリプト 1 本を、その場の TS の下敷きにする（Capture scripts の画面の「下敷きにする」）。**替えるのは 1 つの
- * 形だけ** —— `__bh.opts["<id>"]` の id を `inline-<名前>` に。capture-ledger はその場の TS を `inline-<名前>` の id で
+ * スクリプト 1 本を、このクロール専用の script の下敷きにする（Capture scripts の画面の「下敷きにする」）。**替えるのは 1 つの
+ * 形だけ** —— `__bh.opts["<id>"]` の id を `inline-<名前>` に。capture-ledger はこのクロール専用の script を `inline-<名前>` の id で
  * 走らせ、設定もその id の下に置くので、替えないと元の id の設定を読む。報告（`__bh.report(data)`）とログの行は
  * id を取らない —— 誰の行かは BrowserHive が付ける（capture-scripts v0.7.0 の受け皿から）。
  *

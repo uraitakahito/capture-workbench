@@ -138,7 +138,7 @@ the crawl's bundle.
   its list of failed pages is empty and would otherwise read like a success. Next is what ran, in the
   order it ran: registered capture scripts with their version and a **Read** (読む) link to the
   [Capture scripts view](#capture-scripts) at the version the crawl ran, and capture scripts written in the form marked
-  `your script` (その場) with their size in bytes, each with a **Back to the form** (欄に戻す) button that
+  `your script` (このクロール専用) with their size in bytes, each with a **Back to the form** (欄に戻す) button that
   takes you to the [new crawl view](#start-a-crawl). A site capture script carries its sites, as a chip such as
   `for laws.e-gov.go.jp` (`laws.e-gov.go.jp 用`). Then come the values: the variables the crawl was started with (the ledger's
   `variables`, name and value) and the secrets it used (`secrets`: the name, the path of the Windmill
@@ -496,7 +496,7 @@ a window for reading a registered capture script, and, while **Follow links** is
 ⑤ 乱数 (Random values): the checkbox 乱数を記録する (Record random values)\
 ⑥ 始める (Start)
 
-![The right column of the new crawl view: the tab その場の TS, the name of the capture script, when it runs, and the script box](../../assets/screens/start-js.webp)
+![The right column of the new crawl view: the tab このクロール専用の script, the name of the capture script, when it runs, and the script box](../../assets/screens/start-js.webp)
 
 ① the right column's tabs\
 ② Capture script の名前 (Name of the capture script)\
@@ -635,7 +635,7 @@ a window for reading a registered capture script, and, while **Follow links** is
 - **A registered capture script can be read in the right column.** Press **Read** next to its checkbox:
   a second tab opens in the right column, named like `autoscroll v2`, with the source of that
   version in colour. The view does not change. The box is only hidden: your script, its scroll
-  position and the cursor stay, and the **Your script** (その場の TS) tab brings it back. You can tick
+  position and the cursor stay, and the **Your script** (このクロール専用の script) tab brings it back. You can tick
   and untick while reading, and read a site capture script whose checkbox is disabled. One capture script is open
   at a time; another **Read** replaces it, and × closes it. The window has **Copy** (写す), **Use as a template**
   and a link that opens the capture script in the [Capture scripts view](#capture-scripts), which alone

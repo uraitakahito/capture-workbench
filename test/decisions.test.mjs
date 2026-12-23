@@ -123,9 +123,9 @@ test("規則ごとの数と落とした物の数は「N 本」。英語は URL �
   assert.deepEqual(inEnglish(() => [0, 1, 2, 1204].map(urls)), ["0 URLs", "1 URL", "2 URLs", "1,204 URLs"]);
 });
 
-test("走らせたものの行: 登録済みは版と phase、その場の物は phase と大きさ（phase は訳さない）", () => {
+test("走らせたものの行: 登録済みは版と phase、そのクロール専用の物は phase と大きさ（phase は訳さない）", () => {
   const inline = (n) => t("crawls.detail.inline", { phase: "behavior", n });
-  assert.equal(inline(1589), "その場・behavior・1,589 バイト");
+  assert.equal(inline(1589), "このクロール専用・behavior・1,589 バイト");
   assert.equal(inEnglish(() => inline(1)), "your script · behavior · 1 byte");
   assert.equal(inEnglish(() => inline(1589)), "your script · behavior · 1,589 bytes");
   assert.equal(t("crawls.detail.registered", { version: 2, phase: "preload" }), "登録 v2・preload");

@@ -134,10 +134,10 @@ const run = (picked, inline = NO_INLINE, order = [INLINE_ROW, ...CATALOG]) => ({
   inline,
 });
 
-test("走らせるものが既定のまま（既定の顔ぶれを全部選び、順も動かさず、その場の TS が空）なら scripts を送らない", () => {
+test("走らせるものが既定のまま（既定の顔ぶれを全部選び、順も動かさず、このクロール専用の script が空）なら scripts を送らない", () => {
   // capture-ledger の既定と、登録済みの capture scripts が無いときの 400 を生かす
   assert.equal("scripts" in startBody("https://site.test/", null, run(CATALOG)), false);
-  // 登録済みの capture scripts が無く、その場の TS も無いときも送らない（capture-ledger が「capture scripts が無い」と言う）
+  // 登録済みの capture scripts が無く、このクロール専用の script も無いときも送らない（capture-ledger が「capture scripts が無い」と言う）
   assert.equal(scriptsOf({ order: [INLINE_ROW], picked: [], defaults: [], inline: NO_INLINE }), undefined);
 });
 
@@ -160,7 +160,7 @@ test("動かして元の順に戻したら、また省く", () => {
   assert.equal(scriptsOf(run(CATALOG, NO_INLINE, movedOrder(swapped, "autofetch", 1))), undefined);
 });
 
-test("動かす前の順は、その場の TS が先頭で capture-ledger の並びのまま —— capture-ledger の順が変われば付いていく", () => {
+test("動かす前の順は、このクロール専用の script が先頭で capture-ledger の並びのまま —— capture-ledger の順が変われば付いていく", () => {
   assert.deepEqual(orderOf(undefined, ["b", "a"]), [INLINE_ROW, "b", "a"]);
   assert.deepEqual(orderOf(undefined, ["a", "b"]), [INLINE_ROW, "a", "b"]);
 });
@@ -172,12 +172,12 @@ test("動かした後の順は保つ —— capture-ledger に新しく現れた
   assert.deepEqual(orderOf(moved, ["a"]), [INLINE_ROW, "a"]);
 });
 
-test("その場の TS の印は、どのスクリプトの id にもならない", () => {
+test("このクロール専用の script の印は、どのスクリプトの id にもならない", () => {
   // capture-ledger の id は ^[a-z][a-z0-9-]*$（capture-ledger の POST /api/crawls）
   assert.equal(/^[a-z][a-z0-9-]*$/.test(INLINE_ROW), false);
 });
 
-test("番号の付く行は、チェックの付いたスクリプトと、読み込みの後に走るその場の TS だけ", () => {
+test("番号の付く行は、チェックの付いたスクリプトと、読み込みの後に走る「このクロール専用の script」だけ", () => {
   assert.deepEqual(liveOrder(run(["autofetch"])), ["autofetch"]);
   assert.deepEqual(liveOrder(run(["autofetch"], LATER)), [INLINE_ROW, "autofetch"]);
   // 空白だけの TS は書いていない。遷移の前に走る物は順を選べない
@@ -195,13 +195,13 @@ test("↑↓ は間の外れた行を飛ばし、外れた行はその位置に�
   assert.deepEqual(movedOrder({ ...run(["a", "b"]), order }, "b", -1), [INLINE_ROW, "b", "x", "a"]);
 });
 
-test("端を越えるなら同じ順を返す —— 書いていないその場の TS とは入れ替えない", () => {
+test("端を越えるなら同じ順を返す —— 書いていない「このクロール専用の script」とは入れ替えない", () => {
   const top = run(CATALOG);
   assert.equal(movedOrder(top, "autoscroll", -1), top.order);
   assert.equal(movedOrder(top, "autofetch", 1), top.order);
 });
 
-test("その場の TS も番号の行と入れ替えられる", () => {
+test("このクロール専用の script も番号の行と入れ替えられる", () => {
   assert.deepEqual(movedOrder(run(CATALOG, LATER), INLINE_ROW, 1), ["autoscroll", INLINE_ROW, "autofetch"]);
   assert.deepEqual(movedOrder(run(CATALOG, LATER), "autoscroll", -1), ["autoscroll", INLINE_ROW, "autofetch"]);
 });
@@ -281,13 +281,13 @@ test("全部外すと scripts: [] を送る —— 何も走らせない", () =>
   assert.deepEqual(startBody("https://site.test/", null, run([])).scripts, []);
 });
 
-test("その場の TS は、名前・phase・source を送る（source は削らない）", () => {
+test("このクロール専用の script は、名前・phase・source を送る（source は削らない）", () => {
   const source = "\n(() => {\n  void 0;\n})();\n\n";
   const body = startBody("https://site.test/", null, run(CATALOG, { name: " close-banner ", phase: "preload", source }));
   assert.deepEqual(body.scripts[0], { inline: { name: "close-banner", phase: "preload", source } });
 });
 
-test("読み込みの後に走るその場の TS は、順の中の位置で送る", () => {
+test("読み込みの後に走る「このクロール専用の script」は、順の中の位置で送る", () => {
   const inline = { inline: LATER };
   assert.deepEqual(scriptsOf(run(CATALOG, LATER)), [inline, { catalog: "autoscroll" }, { catalog: "autofetch" }]);
   assert.deepEqual(scriptsOf(run(CATALOG, LATER, ["autoscroll", INLINE_ROW, "autofetch"])), [
@@ -297,7 +297,7 @@ test("読み込みの後に走るその場の TS は、順の中の位置で送�
   ]);
 });
 
-test("遷移の前に走るその場の TS は、順の中の位置によらず先頭に送る", () => {
+test("遷移の前に走る「このクロール専用の script」は、順の中の位置によらず先頭に送る", () => {
   const preload = { ...LATER, phase: "preload" };
   assert.deepEqual(scriptsOf(run(CATALOG, preload, ["autoscroll", "autofetch", INLINE_ROW])), [
     { inline: preload },
@@ -385,7 +385,7 @@ test("シークレットの宣言は WARC に残すか（archive）を運ぶ —
 
 const typedInline = (source, phase = "behavior") => ({ name: "search", phase, source });
 
-test("欄に出す宣言は、その場の TS の宣言が先で、チェックした物が続く。同じ名前は 1 つにまとめる", () => {
+test("欄に出す宣言は、このクロール専用の script の宣言が先で、チェックした物が続く。同じ名前は 1 つにまとめる", () => {
   const WORD = { name: "word", kind: "variable", required: true, summary: "語" };
   assert.deepEqual(declaredWith(DECLARING, ["egov-law-search"], typedInline("x;"), [WORD], "variable"), [
     { name: "word", required: true, summary: "語", by: ["@inline"] },
@@ -556,7 +556,7 @@ test("変数とシークレットの 400 は、capture-ledger が名指した名
     startAnswer(400, { error: "secrets cannot be passed as variables", names: ["api_token"] }).text,
     "400 —— シークレットは変数として渡せません: api_token",
   );
-  // 宣言の形が読めないその場の TS は、id と理由（hint）
+  // 宣言の形が読めない「このクロール専用の script」は、id と理由（hint）
   assert.equal(
     startAnswer(400, { error: "invalid params", script: "inline-probe", hint: "同じ名前が 2 度: q" }).text,
     "400 —— params の宣言を読めません: inline-probe（同じ名前が 2 度: q）",

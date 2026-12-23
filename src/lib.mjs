@@ -140,9 +140,9 @@ export const hostAllowed = (host, port) =>
  * 書き込みのエンドポイント。**capture-ledger へそのまま渡す POST は、この形だけ**:
  *
  * - `/api/crawls` —— クロールを始める
- * - `/api/crawls/<id>/inline/<name>/fix` —— 型で落ちたクロールの、その場の TS の直し方を Claude に訊く
+ * - `/api/crawls/<id>/inline/<name>/fix` —— 型で落ちたクロールの、そのクロール専用の script の直し方を Claude に訊く
  *   （CAPTURE-49。capture-ledger は型の検査に通った案だけを返し、費用を数える）
- * - `/api/capture-scripts/check` —— 書いている途中のその場の TS が宣言した変数を訊く。**書かない**が、source を本文で送るので
+ * - `/api/capture-scripts/check` —— 書いている途中の「このクロール専用の script」が宣言した変数を訊く。**書かない**が、source を本文で送るので
  *   POST で、JSON だけを通す門も要る（よそのページから叩かれると、ts-compile-service を働かせられる）
  * - `/api/schedules` —— 定期実行の予定を作る
  * - `/api/schedules/<id>/<操作>` —— 予定を操作する（`pause`・`resume`・`run`・`repin`・`delete`）
@@ -275,7 +275,7 @@ export const writeRefusal = (headers, port) => {
 };
 
 /**
- * 書き込みのエンドポイントが受ける本文の上限。起点の URL と、その場で書いた TS が入る。**capture-ledger の
+ * 書き込みのエンドポイントが受ける本文の上限。起点の URL と、このクロール専用の script が入る。**capture-ledger の
  * `POST /api/crawls` の上限（`src/api/crawls.ts` の `CRAWL_BODY_LIMIT`）と同じ 1 MiB** —— 片方だけを
  * 変えると、workbench が通すのに capture-ledger が 413、の形になる。workbench は `/healthz` の `writeLimit` で知り、
  * 送る前に止める。超えたら 413（capture-ledger まで行かない）。

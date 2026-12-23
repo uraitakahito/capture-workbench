@@ -44,12 +44,14 @@
  *   `<legend>スクリプト</legend>` も）と、ふつうの言葉の中身（WACZ の中身・版の中身）はそのままなので、画面の名前
  *   だった形だけを見る。コードの名前（`#scripts`・`#wacz`・`face-*`）も替えていない。capture-ledger と
  *   capture-scheduler には workbench の画面を名指す文が無いので、そちらには足していない
- * - **箱に書く物は「その場の TS」「スクリプトの名前」「TS の箱」と書く。** 2026-11 に（Jira CAPTURE-83）、
- *   「その場の JS」「JS の名前」「JS の箱」から替えた。箱の中身は compile の段で strict の TypeScript として検査される
- *   のに、JS と名乗っていた（TypeScript を書けると気づけず、素の JS を書くと TS7006 で落ちて理由が読めない）。
- *   JS になるのは変換の後なので、走った JS（`behaviors/custom.jsonl`）・`jsSha256`・束ねた JS・workbench 自身の
- *   素の JS はそのまま。だから形の並びだけを見る。コードの名前（`start-tab-js`・`.start-js`）も替えていない。
- *   capture-ledger と capture-scheduler も同じ形で見張っている
+ * - **箱に書く物は「このクロール専用の script」「スクリプトの名前」「TS の箱」と書く。** 2026-12 に「その場の TS」から
+ *   替えた。登録済みの物と違ってそのクロールだけで走ることが、「その場」では伝わらなかった。クロールの詳しい所の印は
+ *   短く「このクロール専用」。ふつうの副詞の「その場で」は禁じない。
+ *   その前は「その場の JS」「JS の名前」「JS の箱」で、2026-11 に替えた（Jira CAPTURE-83）。箱の中身は compile の段で
+ *   strict の TypeScript として検査されるのに、JS と名乗っていた（TypeScript を書けると気づけず、素の JS を書くと
+ *   TS7006 で落ちて理由が読めない）。JS になるのは変換の後なので、走った JS（`behaviors/custom.jsonl`）・`jsSha256`・
+ *   束ねた JS・workbench 自身の素の JS はそのまま。だから形の並びだけを見る。コードの名前（`start-tab-js`・
+ *   `.start-js`）も替えていない。capture-ledger と capture-scheduler は、2026-11 の形で見張っている
  * - **スクリプトの `sites` は「対象サイト」、版を選ぶ小さなボタンは「版のリンク」と書く。** 2026-11 に「札」から
  *   そろえた（画面の字・docs・コメント・代役・試験の名前で 70 行あまり）。「札」は tag を 1 字で写した書き手の癖で、
  *   読み手に通じない。コードの名前（`chipsOf`・`.rchips`・`siteChip`）も、en の docs の version chips も替えていない
@@ -64,7 +66,7 @@
  * - **WACZ を開くビューアは replayweb-player と書く。** 2026-11 に replay から replayweb-server へ、同じ月の CAPTURE-465 で replayweb-player へ
  *   替えた（repo の URL・環境変数・`/healthz` の
  *   欄・ファイルの名前）。語の replay は、合本の形式（replay.json）と capture-ledger の答えの欄（`replayBundle`）に残るので禁じず、旧い名前の形だけを見る
- * - **HTTP の method と path の組は「エンドポイント」、待ち受けの番号は「ポート」、その場の TS が走る時は「phase」と
+ * - **HTTP の method と path の組は「エンドポイント」、待ち受けの番号は「ポート」、script が走る時は「phase」と
  *   書く。** 2026-11 に（Jira CAPTURE-184）、1 字の語（docs のページの題「中継の口」など）から意味ごとに替えた。
  *   同じ字が 1 文の中でエンドポイントとポートの両方を指していた（「どの〇も、Host が 127.0.0.1:<〇> でなければ」）。
  *   切り口・入口・出口・窓口は別の語なので外してから、残った字を全部見る。capture-ledger・capture-scheduler・
@@ -170,11 +172,12 @@ const TAIHON = /サイト用の台本|対象サイトの(無い|ある)台本|�
 const OLD_VIEW =
   /スクリプトの画面|中身の画面|タブ「(?:スクリプト|中身)」|「中身」|>(?:スクリプト|中身)<\/button>|<th>中身<\/th>|"common\.tab\.[a-z]+": "(?:スクリプト|中身|Scripts|Contents)"|検証・中身・|^## スクリプト\s*$|^\| (?:スクリプト|中身) \||(?<![Cc]apture )\b[Ss]cripts [Vv]iew\b|\b[Cc]ontents (?:[Vv]iew|[Tt]ab)\b|^## Scripts\s*$|^\| (?:Scripts|Contents) \|/u;
 /**
- * 箱に書く物の古い呼び名（2026-11 まで）。JS になるのは変換の後なので、走った JS・変換後の JS・束ねた JS・素の JS は
+ * 箱に書く物の古い呼び名（JS は 2026-11 まで、「その場の TS」は 2026-12 まで）。JS になるのは変換の後なので、
+ * 走った JS・変換後の JS・束ねた JS・素の JS は当てない。副詞の「その場で」（押すとその場で元の大きさ、など）も
  * 当てない。足すときは、それらと `jsSha256` に当たらないことを確かめる。
  */
 const OLD_INLINE =
-  /その場の JS|その場で書いた JS|JS の名前|JS の箱|書きかけの JS|この JS の id|その JS の id|\binline JS\b/u;
+  /その場の (?:JS|TS|物)|その場で書いた (?:JS|TS|物)|「その場」|JS の名前|JS の箱|書きかけの JS|この JS の id|その JS の id|\binline JS\b/u;
 /**
  * 別名の無い、作り手の名前を付けただけの形（CAPTURE-341）。後ろに Profile が続く形（仕様の名前）は外す。
  * 足すときは、規則の `misses` に当たらないことを確かめる（走査の前に照らす）。
@@ -253,7 +256,7 @@ const RULES = [
   {
     find: (line) => OLD_INLINE.test(line),
     say:
-      "箱の古い呼び名が残っています。箱に書く物は TypeScript なので、「その場の TS」「Capture script の名前」「TS の箱」と" +
+      "箱の古い呼び名が残っています。箱に書く物は「このクロール専用の script」「Capture script の名前」「TS の箱」と" +
       "書きます（変換後の JS・束ねた JS・jsSha256 はそのまま）。",
   },
   {
@@ -282,7 +285,7 @@ const RULES = [
     find: (line) => /注入口/u.test(line) || line.replace(NOT_KUCHI, "").includes("口"),
     say:
       "「口」が残っています。HTTP の method と path の組は「エンドポイント」（書き込みのエンドポイント・読み取りの" +
-      "エンドポイント）、待ち受けの番号は「ポート」、その場の TS が走る時（読み込みの後・遷移の前）は「phase」と書きます" +
+      "エンドポイント）、待ち受けの番号は「ポート」、このクロール専用の script が走る時（読み込みの後・遷移の前）は「phase」と書きます" +
       "（切り口・入口・出口はそのまま）。",
   },
   {

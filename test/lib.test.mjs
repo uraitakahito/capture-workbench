@@ -158,7 +158,7 @@ test("書き込みのエンドポイントは、robots.txt の例外を登録す
   assert.equal(isWriteRoute("/api/robots-exemptions/1/../../crawls"), false);
 });
 
-test("書き込みのエンドポイントは、クロールを始める・その場の TS の直し方を訊く・宣言を訊く POST を通し、末尾の足し・query・ほかの段を断る", () => {
+test("書き込みのエンドポイントは、クロールを始める・このクロール専用の script の直し方を訊く・宣言を訊く POST を通し、末尾の足し・query・ほかの段を断る", () => {
   const id = "5b0c0008-6a1e-4000-8000-000000000008";
   assert.equal(isWriteRoute("/api/crawls"), true);
   assert.equal(isWriteRoute(`/api/crawls/${id}/inline/close-banner/fix`), true);

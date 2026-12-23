@@ -11,7 +11,7 @@
  *
  * `POST /api/crawls` (workbench の新しいクロールの画面) にも答える。受けた行は代役が起きている間だけ在り、
  * 台本の `submit.runsSeconds` 秒走ってから完走になる (台本の行とは別に持つ)。走らせるもの
- * (`scripts`。登録済みの capture scripts の名指しとその場の TS) も capture-ledger と同じ形で受け、1 本の詳しい所に返す。
+ * (`scripts`。登録済みの capture scripts の名指しと、このクロール専用の script) も capture-ledger と同じ形で受け、1 本の詳しい所に返す。
  *
  * 登録済みの capture scripts (台本の `catalog`) は版の並びで、source は sandbox/catalog の写しから読む。スクリプトを読むエンドポイント
  * (版の一覧・1 版・受け皿の型) にも答える。対象サイト (`sites`) のある版はサイト用の capture scripts で、capture-ledger と同じく
@@ -245,14 +245,14 @@ export const crawlRow = (c, now) => ({
 
 /**
  * /api/crawls/:id の、走らせたもの 1 本。欄は capture-ledger v0.61.0 の src/api/crawls.ts と同じ ——
- * 登録済みの capture scripts は身元と対象サイトだけ、その場の物にだけ `inline` が付く。**source は載せない**（名前・phase・バイト数）。
+ * 登録済みの capture scripts は身元と対象サイトだけ、そのクロール専用の物にだけ `inline` が付く。**source は載せない**（名前・phase・バイト数）。
  */
 const detailScript = (s) => ({
   id: s.id,
   version: s.version,
   phase: s.phase,
   sha256: s.sha256,
-  // 対象サイト。その場の TS と、対象サイトの無い物は空
+  // 対象サイト。このクロール専用の script と、対象サイトの無い物は空
   sites: s.sites ?? [],
   jsSha256: s.jsSha256 ?? null,
   compiledWith: s.compiledWith ?? null,
@@ -267,7 +267,7 @@ const detailScript = (s) => ({
 
 /**
  * /api/crawls/:id/inline/:name。欄は capture-ledger v0.59.0 の src/api/crawls.ts と同じ ——
- * その場の TS 1 本の source を返す（workbench の「欄に戻す」が使う）。登録済みの capture scripts と、知らない名前は 404。
+ * このクロール専用の script 1 本の source を返す（workbench の「欄に戻す」が使う）。登録済みの capture scripts と、知らない名前は 404。
  */
 export const inlineSource = (scripts, name) => {
   const script = (scripts ?? []).find((x) => x.inline?.name === name);
@@ -961,12 +961,12 @@ export const crawlRulesCheck = (seedTexts, ruleTexts) => {
   };
 };
 
-/** その場の TS の名前の綴り (capture-ledger の schema と同じ。`inline-` と合わせて 64 字まで)。 */
+/** このクロール専用の script の名前の綴り (capture-ledger の schema と同じ。`inline-` と合わせて 64 字まで)。 */
 const INLINE_NAME = /^[a-z][a-z0-9-]*$/;
 /**
  * クロールごとの値の名前の綴り (capture-ledger v0.67.0 の schema と capture-scripts の check.mjs と同じ。64 字まで)。**綴りは同じだが、
  * 長すぎる名前の文は写していない** —— capture-ledger の Ajv は長さ (`must NOT have more than 64 characters`) を綴りより先に見る。
- * 代役は綴りの文で断る (その場の TS の名前の 57 字も同じ)。`variables` の名前の誤りも、capture-ledger は
+ * 代役は綴りの文で断る (このクロール専用の script の名前の 57 字も同じ)。`variables` の名前の誤りも、capture-ledger は
  * `must match pattern …, body/variables property name must be valid` の 2 文で言うが、代役は後ろの 1 文だけ。
  */
 const VALUE_NAME = /^[a-z][a-z0-9_]*$/;
@@ -1022,7 +1022,7 @@ export const HINT_KEYS = Object.freeze({
   "variables.tooLong": ["name", "max"],
   // 隠すシークレットと、値を置き換えられない形式
   "formats.cannotHideSecrets": ["formats"],
-  // その場の TS の `params` に変数の宣言
+  // このクロール専用の script の `params` に変数の宣言
   "inlineParams.secretsOnly": [],
   // 直し方の案を断る理由
   "fix.noEdits": [],
@@ -1094,7 +1094,7 @@ const elementRefusal = (element, i) => {
 
 /**
  * 宣言 (`params`) の形を見る (capture-ledger v0.90.0 の schema)。断るなら文を返す。名前は `^[a-z][a-z0-9_]*$` で 64 字まで、
- * kind は variable か secret、required は真偽値、summary は文字列 (その場の TS では省ける)、archive は `"keep"` だけ
+ * kind は variable か secret、required は真偽値、summary は文字列 (このクロール専用の script では省ける)、archive は `"keep"` だけ
  * (値を WARC に残す。省けば隠す)、知らない鍵は断る。
  * kind: variable と、同じ名前が 2 度ある宣言は schema では見ず、`paramsReading` が capture-ledger の handler と同じ文で断る。
  */
@@ -1125,7 +1125,7 @@ const paramsRefusal = (params, at) => {
 };
 
 /**
- * その場の TS の宣言を、capture-ledger の handler (schema の後) と同じく読む。`params` に書けるのはシークレットだけで、変数なら 400、
+ * このクロール専用の script の宣言を、capture-ledger の handler (schema の後) と同じく読む。`params` に書けるのはシークレットだけで、変数なら 400、
  * 同じ名前が 2 度あれば 400 (どちらも `{ error: "invalid params", script, hint, hints }`。文と鍵は capture-ledger と同じ)。
  * 通れば、省いた required を false にした宣言。`archive` は書いたときだけ写す (capture-ledger の readParams。写し忘れると、
  * 残すつもりの値が黙って隠れる)。
@@ -1181,7 +1181,7 @@ const DECLARED_FIELD =
 const DECLARED_CALL = /\.\s*([a-z]+)\(("(?:[^"\\]|\\.)*"|\d*)\)/g;
 
 /**
- * その場の TS の `defineParams(z.object({ … }))` を読む。**代役だけの近道** —— 本物は ts-compile-service が構文木を歩き、
+ * このクロール専用の script の `defineParams(z.object({ … }))` を読む。**代役だけの近道** —— 本物は ts-compile-service が構文木を歩き、
  * 呼べる形を外れれば読めないと言う。ここは見本と docs に出てくる形 (`"` の文字列と数のリテラル) だけを正規表現で読む。
  * 答えの形は本物と同じで、鍵は name・kind・required・summary (`.describe` が無ければ無い)・schema
  * (type・minLength・maxLength・enum)。`/api/capture-scripts/check` と `submitCrawl` の両方がここを読む。
@@ -1202,7 +1202,7 @@ export const readDeclared = (source) =>
   });
 
 /**
- * POST /api/capture-scripts/check。書いている途中のその場の TS が宣言した変数を返す (capture-ledger の `src/api/scripts.ts`)。行は立たない。
+ * POST /api/capture-scripts/check。書いている途中の「このクロール専用の script」が宣言した変数を返す (capture-ledger の `src/api/scripts.ts`)。行は立たない。
  * 本物は TS の誤りも `diagnostics` に返す (`BH0001` は除く) が、代役は型を検査しないので、欄が出ない理由の 2 つだけを言う。
  */
 export const checkInline = (body) => {
@@ -1259,7 +1259,7 @@ const shapeProblem = (name, value, schema) => {
  * 名前を変数で渡している → 知らない変数 → 値が宣言の形に合わない → シークレットが多すぎる → 宣言したシークレットが
  * Windmill に在るか → 在るが secret でない → 隠すシークレットを送るのに、配備の形式 (`formats`) が値を置き換えられない
  * 物を頼む (capture-ledger v0.90.0 の `formatsRefusal`)。
- * 宣言は走らせるものから集める。登録済みの capture scripts は版の `params`、その場の TS は変数が source の `defineParams`
+ * 宣言は走らせるものから集める。登録済みの capture scripts は版の `params`、このクロール専用の script は変数が source の `defineParams`
  * (`readDeclared`) でシークレットが `inline.params`。同じ名前の宣言は 1 つにまとめる (名前順)。required でないシークレットが
  * Windmill に無ければ、渡さないだけで断らない (スクリプトは undefined を読む)。形式の 400 が見るのも、Windmill に在って
  * 送る物だけ。通れば、行に固定する `variables` と `secrets` (名前・path・確かめたときの edited_at・途中で替わったか・
@@ -1377,7 +1377,7 @@ const resolveValues = (variables = {}, run, windmill, formats = DEFAULT_FORMATS)
 /**
  * 走らせるものを、capture-ledger (v0.61.0) と同じ順で解く: 形 (schema) → 重ね → 登録されていない id →
  * 起点に合わないサイト用の capture scripts。省けば既定の顔ぶれ (`defaultSet`) で、それが空なら 400。
- * その場の TS は `inline-<name>`・版 1 で、sha256 は source から打つ (capture-ledger と同じ)。対象サイトは持たない。
+ * このクロール専用の script は `inline-<name>`・版 1 で、sha256 は source から打つ (capture-ledger と同じ)。対象サイトは持たない。
  */
 const resolveRun = (scripts, versions, hosts) => {
   if (scripts === undefined) {
@@ -1389,7 +1389,7 @@ const resolveRun = (scripts, versions, hosts) => {
     const refused = elementRefusal(element, i);
     if (refused !== undefined) return schemaError(refused);
   }
-  // その場の TS の宣言を読む (capture-ledger の readParams。schema の後、名指しを解く前)。省いた required は false に
+  // このクロール専用の script の宣言を読む (capture-ledger の readParams。schema の後、名指しを解く前)。省いた required は false に
   const read = [];
   for (const element of scripts) {
     if (!("inline" in element)) {
@@ -2391,7 +2391,7 @@ const handle = (req, res, raw) => {
     });
     return;
   }
-  // その場の TS 1 本（「欄に戻す」のエンドポイント）。受けた行と台本の行のどちらからでも引く
+  // このクロール専用の script 1 本（「欄に戻す」のエンドポイント）。受けた行と台本の行のどちらからでも引く
   const back = /^\/api\/crawls\/([^/]+)\/inline\/([^/]+)$/.exec(pathname);
   if (req.method === "GET" && back !== null) {
     const mine = submitted.find((row) => row.crawlId === back[1]);

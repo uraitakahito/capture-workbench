@@ -120,7 +120,7 @@ test("429 は、この月に使った額と上限を添える。ほかは captur
     text: "409 —— Capture scripts は型を通ります",
   });
   assert.deepEqual(fixAnswer(503, { error: "ts-compile unreachable" }), { kind: "bad", text: "503 —— ts-compile-service に届きません" });
-  // 鍵の無い capture-ledger はエンドポイントごと出さない（Fastify の 404）。行やその場の TS が無い 404 とは言い分ける
+  // 鍵の無い capture-ledger はエンドポイントごと出さない（Fastify の 404）。行や、このクロール専用の script が無い 404 とは言い分ける
   const noRoute = fixAnswer(404, { message: "Route POST:/api/crawls/x/inline/y/fix not found", error: "Not Found" });
   assert.match(noRoute.text, /CAPTURE_LEDGER_ANTHROPIC_API_KEY/);
   assert.deepEqual(fixAnswer(404, { error: "not found" }), { kind: "bad", text: "404 —— 見つかりません" });
