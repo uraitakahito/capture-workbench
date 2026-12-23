@@ -2,7 +2,7 @@
   "//": "npm run docs:shots の生成物。手で直さない —— source を直して緑にすると、絵は古いまま残る",
   "chrome": "152.0.7977.54",
   "dpr": 1,
-  "source": "4b4ef961db959007036409246caf1ceaddb2801d85c0f4a7e5bfbd37986c647f",
+  "source": "04e5d4466aee5da7924dc73490d88cea310244eaecba85ec827772a9b7e7e567",
   "shots": {
     "tabs": {
       "width": 822,

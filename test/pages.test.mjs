@@ -289,7 +289,7 @@ test("英語: 残さなかった行は、単数と複数を言い分ける（数
   assert.equal(droppedOf(1), "1 行は残していない（上限か方針で）");
 });
 
-test("英語: 続きの字と、報告の来なかった頁。capture-ledger の state と理由は訳さない", () => {
+test("英語: 続きの字と、報告の来なかったページ。capture-ledger の state と理由は訳さない", () => {
   assert.deepEqual(
     inEnglish(() => moreOf({ pages: [page("1"), page("2")], next: "2" })),
     { label: "Read on (from row 3)", want: 3 },

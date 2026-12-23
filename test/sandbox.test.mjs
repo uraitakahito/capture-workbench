@@ -1984,7 +1984,7 @@ test("代役は Claude を呼ばない —— 台本に無い行・名前の直�
   assert.equal(diagnosticsOf(undefined).status, 404);
 });
 
-test("代役の 5b0c0008（型で落ちた行）は、起点の頁を pending のまま持つ（capture-ledger と同じ。画面は報告なしと添える）", () => {
+test("代役の 5b0c0008（型で落ちた行）は、起点のページを pending のまま持つ（capture-ledger と同じ。画面は報告なしと添える）", () => {
   const c = scenario.crawls.find((x) => x.crawlId.startsWith("5b0c0008"));
   const answer = pageList(c, new URLSearchParams());
   assert.equal(answer.status, 200);
@@ -2122,7 +2122,7 @@ test("1 ページの出入りのリンクは、capture-ledger の /api/crawls/:i
   const { status, body } = pageLinksOf(c, "304");
   assert.equal(status, 200);
   for (const link of body.out) assert.deepEqual(Object.keys(link).sort(), LEDGER_PAGE_LINK_KEYS);
-  // ガイドの頁: 起点へ戻る 1・もう行がある 3・落とした 1。行き先のページの id が付く
+  // ガイドのページ: 起点へ戻る 1・もう行がある 3・落とした 1。行き先のページの id が付く
   assert.deepEqual(body.out.map((link) => [link.outcome, link.to]), [
     ["known", "301"],
     ["known", "305"],
@@ -2133,7 +2133,7 @@ test("1 ページの出入りのリンクは、capture-ledger の /api/crawls/:i
   assert.equal(body.out[4].rule, 0);
   // 入ってくるのは、起点だけ
   assert.deepEqual(body.in.map((link) => link.from), ["301"]);
-  // 規則の頁へは、起点とガイドから
+  // 規則のページへは、起点とガイドから
   assert.deepEqual(pageLinksOf(c, "305").body.in.map((link) => link.from), ["301", "304"]);
   assert.equal(pageLinksOf(c, "999").status, 404);
   assert.equal(pageLinksOf(c, "abc").status, 400);

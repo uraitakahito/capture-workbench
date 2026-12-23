@@ -173,7 +173,7 @@ test("待っている物があれば速く引く", () => {
   assert.equal(pollMs([schedule({ recentRuns: [{ ...RUN, state: "running" }] })]), 5_000);
 });
 
-test("回の結果を字にする。頁の一部だけの失敗は言い分ける", () => {
+test("回の結果を字にする。ページの一部だけの失敗は言い分ける", () => {
   assert.deepEqual(runResult(RUN), { kind: "ok", text: "撮れた 5" });
   assert.deepEqual(runResult({ ...RUN, state: "failed" }), { kind: "bad", text: "失敗" });
   assert.deepEqual(runResult({ ...RUN, state: "running" }), { kind: "run", text: "走行中" });

@@ -5,7 +5,7 @@
  * replay は、`?source=` だけで開くとページ一覧を出し、一覧を日付の新しい順に並べる。WACZ の `mainPageURL` は読まない。
  * BrowserHive v25 からの WACZ では、一覧に並ぶのは、取り込んだ文書の行（頼まれた URL。時刻は取り込みの始まり）と、その後に
  * 撮った DOM の写しの行（`urn:browserhive:snapshot:…`。時刻は写しのレコードの `WARC-Date`）で、新しい順の一覧では写しが
- * 文書より上に来る。写しには頁の script が無く、JS が出し入れする絵（apple.com/jp のヒーローなど）は、写しでは出ない
+ * 文書より上に来る。写しにはページの script が無く、JS が出し入れする絵（apple.com/jp のヒーローなど）は、写しでは出ない
  * （CAPTURE-29）。だから取り込んだ URL を、撮った時刻で直に開く。写し（読み込みの後・スクリプトの後）は、replay の
  * Pages タブから開ける。
  *
@@ -38,7 +38,7 @@ export const replaywebTs = (when) => {
 };
 
 /**
- * 再生の link の行き先。取り込んだ URL（`sourceUrl`）と時刻（`capturedAt`）が在れば、その頁を直に開く
+ * 再生の link の行き先。取り込んだ URL（`sourceUrl`）と時刻（`capturedAt`）が在れば、そのページを直に開く
  * （`#view=replay&url=…&ts=…`）。どちらかが無ければ、いままでどおりページ一覧を開く。
  */
 export const replaywebHref = (origin, { objectKey, sourceUrl, capturedAt }) => {
