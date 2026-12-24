@@ -9,6 +9,7 @@ import {
   archivesHref,
   hasConditions,
   isDay,
+  carryRows,
   joinRows,
   ledgerPath,
   nextOf,
@@ -94,5 +95,26 @@ describe("答えの続きと行の継ぎ", () => {
     const head = [{ id: "3", v: "new" }, { id: "2", v: "new" }];
     const later = [{ id: "2", v: "old" }, { id: "1", v: "old" }];
     assert.deepEqual(joinRows(head, later), [{ id: "3", v: "new" }, { id: "2", v: "new" }, { id: "1", v: "old" }]);
+  });
+});
+
+describe("引き直しの周回の継ぎ方", () => {
+  const ids = (rows) => rows.map((row) => row.id);
+  const rows = (...names) => names.map((id) => ({ id }));
+
+  it("続きを読んだ後に頭が 2 本ずれても、前に並んだ行は消えない", () => {
+    // 1 ページ 3 本。前の頭 c b a、続きで z y x を読んだ後に、e d が入った
+    const head = rows("e", "d", "c");
+    const later = carryRows(rows("c", "b", "a"), head, rows("z", "y", "x"));
+    assert.deepEqual(ids(later), ["b", "a", "z", "y", "x"]);
+    assert.deepEqual(ids(joinRows(head, later)), ["e", "d", "c", "b", "a", "z", "y", "x"]);
+  });
+
+  it("頭が替わらなければ、続きはそのまま", () => {
+    assert.deepEqual(ids(carryRows(rows("c", "b"), rows("c", "b"), rows("a"))), ["a"]);
+  });
+
+  it("頭から消えた行（見られなくなった・消された）は、続きに移っても頭と重ねない", () => {
+    assert.deepEqual(ids(carryRows(rows("c", "b"), rows("d", "c"), rows("b", "a"))), ["b", "a"]);
   });
 });

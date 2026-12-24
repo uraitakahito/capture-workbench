@@ -269,6 +269,7 @@ import {
 import { lookFor, lookOf, lookUnreadable } from "/looks.js";
 import {
   archivesHref,
+  carryRows,
   hasConditions,
   joinRows,
   ledgerPath,
@@ -2536,6 +2537,15 @@ const archiveView = {
   conds: NO_CONDITIONS,
   /** 頭のページを読んだ条件（`archivesHref` の字）。替わったら、続きで読んだ行を捨てる */
   key: archivesHref(NO_CONDITIONS),
+  /** 頭のページを読んだ条件そのもの。続きの頼みはこれで組む（条件を替えた直後に、新しい条件と前の印を組まない） */
+  headConds: NO_CONDITIONS,
+  /**
+   * 今の条件で「続きを読む」を 1 度でも読めたか。読めたら、周回が頭のページを引き直しても印を頭の物に戻さない。
+   * 続きで読んだ行の数では決めない —— 見てよい行が 0 本のページ・頭と重なった行だけのページを読んだ後も、先へ進む
+   */
+  readOn: false,
+  /** 頭のページを引けなかった訳（周回のクロールや Capture scripts とは分けて、この画面にだけ出す） */
+  headError: undefined,
   /** 「続きを読む」で読んだ行（頭のページの後ろ） */
   later: [],
   /** 次に読む続きの印（`{ before, beforeId }`）。無ければ null */
@@ -2559,15 +2569,25 @@ const archiveById = (id) => archives.find((a) => a.id === id) ?? singleArchives.
 /** 今掛ける条件。頼めない人には掛けない（capture-ledger は空で答えるので、条件を外した一覧を出す）。 */
 const archiveConds = () => (reading.denied === true ? NO_CONDITIONS : archiveView.conds);
 
-/** 頭のページの答えを受ける。条件が替わっていれば、続きで読んだ行を捨てる。 */
-const takeArchivesHead = (key, body) => {
+/**
+ * 頭のページの答えを受ける。条件が替わっていれば、続きで読んだ行と印を捨てる。同じ条件で続きを読んだ後なら、印は
+ * 続きの物のまま、前の頭から押し出された行を続きの頭へ移す（`carryRows`。新しいアーカイブが入っても、並べた行は消えない）。
+ */
+const takeArchivesHead = (conds, body) => {
+  const key = archivesHref(conds);
+  const previous = headArchives;
   headArchives = Array.isArray(body?.archives) ? body.archives : [];
+  archiveView.headError = undefined;
   if (key !== archiveView.key) {
     archiveView.key = key;
+    archiveView.headConds = conds;
     archiveView.later = [];
+    archiveView.readOn = false;
     archiveView.error = undefined;
     archiveView.next = nextOf(body);
-  } else if (archiveView.later.length === 0) {
+  } else if (archiveView.readOn) {
+    archiveView.later = carryRows(previous, headArchives, archiveView.later);
+  } else {
     archiveView.next = nextOf(body);
   }
   archives = joinRows(headArchives, archiveView.later);
@@ -2580,20 +2600,21 @@ const reloadArchives = async () => {
   try {
     const body = await api(ledgerPath(conds, null));
     if (seq !== archiveView.seq) return;
-    takeArchivesHead(archivesHref(conds), body);
-    trouble(undefined);
+    takeArchivesHead(conds, body);
   } catch (err) {
     if (seq !== archiveView.seq) return;
-    trouble(failedText(err));
+    archiveView.headError = failedText(err);
   }
   drawArchives();
 };
 
 /** 「続きを読む」。読んだ所までは、引き直しの周回でも残す（頭のページだけを引き直して継ぐ）。 */
 const moreArchives = () => {
+  // 条件を替えてから頭のページが届くまでの間は読まない（前の条件の印しか無い）
   if (archiveView.next === null || archiveView.pending !== undefined) return;
+  if (archivesHref(archiveConds()) !== archiveView.key) return;
   const key = archiveView.key;
-  const conds = archiveConds();
+  const conds = archiveView.headConds;
   archiveView.pending = (async () => {
     try {
       const body = await api(ledgerPath(conds, archiveView.next));
@@ -2601,6 +2622,7 @@ const moreArchives = () => {
       const rows = Array.isArray(body?.archives) ? body.archives : [];
       archiveView.later = joinRows(archiveView.later, rows).filter((row) => !headArchives.some((h) => h.id === row.id));
       archiveView.next = nextOf(body);
+      archiveView.readOn = true;
       archiveView.error = undefined;
       archives = joinRows(headArchives, archiveView.later);
     } catch (err) {
@@ -2691,11 +2713,15 @@ const drawArchivesFrame = () => {
   empty.textContent = filtered ? t("archives.filter.none") : t("archives.empty");
   const more = $("archives-more");
   more.hidden = viewer || archiveView.next === null;
-  more.disabled = archiveView.pending !== undefined;
+  more.disabled = archiveView.pending !== undefined || archivesHref(archiveConds()) !== archiveView.key;
   more.textContent = archiveView.pending === undefined ? t("archives.more") : t("common.loading");
+  // 引けなかった訳: 頭のページ（この画面にだけ出す）か、続き
   const failed = $("archives-more-note");
-  failed.hidden = archiveView.error === undefined;
-  failed.textContent = archiveView.error === undefined ? "" : t("archives.more.failed", { reason: archiveView.error });
+  const failedText =
+    archiveView.headError ??
+    (archiveView.error === undefined ? undefined : t("archives.more.failed", { reason: archiveView.error }));
+  failed.hidden = failedText === undefined;
+  failed.textContent = failedText ?? "";
 };
 
 const drawArchives = () => {
@@ -2753,8 +2779,6 @@ const searching = {
 const drawHits = (hits) => {
   const body = $("search-hits");
   body.replaceChildren();
-  // WACZ の画面で開けるのは、一覧（引き直しの答え）に在るアーカイブだけ
-  const known = new Set(archives.map((a) => a.id));
   for (const hit of hits) {
     const row = document.createElement("tr");
     row.append(cell(stageLabel(hit.stage), "mono"));
@@ -2778,15 +2802,14 @@ const drawHits = (hits) => {
       tag("div", t("search.hit.source", { url: hit.sourceUrl, at: dateTime(new Date(hit.capturedAt)) }), "hit-note"),
     );
     row.append(what);
-    // 行き先: WACZ の画面（一覧に在るアーカイブだけ）と replayweb-player
+    // 行き先: WACZ の画面と replayweb-player。WACZ の画面は、一覧に無いアーカイブも 1 本引いて開く（`openUnlisted`。
+    // CAPTURE-25。見てよくなければ「見えない」で一覧へ戻す）
     const go = document.createElement("td");
     go.className = "hit-go";
-    if (known.has(hit.archiveId)) {
-      const open = document.createElement("a");
-      open.href = screenHref(waczHref(hit.archiveId));
-      open.textContent = t("search.hit.open");
-      go.append(open);
-    }
+    const open = document.createElement("a");
+    open.href = screenHref(waczHref(hit.archiveId));
+    open.textContent = t("search.hit.open");
+    go.append(open);
     for (const viewer of VIEWERS) {
       go.append(link(hitReplaywebHref(settings[viewer.setting], hit), viewerText(viewer)));
     }
@@ -6611,18 +6634,25 @@ const refresh = async () => {
   try {
     const conds = archiveConds();
     const seq = ++archiveView.seq;
+    // アーカイブの頼みには人が入れた条件が載る。落ちても、クロールと Capture scripts の更新は止めない（この画面にだけ出す）
     const [c, a, s] = await Promise.all([
       api("/api/crawls"),
-      api(ledgerPath(conds, null)),
+      api(ledgerPath(conds, null)).catch((err) => asError(err)),
       scriptsNow(),
     ]);
     crawls = c.crawls;
-    if (seq === archiveView.seq) takeArchivesHead(archivesHref(conds), a);
+    if (seq === archiveView.seq) {
+      if (a instanceof Error) archiveView.headError = failedText(a);
+      else takeArchivesHead(conds, a);
+    }
     drawCrawls();
     refreshOpened();
-    const kept = [...archives.map((x) => x.id), ...singleArchives.keys()];
-    forgetMissing(checks, kept);
-    forgetMissing(archiveLooks, kept);
+    // 検証の答えと絵を忘れるのは、アーカイブが一覧から出た時だけ。条件で絞っている間は、絞りの外の行の物も覚えておく
+    if (!hasConditions(conds) && !(a instanceof Error)) {
+      const kept = [...archives.map((x) => x.id), ...singleArchives.keys()];
+      forgetMissing(checks, kept);
+      forgetMissing(archiveLooks, kept);
+    }
     drawArchives();
     reading.latest = s;
     drawReadingList();

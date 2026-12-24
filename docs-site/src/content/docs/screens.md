@@ -940,7 +940,8 @@ The view that searches the titles and text of captured pages with the ledger's f
 - **ReplayWeb.page ↗ / Web Capture ↗ open a document hit at the captured URL, and a snapshot hit at the snapshot itself.**
   The document opens with the page's scripts running; a snapshot is the DOM copy without scripts,
   the page as it was at that stage.
-- **Open enters the WACZ view** (only for archives listed in the archives view).
+- **Open enters the WACZ view.** An archive that is not in the archives list is fetched from the ledger on its own
+  (one you may not view is reported as not visible, and you go back to the list).
 - **History (履歴) opens the [history](#history) of the captured URL.** For a snapshot hit too, the lookup uses the
   captured URL, not the snapshot's URI. The archive of the hit is picked as After.
 - **It fetches only when you press Search (探す) or open a search URL.** It does not poll like the

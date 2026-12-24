@@ -103,3 +103,16 @@ export const joinRows = (head, later) => {
   const seen = new Set(head.map((row) => row.id));
   return [...head, ...later.filter((row) => !seen.has(row.id))];
 };
+
+/**
+ * 引き直しの周回で、頭のページが新しくなった時の「続きで読んだ行」。続きを読んだ後に新しいアーカイブが入ると、前の頭の
+ * 終わりの行が新しい頭から押し出される。続きは前の頭の印の後ろから読んであるので、押し出された行はどちらにも無くなる ——
+ * 前の頭に在って新しい頭に無い行を、続きの頭へ移して残す（撮った時刻の新しい順のまま。新しい頭と重なる行は落とす）。
+ */
+export const carryRows = (previousHead, head, later) => {
+  const inHead = new Set(head.map((row) => row.id));
+  return joinRows(
+    previousHead.filter((row) => !inHead.has(row.id)),
+    later.filter((row) => !inHead.has(row.id)),
+  );
+};

@@ -2463,6 +2463,10 @@ body[data-face="scripts"] main {
  * アーカイブの画面の絞り込みの欄（CAPTURE-25）。形は検索の欄（.search）と同じ。日付と完全かの欄も、字の欄と同じ枠にする。
  * 「続きを読む」は表の下に、表から少し離して置く
  */
+/* 見るだけの人には隠す（.search の display: flex が [hidden] の既定に勝つ） */
+.archives-filter[hidden] {
+  display: none;
+}
 .archives-filter label {
   display: inline-flex;
   align-items: center;
