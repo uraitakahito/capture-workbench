@@ -994,6 +994,8 @@
   "check.notRun.title": "見なかった rule（{n} 本・profile {profile}）",
   "check.notRun.excluded": "profile {profile} では見ない",
   "check.notRun.skipped": "版の条件 {range} の外なので見なかった",
+  "check.notRun.notDeclared": "BrowserHive を名乗らない WACZ なので見なかった（BrowserHive WACZ にだけ当てる rule）",
+  "check.notRun.multiWacz": "包んだ束なので外では見なかった（中の WACZ 1 本ずつで見る）",
   "check.entries.title": "中のファイル（{n} 本・うち印 {flagged}）",
   "check.entries.missing": "無い",
   "wacz.bar.openCheck": "検証の画面で見る",

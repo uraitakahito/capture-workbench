@@ -131,6 +131,11 @@ test("数と、見なかった理由", () => {
   assert.equal(notRunText(rule("a/x", "excluded"), "spec"), "profile spec では見ない");
   assert.equal(notRunText(rule("a/x", "skipped", { range: ">=1.11.0" }), "browserhive"), "版の条件 >=1.11.0 の外なので見なかった");
   assert.equal(inEnglish(() => notRunText(rule("a/x", "excluded"), "spec")), "not run under the spec profile");
+  // wacz-validator v0.59.0 からの訳（reason）で分ける。reason の無い前の版の答えは、版の条件の外と読む
+  assert.equal(notRunText(rule("a/x", "skipped", { reason: "profile-version", range: ">=1.11.0" }), "browserhive"), "版の条件 >=1.11.0 の外なので見なかった");
+  assert.equal(notRunText(rule("a/x", "skipped", { reason: "not-declared" }), "browserhive"), "BrowserHive を名乗らない WACZ なので見なかった（BrowserHive WACZ にだけ当てる rule）");
+  assert.equal(notRunText(rule("a/x", "skipped", { reason: "multi-wacz-package" }), "browserhive"), "包んだ束なので外では見なかった（中の WACZ 1 本ずつで見る）");
+  assert.equal(inEnglish(() => notRunText(rule("a/x", "skipped", { reason: "not-declared" }), "browserhive")), "not run: the WACZ does not declare BrowserHive (the rule applies only to a BrowserHive WACZ)");
 });
 
 test("場所: 行の在る指摘は WACZ の画面のその行（0 始まり）へ、byte の位置は字だけ、entry の無い指摘は無し", () => {

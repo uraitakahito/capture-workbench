@@ -49,7 +49,7 @@ URL は `/check/<archiveId>`（もう 1 つの profile では `/check/<archiveId
 - **開いた行には指摘が出ます。**
   severity・message・場所・仕様の節へのリンク（「仕様 ↗」）・rule が付けた詳しい物（JSON）と、rule の出典です。
   entry と行の分かる場所は、[WACZ の画面](#wacz-の画面)のその行へのリンクです。WARC の中の byte の位置は、字で書くだけです（WACZ の画面に、位置で開く URL が無いため）。
-- **走らせなかった rule は、下に畳んであります**（見なかった rule）。profile が外す rule と、producer の版の条件で見なかった rule です。
+- **走らせなかった rule は、下に畳んであります**（見なかった rule）。profile が外す rule と、見なかった rule です。見なかった rule には訳を添えます: producer の版が rule の条件の外・BrowserHive を名乗らない WACZ（ほかの作り手の WACZ に BrowserHive の rule を当てない。wacz-validator v0.59.0 から）・包んだ束（`multi-wacz-package`。中の WACZ 1 本ずつで見る）。
 - **中のファイルは、その下に畳んであります。**
   欠けたファイルと指摘のあるファイルに印が付きます。木で見るなら「WACZ の画面で開く」。
 
