@@ -271,7 +271,7 @@ test("前回からの変化の答えは、capture-ledger の /api/changes・/api
     assert.deepEqual(Object.keys(detail).sort(), [...LEDGER_CHANGE_RUN_KEYS, "summary", "pages", "unchanged"].sort());
     for (const page of detail.pages) assert.deepEqual(Object.keys(page).sort(), LEDGER_CHANGE_PAGE_KEYS, page.url);
     for (const page of detail.unchanged) assert.deepEqual(Object.keys(page).sort(), LEDGER_UNCHANGED_PAGE_KEYS, page.url);
-    // 回の WACZ を全部見てよい代役では、違ったページと同じだったページを足すと比べた数
+    // 回の WACZ の全部に閲覧権限のある代役では、違ったページと同じだったページを足すと比べた数
     assert.equal(detail.pages.length + detail.unchanged.length, detail.pagesCompared, detail.crawlId);
   }
   assert.equal(changeDetail(scenario, "5c0d0000-0000-4000-8000-000000000000"), undefined);
@@ -1698,7 +1698,7 @@ test("台本の 5b0c000b の 1301 は置き場の trace-timeline.wacz を指し�
     id: idOf(TRACE_SAMPLE),
     objectKey: `sandbox/${TRACE_SAMPLE}`,
   });
-  // 置き場に無い id（capture-ledger の「見てよくない」と同じ形）は id だけ
+  // 置き場に無い id（capture-ledger が、閲覧権限のない archive に返す形と同じ）は id だけ
   assert.deepEqual(pageTrace(c, "1301", ["good.wacz"]).body.archive, { id: idOf(TRACE_SAMPLE), objectKey: null });
   assert.deepEqual(pageTrace(crawlOf("5b0c0009"), "1201", SAMPLE_NAMES).body.archive, {
     id: crawlOf("5b0c0009").pages[0].archiveId,

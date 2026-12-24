@@ -12,7 +12,7 @@ capture-workbench は、capture-ledger に署名してもらった URL を daemo
 
 <figure data-archify="wacz-ledger-first"></figure>
 
-<p class="sr-only">図: 左から、ブラウザ・workbench（鍵を持たない）・capture-ledger（認可と署名）・wacz-validator の daemon・seaweedfs の store の 5 つの間の順。ブラウザが workbench に <code>/wacz/:id/…</code> のエンドポイントを呼ぶ。workbench は引数を検め、足りなければ 400 で返す。次に workbench は capture-ledger に署名を頼む（<code>POST /api/archives/:id/url</code>）。見てよくない archive なら、capture-ledger は 404 を返し、workbench はブラウザに 404 を返す。daemon へは行かない。見てよい archive なら、capture-ledger は署名付き URL を返し、workbench はそれを daemon に渡す。daemon は seaweedfs の store を Range で読み、query を落とした identity を source にした答えを workbench に返す。workbench は署名を載せない答えをブラウザに返す。</p>
+<p class="sr-only">図: 左から、ブラウザ・workbench（鍵を持たない）・capture-ledger（認可と署名）・wacz-validator の daemon・seaweedfs の store の 5 つの間の順。ブラウザが workbench に <code>/wacz/:id/…</code> のエンドポイントを呼ぶ。workbench は引数を検め、足りなければ 400 で返す。次に workbench は capture-ledger に署名を頼む（<code>POST /api/archives/:id/url</code>）。閲覧権限のない archive なら、capture-ledger は 404 を返し、workbench はブラウザに 404 を返す。daemon へは行かない。閲覧権限のある archive なら、capture-ledger は署名付き URL を返し、workbench はそれを daemon に渡す。daemon は seaweedfs の store を Range で読み、query を落とした identity を source にした答えを workbench に返す。workbench は署名を載せない答えをブラウザに返す。</p>
 
 どのエンドポイント（HTTP の method と path の組）も同じ 2 段です。
 capture-ledger に署名をもらい、その URL を daemon に渡します（一覧は[エンドポイント](/routes/)のページ）。
@@ -20,7 +20,7 @@ capture-ledger に署名をもらい、その URL を daemon に渡します（�
 - **鍵はどこにも増えない。**
   渡すのは capture-ledger が署名した URL 1 本で、daemon は store の資格情報を持ちません。
 - **順番に意味がある。**
-  先に capture-ledger へ訊くので、見てよい archive でなければ 404 になり、daemon までは行きません。
+  先に capture-ledger へ訊くので、閲覧権限のない archive なら 404 になり、daemon までは行きません。
   絞るのは、認可を持っている側です。
 - **署名付き URL は、ここから外に出さない。**
   応答にも、ログにも、失敗の文にも載せません（daemon が URL 入りの例外を投げても、`(signed URL)` に伏せます）。

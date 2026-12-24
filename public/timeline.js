@@ -659,7 +659,7 @@ export const screenshotsOf = (answer) => {
 
 /**
  * 絵のレコードの位置を、WACZ へ引きに行くか。**絵の項目が 1 つも無い取り込み（欄が無い・全部 `skipped`）では
- * 行かない** —— 理由を言うのに WACZ は要らない。WACZ の無い取り込みと、見てよくない WACZ（capture-ledger が鍵
+ * 行かない** —— 理由を言うのに WACZ は要らない。WACZ の無い取り込みと、閲覧権限のない WACZ（capture-ledger が鍵
  * `objectKey` を返さない）でも行かない —— 行っても、capture-ledger が 404 で断る。
  */
 export const readsScreenshots = (answer) =>

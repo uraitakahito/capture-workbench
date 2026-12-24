@@ -620,7 +620,7 @@ const FAILURE_SCREENSHOT_TYPE = "image/webp";
  * /api/crawls/:id/pages/:page/trace (capture-ledger v0.100.0。CAPTURE-270)。断り方はログのエンドポイントと同じ。
  * 答えは `{ page, archive, capture, log, trace, reason }` で、`page` はページの行に、flow が測った `submittedAt` と
  * `finishedAt` (台本のページから。無ければ null) を足した物。`archive` は WACZ の在るページで `{ id, objectKey }` ——
- * 鍵は、置き場に在る名前の id のときだけ (ほかの id は null。capture-ledger の「見てよくない」と同じ形)。
+ * 鍵は、置き場に在る名前の id のときだけ (ほかの id は null。capture-ledger が、閲覧権限のない archive に返す形と同じ)。
  * 取り込みの欄は台本の `capture` から。**`capture` の無いページは読めない** —— 理由は台本の `traceReason`、省けば
  * taskId の無いページは not-captured、在れば no-manifest (代役の省略)。`trace` は BrowserHive v30.0.0 から載る欄で、
  * capture-ledger v0.101.0 と同じく、台本のページが持てば書かれたまま返し、持たなければ null。`log` の無い取り込みは
@@ -673,7 +673,7 @@ const byCapturedAt = (a, b) =>
  * 節目のスクリーンショットで、形はページの行と同じ。書かない行は null)。
  * 置き場の WACZ に、台本の「見えない」行 (hidden) を足し、台本の archives で欄を上書きする。並びは capture-ledger と同じく
  * 撮った時刻の新しい順 (同じなら名前の順)。
- * 見えない行は一覧に出るが、署名は出ない (capture-ledger の「見てよくない」と同じ 404 になる)。
+ * 見えない行は一覧に出るが、署名は出ない (capture-ledger の、閲覧権限のない archive と同じ 404 になる)。
  */
 export const archiveRows = (names, s) =>
   [...names, ...(s.hidden ?? [])]
@@ -755,7 +755,7 @@ export const SCREENSHOT_HEADERS = Object.freeze({
  * /api/archives/:id/screenshots/:stage (capture-ledger CAPTURE-432)。絵は、筋書きの `stageScreenshots` (アーカイブ → 時点 →
  * sandbox/ からの相対のファイル) が名指す WebP を、そのまま返す。アーカイブは置き場の名前 (id は名前から決まる) か、id の
  * 字そのもので書く (置き場に無いページの WACZ のため)。id が UUID でない・知らない時点は 400 (Fastify の schema の形)、
- * 名指していなければ 404 —— capture-ledger は、見てよくない・行が無い・残さなかった時点・位置を引けなかった時点を分けずに
+ * 名指していなければ 404 —— capture-ledger は、閲覧権限がない・行が無い・残さなかった時点・位置を引けなかった時点を分けずに
  * 404 で言う。`read` はファイルを Buffer で読む関数 (試験が偽物を渡せるように)。
  */
 export const stageScreenshotOf = (s, id, stage, read = (file) => readFileSync(new URL(`./${file}`, SCENARIO))) => {

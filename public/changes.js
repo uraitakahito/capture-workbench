@@ -182,7 +182,7 @@ export const tocOf = (detail) => {
 
 /**
  * 右に出す 1 行。名指しが目次に在ればそれ。無ければ「同じ」でない先頭（全部が同じなら undefined）。
- * 名指したのに無ければ `missing`（見てよくない WACZ・古い URL）。
+ * 名指したのに無ければ `missing`（閲覧権限のない WACZ・古い URL）。
  */
 export const pickPage = (toc, pageId) => {
   const named = pageId === undefined ? undefined : toc.find((row) => row.id === pageId);
