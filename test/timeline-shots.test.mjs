@@ -165,7 +165,7 @@ test("絵が無い取り込み（欄が無い・全部が「残さなかった�
     const read = await locateScreenshots(fetchJson, answer.archive?.id, screenshotsOf(answer));
     assert.deepEqual([calls.length, read.places.size, read.error], [0, 0, undefined]);
   }
-  // 絵の項目が在っても、WACZ の無い答えと、見てよくない WACZ（capture-ledger が鍵を返さない）では行かない
+  // 絵の項目が在っても、WACZ の無い答えと、閲覧権限のない WACZ（capture-ledger が鍵を返さない）では行かない
   assert.equal(readsScreenshots({ ...withShots, archive: null }), false);
   assert.equal(readsScreenshots({ ...withShots, archive: { id: withShots.archive.id, objectKey: null } }), false);
   // 対照: 絵の項目が 1 つでも在れば行く
@@ -295,7 +295,7 @@ test("窓が切った長い行（文書の URL が長い）は、その 1 行だ
   assert.deepEqual(read.places.get(hugeShot.url), { path: "archive/data-000.warc.gz", offset: 999, length: 4232 });
 });
 
-test("索引を読めないときは、理由を返して続きを読まない（404 は見てよくない WACZ）", async () => {
+test("索引を読めないときは、理由を返して続きを読まない（404 は閲覧権限のない WACZ）", async () => {
   const shots = screenshotsOf(withShots);
   for (const [status, body, message] of [
     [404, { error: "not found" }, "見つかりません"],

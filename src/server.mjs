@@ -308,7 +308,7 @@ const server = createServer((request, reply) => {
    * 署名は範囲ごとに取り直す（1 本 7 ms・実測）。取っておくと、workbench が
    * 300 秒有効な鍵を持つことになる。
    *
-   * 順番に意味がある: 先に capture-ledger へ訊くので、**見てよい archive でなければ
+   * 順番に意味がある: 先に capture-ledger へ訊くので、**閲覧権限のない archive なら
    * daemon まで行かない**。絞るのは認可を持っている側。
    */
   const route = parseWaczRoute(url);

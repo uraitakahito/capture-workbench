@@ -117,7 +117,7 @@ export const paramsFor = (op, params) => {
  * 応答にもログにも、失敗の文にも載せない（call が URL 入りの例外を投げても伏せる）。
  * 見えない archive なら、capture-ledger の応答（404）をそのまま返す。
  *
- * 順番に意味がある: 先に capture-ledger へ訊くので、**見てよい archive でなければ daemon まで
+ * 順番に意味がある: 先に capture-ledger へ訊くので、**閲覧権限のない archive なら daemon まで
  * 行かない**。絞るのは認可を持っている側。
  */
 export const viaSignedUrl = async ({ toLedger, call }, archiveId) => {

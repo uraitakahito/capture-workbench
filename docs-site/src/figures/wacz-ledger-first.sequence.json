@@ -41,12 +41,12 @@
     {
       "from": 300,
       "to": 395,
-      "label": "見てよくない archive"
+      "label": "閲覧権限のない archive"
     },
     {
       "from": 440,
       "to": 650,
-      "label": "見てよい archive"
+      "label": "閲覧権限のある archive"
     }
   ],
   "messages": [

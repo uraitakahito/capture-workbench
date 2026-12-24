@@ -2432,7 +2432,7 @@ const validateArchive = async (archiveId, profile) => {
 
 /**
  * 一覧に無いアーカイブを、URL から検証と WACZ の画面で開く（CAPTURE-25。絞って出た古い行・送られた URL・読み直し）。
- * capture-ledger から 1 本だけ引き（`GET /api/archives/:id`）、引けたら画面を開き直す。見てよくない・無い（404。古い
+ * capture-ledger から 1 本だけ引き（`GET /api/archives/:id`）、引けたら画面を開き直す。閲覧権限がない・アーカイブが無い（404。古い
  * capture-ledger もこの route を持たないので 404）は、今までどおり「見えない」と言って一覧へ戻す。
  */
 const openUnlisted = async (archiveId) => {
@@ -2662,7 +2662,7 @@ const archiveView = {
   headConds: NO_CONDITIONS,
   /**
    * 今の条件で「続きを読む」を 1 度でも読めたか。読めたら、周回が頭のページを引き直しても印を頭の物に戻さない。
-   * 続きで読んだ行の数では決めない —— 見てよい行が 0 本のページ・頭と重なった行だけのページを読んだ後も、先へ進む
+   * 続きで読んだ行の数では決めない —— 閲覧権限のある行が 0 本のページ・頭と重なった行だけのページを読んだ後も、先へ進む
    */
   readOn: false,
   /** 頭のページを引けなかった訳（周回のクロールや Capture scripts とは分けて、この画面にだけ出す） */
@@ -2924,7 +2924,7 @@ const drawHits = (hits) => {
     );
     row.append(what);
     // 行き先: WACZ の画面と replayweb-player。WACZ の画面は、一覧に無いアーカイブも 1 本引いて開く（`openUnlisted`。
-    // CAPTURE-25。見てよくなければ「見えない」で一覧へ戻す）
+    // CAPTURE-25。閲覧権限がなければ「見えない」で一覧へ戻す）
     const go = document.createElement("td");
     go.className = "hit-go";
     const open = document.createElement("a");
@@ -5612,7 +5612,7 @@ $("links-fold").addEventListener("click", () => {
  *   marks     一覧から作った印（対・metadata だけの要求・写し）
  *   bodies    読んだ metadata の本文（`bodyKey` → 文字）
  *   shots     節目のスクリーンショットの位置を WACZ の索引から引いた結果（`{ places, error? }`）。引いている間は
- *             undefined、引かない取り込み（絵の項目が無い・WACZ が無い・見てよくない WACZ）は null
+ *             undefined、引かない取り込み（絵の項目が無い・WACZ が無い・閲覧権限のない WACZ）は null
  *   failure   失敗の時点の絵（`{ src, bytes }` か `{ error }`）。受けている間は undefined、絵の無い取り込みは null
  *   openShots 元の大きさで出している絵（`data-shot` の値）
  *   selected  選んだ物（`{ row, index }`）
@@ -5986,7 +5986,7 @@ const drawTraceShots = () => {
   box.append(tag("h3", t("trace.shots.title")));
   const kept = traceShots();
   if (kept.length > 0) {
-    // 引かなかった（見てよくない WACZ。capture-ledger が鍵を返さない）か、引けなかった
+    // 引かなかった（閲覧権限のない WACZ。capture-ledger が鍵を返さない）か、引けなかった
     if (read === null) {
       box.append(tag("p", t("trace.shots.forbidden"), "state warn"));
     } else if (read !== undefined && read.error !== undefined) {
@@ -6003,7 +6003,7 @@ const drawTraceShots = () => {
         typeof one.bytes === "number" ? t("trace.shots.bytes", { n: one.bytes }) : undefined,
       ].filter((fact) => fact !== undefined);
       const caption = [tag("p", one.stage, "mono stage"), tag("p", facts.join(t("common.sep.dot"))), tag("p", one.date, "mono muted date")];
-      // 同じ時点の DOM の写しを replay で開く（WACZ を見てよいときだけ）。写しの URI は、絵の URI の文書の URL から組む ——
+      // 同じ時点の DOM の写しを replay で開く（WACZ の閲覧権限があるときだけ）。写しの URI は、絵の URI の文書の URL から組む ——
       // 答えの document.url は最後の文書の URL で、スクリプトが文書を替えた取り込みでは、読み込みの後の時点の物と違う。
       // その時点の写しを残したかどうかは答えに無いので、残さなかった取り込みでは、開いた先に写しが無い
       if (typeof objectKey === "string" && one.snapshotUri !== undefined) {

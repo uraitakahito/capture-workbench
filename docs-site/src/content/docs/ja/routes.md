@@ -172,7 +172,7 @@ capture-ledger が自分で書いた断りは、capture-ledger の本文のま�
 | 405 | method が違う。`/wacz/` のエンドポイント（検証は POST、他は GET）と、`/api/*`（GET だけ。書き込みのエンドポイントを除く） | `POST only / POST だけ`・`GET only … / GET だけ …`（`Allow` ヘッダつき） |
 | 413 | 書き込みのエンドポイントの本文が 1 MiB を超えた | `{"error":"body too large","params":{"limit":1048576}}` |
 | 415 | 書き込みのエンドポイントの `content-type` が JSON でない | `{"error":"json only"}` |
-| capture-ledger のまま | capture-ledger が断った（見てよくない archive の 404 など） | capture-ledger の本文 |
+| capture-ledger のまま | capture-ledger が断った（閲覧権限のない archive の 404 など） | capture-ledger の本文 |
 | 502 | capture-ledger か daemon に届かない | `{"error":"ledger unreachable","params":{"url":"…","cause":"…"}}` か `validator unreachable`。直すコマンドは、辞書の文が言う |
 | 502 | IdP に届かない、または IdP の discovery が失敗した | `{"error":"Cannot reach … / … に届かない (…)。…"}`。英語と日本語を並べ、直し方の 1 文つき |
 | 503 | `WORKBENCH_OIDC_ISSUER` と `WORKBENCH_OIDC_CLIENT_ID` の無い `/login` | `Sign-in is not configured: …` と `サインインの設定が無い —— …`（text） |

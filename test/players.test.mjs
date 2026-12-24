@@ -443,7 +443,7 @@ test("本数で出し分ける: 100 本まではそのまま・300 本までは�
 test("断られた訳は、状態ごとの字（413 は上限の数と、再生は今までどおり）", () => {
   assert.match(packRefusalText(413, 400), /300/);
   assert.match(packRefusalText(413, 400), /再生/);
-  assert.match(packRefusalText(404, 3), /見てよくない WACZ/);
+  assert.match(packRefusalText(404, 3), /閲覧権限のない WACZ/);
   assert.match(packRefusalText(503, 3), /ほかの落とし/);
   assert.match(packRefusalText(500, 3), /500/);
   inEnglish(() => assert.match(packRefusalText(413, 400), /at most 300/));

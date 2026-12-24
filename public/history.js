@@ -7,7 +7,7 @@
  * ここが決めるのは 2 つだけ:
  *
  *   - **行の印**（「1 つ前から」と「撮り方が替わった」）。届いた行の文字の digest と撮り方の digest を、隣どうしで見比べる。
- *     capture-ledger に数えさせない —— 数えさせると、見てよくない取り込みと同じ文字かどうかが漏れる。見えている行だけで言う
+ *     capture-ledger に数えさせない —— 数えさせると、閲覧権限のない取り込みと同じ文字かどうかが漏れる。見えている行だけで言う
  *   - **どの 2 本を選ぶか**。「前」は必ず「今」より古い、比べられる行
  *
  * **要約は証拠ではない。** 添え書きは変化の画面と同じ字（`changes.js` の `summaryLine`・`pageClaudeLine`）で、必ず
@@ -223,7 +223,7 @@ const saidOf = (body) => errorText(body) ?? t("common.noText");
 
 /**
  * 一覧と差分の読み取りの失敗の字。経路が無い 404（Fastify の文。古い capture-ledger）と、capture-ledger が自分で書く 404
- * （句は `not found`。取り込みが無い・見てよくない）を言い分ける。ほか（400 `invalid url`・422 `different url`・
+ * （句は `not found`。取り込みが無い・閲覧権限がない）を言い分ける。ほか（400 `invalid url`・422 `different url`・
  * 502 `storage unreachable`）は、状態の数と句の文（`errorText`）。
  */
 export const historyError = (status, body) => {

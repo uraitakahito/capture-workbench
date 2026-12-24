@@ -437,7 +437,7 @@ test("「entry は無い」でない 400 は終わりの合図にせず、理由
   const read = await readRecords(fetchJson, "a1");
   assert.deepEqual(read, { files: [], error: { status: 400, message: "could not open the source" } });
   assert.equal(calls.length, 1);
-  // 見てよくない WACZ（capture-ledger の 404）も理由
+  // 閲覧権限のない WACZ（capture-ledger の 404）も理由
   const denied = await readRecords(fakeFetch(() => ({ status: 404, body: { error: "not found" } })).fetchJson, "a1");
   assert.deepEqual(denied.error, { status: 404, message: "見つかりません" });
 });
