@@ -114,9 +114,11 @@ the crawl's bundle.
   Mac app); the outer file is not signed (check each inner WACZ's signature). The explanation is the link's title.
   On click it asks once, with HEAD, whether the file can be downloaded; if refused (it holds a WACZ you may not view,
   it is not reflected yet, or another download is running) it saves no file and shows the reason next to the link for
-  30 seconds. A row with more than 100 WACZ files reads "One WACZ ↓ (slow to open)" and says that opening the
+  30 seconds. An expired sign-in (401) goes to sign-in. The download itself is a GET in a hidden iframe, so a refusal
+  between the HEAD and the GET leaves the screen as it is and shows the reason the same way; while a download is
+  starting, a second click sends no second GET. A row with more than 100 WACZ files reads "One WACZ ↓ (slow to open)" and says that opening the
   downloaded file takes from a few seconds to about 20 seconds before a page shows (longer with many heavy indexes).
-  A row with more than 300 shows no link, but the limit and that the crawl still replays from the link beside it (the
+  A row with more than 300 shows no link, but text with the limit and that the crawl still replays from the links to its left (the
   ledger is what refuses; the row tells by its WACZ count). The rule is `packOf` in `public/players.js`, pinned by
   `test/players.test.mjs`.
 - **A version written mid-crawl says so.** While a crawl runs, ReplayWeb.page ↗ / Web Capture ↗ open the version the

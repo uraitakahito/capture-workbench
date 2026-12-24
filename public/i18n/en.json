@@ -274,7 +274,7 @@
   "crawls.pack.linkSlow": "One WACZ ↓ (slow to open)",
   "crawls.pack.title": "Downloads the crawl's {n} WACZ files, byte for byte, wrapped in one file (.multi.wacz). Open it with Web Capture (capture-player, or the Mac app). The outer file is not signed (check the signature of each inner WACZ).",
   "crawls.pack.slow": "Opening the downloaded file takes from a few seconds to about 20 seconds before a page shows (the viewer opens all {n} inner WACZ files; crawls with many heavy indexes take longer).",
-  "crawls.pack.tooMany": "One WACZ: cannot download {n} files (limit {limit})",
+  "crawls.pack.tooMany": "One WACZ: cannot download {n} files (limit {limit}; replay still works from the links to the left)",
   "crawls.pack.tooManyTitle": "One file holds at most {limit} WACZ files. Replaying the crawl still works as before, from this row's replay link.",
   "crawls.pack.notFound": "Could not download: it holds a WACZ you may not view, or was just captured and is not reflected yet (try again in a few seconds)",
   "crawls.pack.busy": "Another download is running. Try again when it finishes",

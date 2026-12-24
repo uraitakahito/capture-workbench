@@ -1819,6 +1819,9 @@ export const meOf = (groups, canSubmit = true) => ({
   },
 });
 
+/** 落とす GET だけを 503 で断る行（HEAD には 200）。HEAD と GET の間に断られた時の画面を見るため（CAPTURE-33）。 */
+const PACK_BUSY_ON_GET = new Set(["5b0c0003-6a1e-4000-8000-000000000003"]);
+
 const send = (res, status, body) => {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
   res.end(JSON.stringify(body));
@@ -2451,6 +2454,31 @@ const handle = (req, res, raw) => {
         (row) => spoken(row, lang),
       ),
     });
+    return;
+  }
+  // 1 つの WACZ に包んで落とす（capture-ledger v0.133.0 の GET /api/crawls/:id/replay-bundle/wacz。CAPTURE-33）。
+  // 代役は中身を作らず、小さな作り物のバイト列を attachment で返す。PACK_BUSY_ON_GET の行は、HEAD には 200 で答え、
+  // GET を 503（busy）で断る —— HEAD と GET の間にほかの落としが始まった時の、画面の扱いを手で見るため
+  const packed = /^\/api\/crawls\/([^/]+)\/replay-bundle\/wacz$/.exec(pathname);
+  if ((req.method === "GET" || req.method === "HEAD") && packed !== null) {
+    const crawl = s.crawls.find((x) => x.crawlId === packed[1]);
+    if (crawl?.replayBundle === undefined) {
+      send(res, 404, { error: "not found" });
+      return;
+    }
+    if (req.method === "GET" && PACK_BUSY_ON_GET.has(packed[1])) {
+      res.writeHead(503, { "content-type": "application/json; charset=utf-8", "retry-after": "30" });
+      res.end(JSON.stringify({ error: "busy", retryAfterSeconds: 30 }));
+      return;
+    }
+    const bytes = Buffer.from("sandbox: not a real WACZ\n");
+    res.writeHead(200, {
+      "content-type": "application/wacz",
+      "content-length": String(bytes.length),
+      "content-disposition": `attachment; filename="crawl-${packed[1]}-r${String(crawl.replayBundle.rev)}.multi.wacz"`,
+      "cache-control": "no-store",
+    });
+    res.end(req.method === "HEAD" ? undefined : bytes);
     return;
   }
   // このクロール専用の script 1 本（「欄に戻す」のエンドポイント）。受けた行と台本の行のどちらからでも引く

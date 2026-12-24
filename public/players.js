@@ -149,11 +149,29 @@ export const packOf = (crawl) => {
 
 /** 落とそうとして断られた時の字（HEAD の状態から）。 */
 export const packRefusalText = (status, count) => {
+  if (status === 0) return t("crawls.pack.failed", { status: "—", n: count ?? "?" });
   if (status === 413) return t("crawls.pack.tooManyTitle", { limit: PACK_LIMIT });
   if (status === 404) return t("crawls.pack.notFound");
   if (status === 503) return t("crawls.pack.busy");
   if (status === 403) return t("crawls.pack.forbidden");
   return t("crawls.pack.failed", { status, n: count ?? "?" });
+};
+
+/** capture-ledger の断りの本文の `error` と状態の対応（`src/api/replay-bundle.ts`）。 */
+const PACK_ERRORS = Object.freeze({ "not found": 404, "too many WACZ": 413, busy: 503 });
+
+/**
+ * 落とす GET が、file でなく断りの本文（JSON）で答えた時の訳（HEAD の後に断られた時）。本文が読めない・知らない
+ * `error` なら、落とせなかったとだけ言う。
+ */
+export const packRefusalFromBody = (body, count) => {
+  let error;
+  try {
+    error = JSON.parse(body)?.error;
+  } catch {
+    // JSON でない
+  }
+  return packRefusalText(Object.hasOwn(PACK_ERRORS, error) ? PACK_ERRORS[error] : 0, count);
 };
 
 /** クロールの行の合本の link の字。途中の版なら、番号と「途中」を言う。 */

@@ -274,7 +274,7 @@
   "crawls.pack.linkSlow": "1 つの WACZ ↓（開くのに時間がかかる）",
   "crawls.pack.title": "クロールの WACZ {n} 本を、バイトのまま包んだ 1 つの file（.multi.wacz）に落とします。開けるのは Web Capture（capture-player・Mac のアプリ）です。外は署名していません（中の WACZ の署名は、1 本ずつ確かめます）。",
   "crawls.pack.slow": "落とした file を開く時、ページが出るまで数秒から 20 秒ほどかかります（中の WACZ {n} 本をみな開くため。索引の重い取り込みが多いと、もっとかかります）。",
-  "crawls.pack.tooMany": "1 つの WACZ: {n} 本で落とせない（上限 {limit} 本）",
+  "crawls.pack.tooMany": "1 つの WACZ: {n} 本で落とせない（上限 {limit} 本・再生は左の link から今までどおり）",
   "crawls.pack.tooManyTitle": "1 つの file にできるのは WACZ {limit} 本までです。クロールの再生は、今までどおりこの行の再生の link から開けます。",
   "crawls.pack.notFound": "落とせませんでした: 見てよくない WACZ を含むか、取り込んだ直後で反映を待っています（数秒後にもう 1 度）",
   "crawls.pack.busy": "ほかの落としが流れています。終わってからもう 1 度押してください",

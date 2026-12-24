@@ -228,6 +228,7 @@ import {
   isPartialBundle,
   PACK_LIMIT,
   packOf,
+  packRefusalFromBody,
   packRefusalText,
   partialBundleNote,
   replayBundleFailure,
@@ -477,20 +478,67 @@ const linkCell = (href, text) => {
  * 描くたびに link の横に出す（CAPTURE-33）。
  */
 const packRefusals = new Map();
+/** 落としを始めている最中のクロール（HEAD の答えを待つ間・画面の外の GET が答えるまで）。2 度押しで GET を 2 つ打たない。 */
+const packing = new Set();
+
+/** 断りの訳を link の横に 30 秒出す。 */
+const refusePack = (crawlId, text) => {
+  packRefusals.set(crawlId, { text, until: Date.now() + 30_000 });
+  drawCrawls();
+};
 
 /**
  * 押した時に 1 度だけ、落とせるかを HEAD で訊いてから落とす。断られた答え（404・413・503 の JSON）を、file として
- * 保存させないため。落とすのは同じ URL への移動で、答えの `content-disposition`（attachment）で browser が保存する。
+ * 保存させないため。サインインが切れていれば（401）、ほかの頼みと同じくサインインへ回す（HEAD には本文が無いので
+ * `signInAgain` の道を通らない）。
+ *
+ * 落とすのは、見えない iframe の中の GET。答えの `content-disposition`（attachment）で browser が保存し、画面は
+ * そのまま。HEAD と GET の間に断られた時（ほかのタブが落とし始めた・取り込みが変わった）も、断りの JSON は iframe の
+ * 中に開くだけで、画面は替わらない —— その時は iframe の本文の `error` から訳を出す。
  */
 const startPack = async (crawlId, pack) => {
-  const res = await ask(pack.href, { method: "HEAD" });
-  if (res.ok) {
-    packRefusals.delete(crawlId);
-    location.assign(pack.href);
+  if (packing.has(crawlId)) return;
+  packing.add(crawlId);
+  let res;
+  try {
+    res = await ask(pack.href, { method: "HEAD" });
+  } catch {
+    packing.delete(crawlId);
+    refusePack(crawlId, packRefusalText(0, pack.count));
     return;
   }
-  packRefusals.set(crawlId, { text: packRefusalText(res.status, pack.count), until: Date.now() + 30_000 });
-  drawCrawls();
+  if (res.status === 401) {
+    packing.delete(crawlId);
+    location.assign(loginHref(here()));
+    return;
+  }
+  if (!res.ok) {
+    packing.delete(crawlId);
+    refusePack(crawlId, packRefusalText(res.status, pack.count));
+    return;
+  }
+  packRefusals.delete(crawlId);
+  const frame = document.createElement("iframe");
+  frame.hidden = true;
+  // 保存になった答えでは load が来ないことがある（browser 次第）。押せないままにしないよう、時間で外す
+  const done = () => {
+    packing.delete(crawlId);
+    setTimeout(() => frame.remove(), 1_000);
+  };
+  const timer = setTimeout(done, 10_000);
+  frame.onload = () => {
+    clearTimeout(timer);
+    let body = "";
+    try {
+      body = frame.contentDocument?.body?.textContent ?? "";
+    } catch {
+      // 読めない（上流の印で隔てられた）答え。断りとして扱う
+    }
+    done();
+    refusePack(crawlId, packRefusalFromBody(body, pack.count));
+  };
+  frame.src = pack.href;
+  document.body.append(frame);
 };
 
 /**

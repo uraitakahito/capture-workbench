@@ -23,6 +23,7 @@ import {
   PACK_LIMIT,
   PACK_SLOW,
   packOf,
+  packRefusalFromBody,
   packRefusalText,
 } from "../public/players.js";
 import { hitReplaywebHref } from "../public/search.js";
@@ -446,4 +447,16 @@ test("断られた訳は、状態ごとの字（413 は上限の数と、再生�
   assert.match(packRefusalText(503, 3), /ほかの落とし/);
   assert.match(packRefusalText(500, 3), /500/);
   inEnglish(() => assert.match(packRefusalText(413, 400), /at most 300/));
+});
+
+test("1 つの WACZ: 落とす GET が断りの本文で答えたら、本文の error から訳を出す（HEAD の後に断られた時）", () => {
+  assert.equal(packRefusalFromBody(JSON.stringify({ error: "busy", retryAfterSeconds: 30 }), 3), packRefusalText(503, 3));
+  assert.equal(packRefusalFromBody(JSON.stringify({ error: "not found" }), 3), packRefusalText(404, 3));
+  assert.equal(packRefusalFromBody(JSON.stringify({ error: "too many WACZ" }), 400), packRefusalText(413, 400));
+  // 知らない error・JSON でない・空（読めなかった）は、落とせなかったとだけ言う
+  for (const body of [JSON.stringify({ error: "store and ledger disagree" }), "<html>", ""]) {
+    assert.equal(packRefusalFromBody(body, 3), "落とせませんでした（—）");
+  }
+  // prototype の名を error に当てない
+  assert.equal(packRefusalFromBody(JSON.stringify({ error: "constructor" }), 3), "落とせませんでした（—）");
 });
