@@ -453,9 +453,11 @@ test("1 つの WACZ: 落とす GET が断りの本文で答えたら、本文の
   assert.equal(packRefusalFromBody(JSON.stringify({ error: "busy", retryAfterSeconds: 30 }), 3), packRefusalText(503, 3));
   assert.equal(packRefusalFromBody(JSON.stringify({ error: "not found" }), 3), packRefusalText(404, 3));
   assert.equal(packRefusalFromBody(JSON.stringify({ error: "too many WACZ" }), 400), packRefusalText(413, 400));
-  // 知らない error・JSON でない・空（読めなかった）は、落とせなかったとだけ言う
-  for (const body of [JSON.stringify({ error: "store and ledger disagree" }), "<html>", ""]) {
-    assert.equal(packRefusalFromBody(body, 3), "落とせませんでした（—）");
+  // 知らない error は、落とせなかったとだけ言う
+  assert.equal(packRefusalFromBody(JSON.stringify({ error: "store and ledger disagree" }), 3), "落とせませんでした（—）");
+  // error を持つ JSON でない（保存になった答えでも load を出す browser の空の本文・読めなかった）は、断りにしない
+  for (const body of ["", "<html>", "sandbox: not a real WACZ", JSON.stringify({ ok: true }), "null"]) {
+    assert.equal(packRefusalFromBody(body, 3), undefined);
   }
   // prototype の名を error に当てない
   assert.equal(packRefusalFromBody(JSON.stringify({ error: "constructor" }), 3), "落とせませんでした（—）");

@@ -161,16 +161,18 @@ export const packRefusalText = (status, count) => {
 const PACK_ERRORS = Object.freeze({ "not found": 404, "too many WACZ": 413, busy: 503 });
 
 /**
- * 落とす GET が、file でなく断りの本文（JSON）で答えた時の訳（HEAD の後に断られた時）。本文が読めない・知らない
- * `error` なら、落とせなかったとだけ言う。
+ * 落とす GET が、file でなく断りの本文（JSON）で答えた時の訳（HEAD の後に断られた時）。`error` を持つ JSON でなければ
+ * undefined —— 断りではない（保存になった答えでも load を出す browser では、iframe の本文は空）。知らない `error` なら、
+ * 落とせなかったとだけ言う。
  */
 export const packRefusalFromBody = (body, count) => {
   let error;
   try {
     error = JSON.parse(body)?.error;
   } catch {
-    // JSON でない
+    return undefined;
   }
+  if (typeof error !== "string") return undefined;
   return packRefusalText(Object.hasOwn(PACK_ERRORS, error) ? PACK_ERRORS[error] : 0, count);
 };
 

@@ -480,6 +480,8 @@ const linkCell = (href, text) => {
 const packRefusals = new Map();
 /** 落としを始めている最中のクロール（HEAD の答えを待つ間・画面の外の GET が答えるまで）。2 度押しで GET を 2 つ打たない。 */
 const packing = new Set();
+/** クロールごとの、落とす GET の iframe（次に落とす時に外す）。 */
+const packFrames = new Map();
 
 /** 断りの訳を link の横に 30 秒出す。 */
 const refusePack = (crawlId, text) => {
@@ -518,24 +520,25 @@ const startPack = async (crawlId, pack) => {
     return;
   }
   packRefusals.delete(crawlId);
+  // 前に落とした iframe は、ここで外す（HEAD が通った = 前の落としは capture-ledger の枠を返し終えている）。時間で外すと、
+  // 頭の遅い答えの頼みを取り消してしまう
+  packFrames.get(crawlId)?.remove();
   const frame = document.createElement("iframe");
   frame.hidden = true;
-  // 保存になった答えでは load が来ないことがある（browser 次第）。押せないままにしないよう、時間で外す
-  const done = () => {
-    packing.delete(crawlId);
-    setTimeout(() => frame.remove(), 1_000);
-  };
-  const timer = setTimeout(done, 10_000);
+  packFrames.set(crawlId, frame);
+  // 保存になった答えでは load が来ないことがある（browser 次第）。押せないままにしないよう、時間で押せるように戻す
+  const timer = setTimeout(() => packing.delete(crawlId), 10_000);
   frame.onload = () => {
     clearTimeout(timer);
+    packing.delete(crawlId);
     let body = "";
     try {
       body = frame.contentDocument?.body?.textContent ?? "";
     } catch {
-      // 読めない（上流の印で隔てられた）答え。断りとして扱う
+      // 読めない（上流の印で隔てられた）答え。断りかは分からないので、何も言わない
     }
-    done();
-    refusePack(crawlId, packRefusalFromBody(body, pack.count));
+    const text = packRefusalFromBody(body, pack.count);
+    if (text !== undefined) refusePack(crawlId, text);
   };
   frame.src = pack.href;
   document.body.append(frame);
