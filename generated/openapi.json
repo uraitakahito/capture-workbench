@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "description": "ブラウザから capture-workbench に送る HTTP リクエスト。既定の接続先は http://127.0.0.1:7080 です。\nHost は起動したポートの 127.0.0.1 または localhost に限ります。\n\n中継先の仕様は capture-ledger v0.130.0 です。サーバーがセッションからアクセストークンを付与します。配備によって利用可能な操作が異なります。",
+    "description": "ブラウザから capture-workbench に送る HTTP リクエスト。既定の接続先は http://127.0.0.1:7080 です。\nHost は起動したポートの 127.0.0.1 または localhost に限ります。\n\n中継先の仕様は capture-ledger v0.131.0 です。サーバーがセッションからアクセストークンを付与します。配備によって利用可能な操作が異なります。",
     "title": "capture-workbench",
     "version": "1"
   },
@@ -538,6 +538,14 @@
         ],
         "type": "object"
       },
+      "LedgerListArchivesComplete": {
+        "enum": [
+          "yes",
+          "no",
+          "unknown"
+        ],
+        "type": "string"
+      },
       "LedgerListArchivesResponseContent": {
         "properties": {
           "archives": {
@@ -545,10 +553,21 @@
               "$ref": "#/components/schemas/LedgerListArchivesArchivesItem"
             },
             "type": "array"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerListArchivesNext"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
-          "archives"
+          "archives",
+          "next"
         ],
         "type": "object"
       },
@@ -629,6 +648,21 @@
         ],
         "type": "object"
       },
+      "LedgerListArchivesNext": {
+        "properties": {
+          "before": {
+            "type": "string"
+          },
+          "beforeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "before",
+          "beforeId"
+        ],
+        "type": "object"
+      },
       "LedgerBadRequestResponseContent": {
         "properties": {
           "error": {
@@ -665,6 +699,34 @@
             "type": "string"
           },
           "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "LedgerGetArchiveResponseContent": {
+        "properties": {
+          "archive": {
+            "$ref": "#/components/schemas/LedgerListArchivesArchivesItem"
+          }
+        },
+        "required": [
+          "archive"
+        ],
+        "type": "object"
+      },
+      "LedgerNotFoundResponseContent": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "message": {
             "type": "string"
           }
         },
@@ -874,23 +936,6 @@
           "model",
           "promptVersion",
           "usd"
-        ],
-        "type": "object"
-      },
-      "LedgerNotFoundResponseContent": {
-        "properties": {
-          "error": {
-            "type": "string"
-          },
-          "hint": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "error"
         ],
         "type": "object"
       },
@@ -8282,7 +8327,7 @@
     },
     "/api/archives": {
       "get": {
-        "description": "閲覧できるアーカイブを取得します。before は取り込み日時のカーソルです。",
+        "description": "閲覧できるアーカイブを新しい順に取得します。before は取り込み日時のカーソルです。url・since・until・complete の絞りと、続き（next・beforeId）は、クロールを頼める人だけが使えます。頼めない人が絞りか beforeId を渡すと、空の一覧を返します。続きは next の before と beforeId を渡します。",
         "operationId": "ListArchives",
         "parameters": [
           {
@@ -8292,6 +8337,53 @@
             "schema": {
               "description": "RFC 3339 形式の日時。",
               "type": "string"
+            }
+          },
+          {
+            "description": "続きのカーソルの id。before と組で渡します（before より前か、同じ時刻でこの id より小さい行）。",
+            "in": "query",
+            "name": "beforeId",
+            "schema": {
+              "description": "続きのカーソルの id。before と組で渡します（before より前か、同じ時刻でこの id より小さい行）。",
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "撮った URL に含む字。大文字と小文字を区別しません。",
+            "in": "query",
+            "name": "url",
+            "schema": {
+              "description": "撮った URL に含む字。大文字と小文字を区別しません。",
+              "maxLength": 2048,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 形式の日時。撮った時刻がこの時刻か、より後の行。",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "description": "RFC 3339 形式の日時。撮った時刻がこの時刻か、より後の行。",
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 形式の日時。撮った時刻がこの時刻より前の行。",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "description": "RFC 3339 形式の日時。撮った時刻がこの時刻より前の行。",
+              "type": "string"
+            }
+          },
+          {
+            "description": "完全か。yes・no・unknown（分からない）。",
+            "in": "query",
+            "name": "complete",
+            "schema": {
+              "$ref": "#/components/schemas/LedgerListArchivesComplete"
             }
           },
           {
@@ -8408,6 +8500,147 @@
         "externalDocs": {
           "description": "capture-ledger API",
           "url": "https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/ListArchives"
+        }
+      }
+    },
+    "/api/archives/{id}": {
+      "get": {
+        "description": "閲覧できるアーカイブ 1 本を、一覧の行と同じ形（archive）で取得します。権限がない場合も404です。",
+        "operationId": "GetArchive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Accept-Language",
+            "description": "画面の言語。ja または en だけを転送します。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerGetArchiveResponseContent"
+                }
+              }
+            },
+            "description": "GetArchive 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerBadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LedgerUnauthorizedResponseContent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkbenchNotSignedInResponseContent"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized 401 response / セッションが無いか更新できません。login に移動してください。"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LedgerForbiddenResponseContent"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "error"
+                      ],
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "params": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden 403 response / Host が一致しません。"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerNotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "405": {
+            "description": "この経路では指定したメソッドを使えません。",
+            "headers": {
+              "Allow": {
+                "schema": {
+                  "type": "string",
+                  "const": "GET"
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "capture-ledger に接続できません。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbenchUpstreamFailureResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "アーカイブ"
+        ],
+        "externalDocs": {
+          "description": "capture-ledger API",
+          "url": "https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/GetArchive"
         }
       }
     },

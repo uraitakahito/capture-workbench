@@ -426,12 +426,13 @@ const SHOTS = [
   {
     name: "archives",
     path: "/archives",
-    box: "#face-archives table",
-    // 頭の 5 行の下で切る（行の下の端に合わせる）。行は撮った時の絵（60px。CAPTURE-432）で約 69px になり、見出し（約 36px）と
-    // 5 行で約 381px。上限はそこに少し足した値で、6 行目は入らない。代役の並びは撮った時刻の新しい順で、頭の 5 行に
+    // 表の上の絞り込みの欄（CAPTURE-25）も写す。欄の段（約 60px）の分だけ上限を足す
+    box: "#face-archives",
+    // 頭の 5 行の下で切る（行の下の端に合わせる）。行は撮った時の絵（60px。CAPTURE-432）で約 69px になり、欄と見出し（約 36px）と
+    // 5 行で約 450px。上限はそこに少し足した値で、6 行目は入らない。代役の並びは撮った時刻の新しい順で、頭の 5 行に
     // 伏せた応答・シークレット・絵・記録なし 2 本が並ぶ（sandbox/samples/SOURCE.md）
     snap: "#archives > tr",
-    maxHeight: 390,
+    maxHeight: 460,
     wide: true,
     // 検証の答えは行に残る（検証は画面で。CAPTURE-457）。検証するのは、写る 5 行の中の 2 本
     // （with-screenshots は問題なし、cdxj-length-mismatch は落ちた rule 1）。
@@ -439,6 +440,8 @@ const SHOTS = [
     prepare: async (page) => {
       await page.evaluate(() => {
         document.querySelector("main").style.overflowX = "visible";
+        // 箱は欄と表を包む section。表は section より広いので、section の幅を表に合わせる（右の列を切らない）
+        document.getElementById("face-archives").style.width = "max-content";
       });
       for (const file of ["with-screenshots.wacz", "cdxj-length-mismatch.wacz"]) await validateVia(page, file);
       await decodeLooks(page, "#archives");

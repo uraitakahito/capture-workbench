@@ -44,6 +44,7 @@ import { asTemplate, defaultIds, seedHosts } from "../public/start.js";
 import {
   archiveChangeOf,
   archiveRows,
+  archivesAnswer,
   catalogOf,
   changeDetail,
   changeRuns,
@@ -1247,6 +1248,37 @@ test("アーカイブの 1 行は、capture-ledger の /api/archives と同じ�
   }
   const bad = rows.find((row) => row.objectKey === "sandbox/datapackage-bad-hash.wacz");
   assert.equal(bad.waczComplete, false);
+});
+
+test("一覧の答えは、capture-ledger と同じく絞り・続き・門を持つ（CAPTURE-25）", () => {
+  const row = (n, over = {}) => ({
+    id: `a0000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    sourceUrl: `https://Site.test/${String(n)}`,
+    waczComplete: n % 3 === 0 ? null : n % 2 === 0,
+    capturedAt: new Date(Date.UTC(2026, 11, 1) - n * 3_600_000).toISOString(),
+    ...over,
+  });
+  const rows = Array.from({ length: 7 }, (_, i) => row(i + 1));
+  const q = (text) => new URLSearchParams(text);
+  // 絞り（大文字と小文字を区別しない・since は含み until は含まない・完全か）
+  assert.deepEqual(archivesAnswer(rows, q("url=site.TEST/7")).archives.map((r) => r.sourceUrl), ["https://Site.test/7"]);
+  const since = rows[2].capturedAt;
+  assert.deepEqual(archivesAnswer(rows, q(`since=${since}`)).archives.length, 3);
+  assert.deepEqual(archivesAnswer(rows, q(`until=${since}`)).archives.length, 4);
+  assert.deepEqual(archivesAnswer(rows, q("complete=unknown")).archives.map((r) => r.waczComplete), [null, null]);
+  // 続き: 印の行の後ろから。最後のページの next は null
+  const first = archivesAnswer(rows, q(""), { pageSize: 3 });
+  assert.equal(first.archives.length, 3);
+  assert.deepEqual(first.next, { before: rows[2].capturedAt, beforeId: rows[2].id });
+  const second = archivesAnswer(rows, q(new URLSearchParams(first.next).toString()), { pageSize: 3 });
+  assert.deepEqual(second.archives.map((r) => r.id), [rows[3].id, rows[4].id, rows[5].id]);
+  const third = archivesAnswer(rows, q(new URLSearchParams(second.next).toString()), { pageSize: 3 });
+  assert.deepEqual(third, { archives: [rows[6]], next: null });
+  // 門: 頼めない人の絞り・beforeId は空、絞らなければ頭のページで next は null
+  for (const text of ["url=site", "complete=no", `before=${since}&beforeId=${rows[2].id}`]) {
+    assert.deepEqual(archivesAnswer(rows, q(text), { canSubmit: false }), { archives: [], next: null }, text);
+  }
+  assert.deepEqual(archivesAnswer(rows, q(""), { canSubmit: false, pageSize: 3 }).next, null);
 });
 
 test("見えない行は一覧に出るが、署名は出ない", () => {

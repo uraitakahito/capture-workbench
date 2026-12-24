@@ -234,9 +234,11 @@ const SHOTS = resolve(ROOT, SHOTS_REL);
 // 2026-12-11 に全部の枠を 406 → 408 KB（CAPTURE-525 で申告の印を「席 swe-seat-1（申告）」から「セッション
 // capture-525-swe.1（申告）」にしたので、crawls が 24.6 → 25.8 KB、全部で 407.1 KB。同じ「増えた分を KB に切り上げて上げる・
 // 1 枚の枠は上げない」に従った）。
+// 2026-12-25 に全部の枠を 408 → 413 KB（CAPTURE-25 でアーカイブの画面に絞り込みの欄を足し、絵に欄の段を写したので、
+// archives が 16.8 → 21.8 KB、全部で 412.8 KB。同じ「増えた分を KB に切り上げて上げる・1 枚の枠は上げない」に従った）。
 // 上の「全部で …」と 1 枚ごとの KB は、どれもその回の値で、後の撮り直しで変わる（枠を上げない撮り直しは、ここに書かない）。
 // 今の合計は、site:check が最後の行（「絵 N 枚で … KB」）に出す。
-const BUDGET = { one: 39 * 1024, all: 408 * 1024 };
+const BUDGET = { one: 39 * 1024, all: 413 * 1024 };
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const manifest = JSON.parse(readFileSync(join(SHOTS, "shots.json"), "utf8"));
 const isShot = (name) => Object.hasOwn(manifest.shots, name);
