@@ -108,6 +108,17 @@ the crawl's bundle.
   words (`replayBundle.error`), and ReplayWeb.page ↗ / Web Capture ↗ keep opening the version written before, if there is
   one. The rules for these links are `replayBundleHref` in `public/players.js`, pinned by
   `test/players.test.mjs`.
+- **"One WACZ ↓" downloads the bundle packed into one file (CAPTURE-33).** It downloads, from the ledger's
+  `GET /api/crawls/:id/replay-bundle/wacz`, one file (`.multi.wacz`) that wraps the crawl's WACZ files byte for byte
+  in an uncompressed zip, pinned to the version the ledger points at. Open it with Web Capture (capture-player, or the
+  Mac app); the outer file is not signed (check each inner WACZ's signature). The explanation is the link's title.
+  On click it asks once, with HEAD, whether the file can be downloaded; if refused (it holds a WACZ you may not view,
+  it is not reflected yet, or another download is running) it saves no file and shows the reason next to the link for
+  30 seconds. A row with more than 100 WACZ files reads "One WACZ ↓ (slow to open)" and says that opening the
+  downloaded file takes from a few seconds to about 20 seconds before a page shows (longer with many heavy indexes).
+  A row with more than 300 shows no link, but the limit and that the crawl still replays from the link beside it (the
+  ledger is what refuses; the row tells by its WACZ count). The rule is `packOf` in `public/players.js`, pinned by
+  `test/players.test.mjs`.
 - **A version written mid-crawl says so.** While a crawl runs, ReplayWeb.page ↗ / Web Capture ↗ open the version the
   ledger has written so far. Pages captured in later levels are not in it, so a link to one ends
   in Not Found in replay. The links therefore read `ReplayWeb.page r1 (mid-crawl) ↗` and `Web Capture r1 (mid-crawl) ↗` (`r1（途中）↗` in the picture above), in the warning

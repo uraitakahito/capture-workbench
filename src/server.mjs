@@ -59,6 +59,7 @@ import {
   readBody,
   relay,
   relayFor,
+  isPackRoute,
   safePath,
   screenAnswer,
   spokenLanguage,
@@ -357,7 +358,9 @@ const server = createServer((request, reply) => {
 
   if (url.startsWith("/api/")) {
     // 読み取りのエンドポイントは GET だけ。ほかの method を GET として通すと、書けたように見えてしまう。
-    if (request.method !== "GET") {
+    // 1 つの WACZ に包んで落とす形（`lib.mjs` の `isPackRoute`）だけは HEAD も通す（画面が、押した時に落とせるかを訊く）
+    const head = request.method === "HEAD" && isPackRoute(url);
+    if (request.method !== "GET" && !head) {
       reply.writeHead(405, { allow: "GET", "content-type": "text/plain; charset=utf-8" });
       reply.end(
         "GET only (the write endpoints are POST /api/crawls, POST /api/crawls/:id/inline/:name/fix, POST /api/crawls/:id/failed, POST /api/capture-scripts/check, POST /api/schedules, POST /api/schedules/:id/<action>, POST /api/archives/:id/changes/summary, POST /api/robots-exemptions and POST /api/robots-exemptions/:id/revoke)\n" +
@@ -367,7 +370,7 @@ const server = createServer((request, reply) => {
     }
     // 節目のスクリーンショット（`lib.mjs` の `isScreenshotRoute`）だけはバイト列のまま、ほかは字のまま返す
     // 頼みの言語だけは運ぶ（`lib.mjs` の `spokenLanguage`）。capture-ledger が、失敗の文をその言語で返す
-    void toLedger(url, "GET", undefined, session, spokenLanguage(request.headers))
+    void toLedger(url, head ? "HEAD" : "GET", undefined, session, spokenLanguage(request.headers))
       .then((res) => relayFor(url)(reply, res))
       .catch((err) => {
         failed(reply, err);

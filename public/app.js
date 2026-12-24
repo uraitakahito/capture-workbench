@@ -226,6 +226,9 @@ import { diagnosisOf, diffOf, failedOnTypes, fixAnswer, hasErrorsIn, lacksValues
 import {
   awaitsFinalBundle,
   isPartialBundle,
+  PACK_LIMIT,
+  packOf,
+  packRefusalText,
   partialBundleNote,
   replayBundleFailure,
   replayBundleHref,
@@ -467,6 +470,66 @@ const linkCell = (href, text) => {
   const td = document.createElement("td");
   if (href !== undefined) td.append(link(href, text));
   return td;
+};
+
+/**
+ * 1 つの WACZ に包んで落とそうとして断られた訳（クロールごと・30 秒）。表は引くたびに作り直すので、ここに覚えて、
+ * 描くたびに link の横に出す（CAPTURE-33）。
+ */
+const packRefusals = new Map();
+
+/**
+ * 押した時に 1 度だけ、落とせるかを HEAD で訊いてから落とす。断られた答え（404・413・503 の JSON）を、file として
+ * 保存させないため。落とすのは同じ URL への移動で、答えの `content-disposition`（attachment）で browser が保存する。
+ */
+const startPack = async (crawlId, pack) => {
+  const res = await ask(pack.href, { method: "HEAD" });
+  if (res.ok) {
+    packRefusals.delete(crawlId);
+    location.assign(pack.href);
+    return;
+  }
+  packRefusals.set(crawlId, { text: packRefusalText(res.status, pack.count), until: Date.now() + 30_000 });
+  drawCrawls();
+};
+
+/**
+ * クロールの行の「1 つの WACZ に包んで落とす」（CAPTURE-33）。合本の無い行は undefined。本数が上限を超える行は、link の
+ * 代わりに訳（上限の数と、再生は今までどおりこの行の link から）。上限の手前の重い行は、落とした file を開く時に待つ
+ * ことを添える。
+ */
+const packElement = (crawl) => {
+  const pack = packOf(crawl);
+  if (pack === undefined) return undefined;
+  if (pack.kind === "too-many") {
+    const span = tag("span", t("crawls.pack.tooMany", { n: pack.count, limit: PACK_LIMIT }), "pack muted");
+    span.title = t("crawls.pack.tooManyTitle", { limit: PACK_LIMIT });
+    return span;
+  }
+  const a = document.createElement("a");
+  a.href = pack.href;
+  a.className = pack.kind === "slow" ? "pack slow" : "pack";
+  a.textContent = pack.kind === "slow" ? t("crawls.pack.linkSlow") : t("crawls.pack.link");
+  a.title = [
+    t("crawls.pack.title", { n: pack.count ?? "?" }),
+    ...(pack.kind === "slow" ? [t("crawls.pack.slow", { n: pack.count })] : []),
+  ].join("\n");
+  // 途中の版を包む時は、再生の link と同じ警告の色と説明（その版に入っていないページは、落とした file にも無い）
+  if (isPartialBundle(crawl)) {
+    a.classList.add("partial");
+    a.title += `\n${partialBundleNote()}`;
+  }
+  a.onclick = (event) => {
+    event.preventDefault();
+    void startPack(crawl.crawlId, pack);
+  };
+  const refusal = packRefusals.get(crawl.crawlId);
+  if (refusal !== undefined && Date.now() > refusal.until) packRefusals.delete(crawl.crawlId);
+  const live = packRefusals.get(crawl.crawlId);
+  if (live === undefined) return a;
+  const wrap = document.createElement("span");
+  wrap.append(a, " ", tag("span", live.text, "pack-refusal"));
+  return wrap;
 };
 
 /** クロールの合本を開く link。途中の版なら、警告の色と説明を付ける（字は呼び手が決める）。 */
@@ -1481,6 +1544,9 @@ const drawCrawls = () => {
       const replay = replayBundleHref(settings[viewer.setting], crawl.replayBundle);
       if (replay !== undefined) go.append(bundleLink(replay, replayBundleText(crawl, viewer), crawl));
     }
+    // 再生の link の後ろに、合本を 1 つの WACZ に包んで落とす link（CAPTURE-33）
+    const pack = packElement(crawl);
+    if (pack !== undefined) go.append(pack);
     row.append(go);
     // 押すと URL を替える（開く: /crawls/<id>・閉じる: /crawls）。開け閉めは route が URL から決める
     row.onclick = (event) => {

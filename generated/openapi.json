@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "description": "ブラウザから capture-workbench に送る HTTP リクエスト。既定の接続先は http://127.0.0.1:7080 です。\nHost は起動したポートの 127.0.0.1 または localhost に限ります。\n\n中継先の仕様は capture-ledger v0.131.0 です。サーバーがセッションからアクセストークンを付与します。配備によって利用可能な操作が異なります。",
+    "description": "ブラウザから capture-workbench に送る HTTP リクエスト。既定の接続先は http://127.0.0.1:7080 です。\nHost は起動したポートの 127.0.0.1 または localhost に限ります。\n\n中継先の仕様は capture-ledger v0.133.0 です。サーバーがセッションからアクセストークンを付与します。配備によって利用可能な操作が異なります。",
     "title": "capture-workbench",
     "version": "1"
   },
@@ -5055,6 +5055,29 @@
         ],
         "type": "object"
       },
+      "LedgerGetReplayBundleWaczOutputPayload": {
+        "contentEncoding": "byte",
+        "contentMediaType": "application/wacz+zip",
+        "description": "合本を包んだ 1 つの WACZ。",
+        "type": "string"
+      },
+      "LedgerTooLargeResponseContent": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
       "LedgerListDecisionsAction": {
         "enum": [
           "follow",
@@ -7250,6 +7273,7 @@
         "差分",
         "クロール",
         "トレース",
+        "再生",
         "利用者",
         "robots.txt の例外",
         "定期実行",
@@ -12580,6 +12604,201 @@
         "externalDocs": {
           "description": "capture-ledger API",
           "url": "https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/GetFailureScreenshot"
+        }
+      }
+    },
+    "/api/crawls/{id}/replay-bundle/wacz": {
+      "get": {
+        "description": "クロールの合本の 1 版を、1 つの WACZ（元の WACZ をバイトのまま包んだ無圧縮の zip。datapackage の profile は multi-wacz-package）にして流します。外は署名しません。中の WACZ の署名はバイトのまま効き、合本の replay.json・pages.json・replay-digest.json も中に入ります。入る WACZ を全部見てよい人だけが使えます（1 本でも見てよくなければ 404）。 版（rev）のほかにクエリの無い経路だけを、バイト列のまま転送します。HEAD も通します（大きさだけを訊く）。",
+        "operationId": "GetReplayBundleWacz",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "合本の版。省けば capture-ledger が今指す版。",
+            "in": "query",
+            "name": "rev",
+            "schema": {
+              "description": "合本の版。省けば capture-ledger が今指す版。",
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Accept-Language",
+            "description": "画面の言語。ja または en だけを転送します。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/wacz+zip": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerGetReplayBundleWaczOutputPayload"
+                }
+              }
+            },
+            "description": "GetReplayBundleWacz 200 response",
+            "headers": {
+              "content-length": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "content-disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "cache-control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerBadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LedgerUnauthorizedResponseContent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkbenchNotSignedInResponseContent"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized 401 response / セッションが無いか更新できません。login に移動してください。"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LedgerForbiddenResponseContent"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "error"
+                      ],
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "params": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden 403 response / Host が一致しません。"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerNotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "405": {
+            "description": "この経路では指定したメソッドを使えません。",
+            "headers": {
+              "Allow": {
+                "schema": {
+                  "type": "string",
+                  "const": "GET"
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerTooLargeResponseContent"
+                }
+              }
+            },
+            "description": "TooLarge 413 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LedgerUpstreamFailureResponseContent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkbenchUpstreamFailureResponseContent"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response / capture-ledger に接続できません。"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerUnavailableResponseContent"
+                }
+              }
+            },
+            "description": "Unavailable 503 response"
+          }
+        },
+        "tags": [
+          "再生"
+        ],
+        "externalDocs": {
+          "description": "capture-ledger API",
+          "url": "https://uraitakahito.github.io/capture-ledger/ja/api-reference/#operation/GetReplayBundleWacz"
         }
       }
     },

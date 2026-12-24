@@ -25,6 +25,7 @@ description: workbench の認証、capture-ledger へ中継するリクエスト
 | [`POST /api/robots-exemptions`](/api-reference/#operation/CreateExemption) | capture-ledger へ（書き込み。robots.txt の例外を登録する） |
 | [`POST /api/robots-exemptions/:id/revoke`](/api-reference/#operation/RevokeExemption) | capture-ledger へ（書き込み。robots.txt の例外を取り消す） |
 | [`GET /api/archives/:id/screenshots/:stage`](/api-reference/#operation/GetScreenshot) | capture-ledger へ素通し（節目のスクリーンショット。字でなく WebP のバイト列のまま通す） |
+| [`GET /api/crawls/:id/replay-bundle/wacz?rev=`](/api-reference/#operation/GetReplayBundleWacz) | capture-ledger へ素通し（クロールの合本を 1 つの WACZ に包んだ file。バイト列のまま、file の名 `content-disposition` ごと通す。HEAD も通す） |
 | `/api/*`（ほか） | capture-ledger へ素通し（GET だけ） |
 | `/wacz/:id/…` | capture-ledger に署名をもらい、daemon へ |
 | 画面の path への `GET`（`/crawls`・`/crawls/<id>`・`/trace/…`・`/archive/…` など。頭の語は `public/paths.js` の `SCREENS`） | `public/index.html`。画面が path から開く（サインインの設定が在ってセッションが無ければ、`/login?back=<path>` へ回す） |
@@ -99,8 +100,9 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
   refresh token でも取れなければセッションを消し、401（`sign-in expired`。画面の字は「サインインが切れました」）でサインインし直してもらいます。
 - capture-ledger の答えは、状態と `content-type` と本文をそのまま返します。
   本文は字として読んで返します。
-- **例外は、節目のスクリーンショットの `GET /api/archives/:id/screenshots/:stage` だけ。**
-  答えは WebP のバイト列なので、字として読まず、状態と見出し（下の[通すヘッダ](#通すヘッダ)の allowlist）と本文のバイト列をそのまま流します。
+- **例外は 2 つ: 節目のスクリーンショットの `GET /api/archives/:id/screenshots/:stage` と、1 つの WACZ に包んで落とす `GET /api/crawls/:id/replay-bundle/wacz`（版の `rev` のほかに query の無い形）。**
+  1 つの WACZ の答えは数 GB になりうるので、流したまま通し、capture-ledger が途中で切れたら、中継の答えも閉じずに壊します（受け手は `content-length` より短い物を、完成した file にしません）。HEAD も通します。
+  スクリーンショットの答えは WebP のバイト列なので、字として読まず、状態と見出し（下の[通すヘッダ](#通すヘッダ)の allowlist）と本文のバイト列をそのまま流します。
   字として読むと、UTF-8 として読めないバイトが置き換わり、絵が壊れます。
   形は `src/lib.mjs` の `isScreenshotRoute` に在ります。id は 36 字の 16 進の数字とハイフン、時点は `after-load` と `after-capture-scripts` だけ（capture-ledger v0.120.0 から。古い取り込みの時点も、capture-ledger はこの名で答えます）で、query も末尾の足しも `%` も通しません（通らない形は、ほかと同じく字として素通しします）。
   アーカイブの一覧とページの表の「見た目」（[画面](/screens/)）が `<img>` で引きます。

@@ -25,6 +25,7 @@ The [API reference](/api-reference/) lists each read operation grouped together 
 | [`POST /api/robots-exemptions/:id/revoke`](/api-reference/#operation/RevokeExemption) | the ledger (writes: revokes a robots.txt exemption) |
 | [`POST /api/capture-scripts/check`](/api-reference/#operation/CheckScript) | the ledger (asks what an inline script declares; writes nothing, and goes through the same checks because the source travels in the body) |
 | [`GET /api/archives/:id/screenshots/:stage`](/api-reference/#operation/GetScreenshot) | passed through to the ledger (a stage screenshot; passes as WebP bytes, not as text) |
+| [`GET /api/crawls/:id/replay-bundle/wacz?rev=`](/api-reference/#operation/GetReplayBundleWacz) | passed through to the ledger (the crawl's replay bundle packed into one WACZ; passes as bytes, with its file name in `content-disposition`; HEAD too) |
 | `/api/*` (the rest) | passed through to the ledger (GET only) |
 | `/wacz/:id/…` | signed by the ledger, then answered by the daemon |
 | `GET` a view's path (`/crawls`, `/crawls/<id>`, `/trace/…`, `/archive/…`, … — the first word is one of `SCREENS` in `public/paths.js`) | `public/index.html`, which opens the view from the path (when the sign-in is configured and there is no session, a redirect to `/login?back=<path>`) |
@@ -120,7 +121,11 @@ cannot call it directly, the server relays it to make it same-origin.
   (`sign-in expired`, which the page words as `The sign-in has expired`) that sends you to sign in again.
 - The ledger's status, `content-type` and body are returned as they are. The body is read as
   text.
-- **The one exception is the stage screenshot, `GET /api/archives/:id/screenshots/:stage`.** Its
+- **There are two exceptions: the stage screenshot, `GET /api/archives/:id/screenshots/:stage`, and the
+  download of one WACZ, `GET /api/crawls/:id/replay-bundle/wacz` (with no query but the version `rev`).** The one WACZ
+  can run to gigabytes, so it is streamed through; if the ledger cuts off part-way, the relayed answer is broken rather
+  than closed (the receiver does not take something shorter than `content-length` for a finished file). HEAD passes too.
+  The screenshot's
   answer is WebP bytes, so it is not read as text: the status, the headers (the allowlist in
   [Headers that pass](#headers-that-pass)) and the bytes of the body stream through as they are.
   Read as text, the bytes that are not valid UTF-8 would be replaced and the picture broken. The

@@ -85,6 +85,13 @@ capture-ledger がクロールの合本を書いていれば、隣の「ReplayWe
   合本の無いクロール（まだ何も撮っていない・合本を書かない capture-ledger）の行には出ません。
   capture-ledger は、合本を書けなくてもクロールを止めません。開いた行の先頭に書けなかった理由を capture-ledger の文のまま（`replayBundle.error`）出し、ReplayWeb.page ↗・Web Capture ↗ は前に書けた版があればそれを開きます。
   決まりは `public/players.js` の `replayBundleHref` で、`test/players.test.mjs` が固定しています。
+- **「1 つの WACZ ↓」は、合本を 1 つの file に包んで落とす（CAPTURE-33）。**
+  クロールの WACZ をバイトのまま無圧縮の zip に包んだ 1 つの file（`.multi.wacz`）を、capture-ledger の `GET /api/crawls/:id/replay-bundle/wacz` から落とします。版は capture-ledger が今指す版に固めます。
+  開けるのは Web Capture（capture-player・Mac のアプリ）で、外は署名していません（中の WACZ の署名は 1 本ずつ確かめます）。字の説明は link の title に出します。
+  押した時に 1 度だけ HEAD で落とせるかを訊き、断られたら（見てよくない WACZ を含む・反映を待っている・ほかの落としが流れている）、file を保存させずに、link の横に訳を 30 秒出します。
+  WACZ が 100 本を超える行は字を「1 つの WACZ ↓（開くのに時間がかかる）」にし、落とした file を開く時にページが出るまで数秒から 20 秒ほど待つことを添えます（索引の重い取り込みが多いと、もっとかかります）。
+  300 本を超える行は link を出さず、上限の数と、クロールの再生は今までどおり隣の link から開けることを出します（断るのは capture-ledger で、本数は行の WACZ の数で見分けます）。
+  決まりは `public/players.js` の `packOf` で、`test/players.test.mjs` が固定しています。
 - **途中の版は、字で言う。**
   走行中の行の ReplayWeb.page ↗・Web Capture ↗ は、その時点で capture-ledger が書けた途中の版を開きます。
   後の段で撮るページはまだ入っていないので、そのページへのリンクは replay で Not Found になります。

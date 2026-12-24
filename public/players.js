@@ -124,6 +124,38 @@ export const VIEWERS = [
 /** 再生の link の字。 */
 export const viewerText = (viewer) => `${viewer.label} ↗`;
 
+/**
+ * 1 つの WACZ に包めるのは、この本数まで（capture-ledger の `DEFAULT_MAX_MEMBERS`。CAPTURE-33 の Product Manager の決め）。
+ * 超える版は capture-ledger が断る（413）ので、画面は link の代わりに訳を出す。
+ */
+export const PACK_LIMIT = 300;
+/** これを超える本数では、落とした file を開く時に待つことを添える（同じ決め）。 */
+export const PACK_SLOW = 100;
+
+/**
+ * クロールの合本を 1 つの WACZ に包んで落とす（CAPTURE-33）。行き先は workbench の中継（`/api/crawls/<id>/replay-bundle/wacz?rev=…`）
+ * で、版は capture-ledger が今指す版に固定する（押した後に版が進んでも、見ていた版を落とす）。合本の無い行は undefined。
+ * 本数は行の WACZ の数（`waczCount`。合本は記録 0 の WACZ を外すので、合本の本数はこれ以下）で見分ける —— 上限で断るかを
+ * 決めるのは capture-ledger。
+ */
+export const packOf = (crawl) => {
+  const key = bundleKeyOf(crawl.replayBundle);
+  if (key === undefined) return undefined;
+  const count = typeof crawl.waczCount === "number" ? crawl.waczCount : undefined;
+  const href = `/api/crawls/${encodeURIComponent(crawl.crawlId)}/replay-bundle/wacz?rev=${String(crawl.replayBundle.rev)}`;
+  const kind = count !== undefined && count > PACK_LIMIT ? "too-many" : count !== undefined && count > PACK_SLOW ? "slow" : "ok";
+  return { href, kind, count };
+};
+
+/** 落とそうとして断られた時の字（HEAD の状態から）。 */
+export const packRefusalText = (status, count) => {
+  if (status === 413) return t("crawls.pack.tooManyTitle", { limit: PACK_LIMIT });
+  if (status === 404) return t("crawls.pack.notFound");
+  if (status === 503) return t("crawls.pack.busy");
+  if (status === 403) return t("crawls.pack.forbidden");
+  return t("crawls.pack.failed", { status, n: count ?? "?" });
+};
+
 /** クロールの行の合本の link の字。途中の版なら、番号と「途中」を言う。 */
 export const replayBundleText = (crawl, viewer) =>
   isPartialBundle(crawl)
