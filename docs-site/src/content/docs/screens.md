@@ -733,8 +733,9 @@ for actions.
   more — and when the state cannot be read. It cannot be dismissed. A failure goes away when the next
   run captures, a late run when it starts, and a long run when it ends or is closed (fixing the cause
   does not clear it before then; a failure also disappears while the next run is running, and comes
-  back if that run fails). The tab carries the number of schedules in those three states (a stalled
-  summary from [Changes](#changes) is not counted).
+  back if that run fails). The tab carries the number of schedules in those three states. A schedule
+  whose summary of the change has stalled is not on the band; it is counted in amber on the Changes
+  tab ([Changes](#changes)).
 - **Queueing does not show on the band.** Only one crawl runs at a time, so a due schedule waits for
   a running crawl, and for 10 minutes (quiet) after the ledger starts and after the latest crawl. The
   due time does not move while it waits, and the run starts afterwards.
@@ -789,8 +790,12 @@ opens the run; **← Change list** (← 変化の一覧) goes back.
 - **Three weights:** nothing that matters (only a time moved; green), a small change (a promotion swapped; amber),
   and a change of content (an article or a fact; blue). Claude decides and can be wrong; the diff stays.
 - **Quotes that are not in the diff are marked** in red with `(not in the diff)` (（差分に無い）).
-- **A stalled summary shows on the band** — when the latest run's summary hits the monthly limit, or
-  failed three times. A change of content itself never raises the band.
+- **A stalled summary is counted in amber on the Changes tab** — the schedules whose latest run's
+  summary hit the monthly limit, or failed (Claude did not answer three times, refused, or rejected the
+  key or permission). It is not on the red band on every view: the band is only for runs that did not
+  capture, since a summary is Claude's reading, not evidence, and the diff and the captures stay. The
+  count goes away when the next run's summary goes through or its pages are the same as before (and
+  while the next run is running). A change of content itself is never counted.
 - **Pages with a WACZ you may not view are left out.**
 - **It is fetched when opened**, not polled: runs change a few times a day.
 
