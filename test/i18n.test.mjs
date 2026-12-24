@@ -112,7 +112,7 @@ test("t: 鍵をいまの言語の文にし、値を埋める。辞書に無い�
 
 test("t: 値を渡し忘れると投げる（黙って空の字にしない）", () => {
   assert.throws(() => t("check.verdict.failed"), /n/);
-  assert.throws(() => inEnglish(() => t("crawls.state.withFailed", { state: "Completed" })), /n/);
+  assert.throws(() => inEnglish(() => t("crawls.state.partly", { state: "Completed" })), /n/);
 });
 
 test("数は桁を区切らずに埋める（区切るのは count() だけ）", () => {
@@ -124,9 +124,13 @@ test("数は桁を区切らずに埋める（区切るのは count() だけ）",
 
 test("英語の単数と複数", () => {
   const failed = (n) => stateOf({ state: "succeeded", stopReason: "completed", maxDepth: 2, pagesFailed: n }).text;
-  assert.equal(failed(1), "完走・1 枚取れず");
-  assert.equal(inEnglish(() => failed(1)), "Completed · 1 page failed");
-  assert.equal(inEnglish(() => failed(2)), "Completed · 2 pages failed");
+  assert.equal(failed(1), "一部成功・完走・1 枚取れず");
+  assert.equal(inEnglish(() => failed(1)), "Partial · Completed · 1 page failed");
+  assert.equal(inEnglish(() => failed(2)), "Partial · Completed · 2 pages failed");
+  // 数の無い成功と、知らない理由の「一部成功」は、別の鍵の文
+  assert.equal(inEnglish(() => failed(0)), "Succeeded · Completed");
+  const odd = { state: "succeeded", stopReason: "paused", maxDepth: 2, pagesFailed: 1 };
+  assert.equal(inEnglish(() => stateOf(odd).text), "Partial (paused) · 1 page failed");
   assert.deepEqual(inEnglish(() => statsOf({ stats: { warcRecordCount: 1 } })), ["WARC 1 record"]);
   assert.deepEqual(inEnglish(() => statsOf({ stats: { warcRecordCount: 0 } })), ["WARC 0 records"]);
   assert.equal(

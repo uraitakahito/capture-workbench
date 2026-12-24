@@ -37,7 +37,7 @@ workbench は続きを取りに行きません。
 状態・id の先頭 8 文字・始めた人と組織・起点の URL・撮れた数・リンクの数・WACZ の数・かかった時間が並び、右端の「run ↗」が Windmill の run を新しいタブで開きます。
 capture-ledger がクロールの合本を書いていれば、隣の「ReplayWeb.page ↗」と「Web Capture ↗」が、クロールを 1 つのアーカイブとして replay で開きます。
 
-![クロールの画面の表。走行中・完走・打ち切り・失敗の行が並び、合本の在るクロールの行は run ↗ の隣に ReplayWeb.page ↗・Web Capture ↗ が付いている。走行中の行の字は ReplayWeb.page r1（途中）↗ と Web Capture r1（途中）↗](../../../assets/screens/crawls.webp)
+![クロールの画面の表。走行中・成功（このページだけ・打ち切り・リンクなし・完走）・失敗の行が並び、合本の在るクロールの行は run ↗ の隣に ReplayWeb.page ↗・Web Capture ↗ が付いている。走行中の行の字は ReplayWeb.page r1（途中）↗ と Web Capture r1（途中）↗](../../../assets/screens/crawls.webp)
 
 ① 状態\
 ② run の行き先
@@ -306,10 +306,10 @@ capture-ledger がクロールの合本を書いていれば、隣の「ReplayWe
 
 `state` だけでは足りません。
 `succeeded` には、全部を辿り終えた完走と、深さや枚数の上限で切った打ち切りが混ざっています。
-workbench は `stopReason` と合わせて「完走」「打ち切り (深さ)」のように言い分け、知らない `stopReason` は括弧に入れてそのまま見せます。
-深さ 0 のクロールは、辿らないと頼んだのだから打ち切りではないので、リンクが残っていても「このページだけ」と言います（capture-ledger の一覧の `maxDepth`）。
-辿るよう頼んだのに、規則が通したリンクが 1 本も無かったクロールは「リンクなし」（注意の色）です（capture-ledger の `no_links`）。起点から 1 歩も進めなかったことを、緑の「完走」と分けて見せます。
-取れなかったページがあれば「完走・2 枚取れず」のように数（capture-ledger の `pagesFailed`）を添え、全部を辿っていても緑にしません。
+workbench は、成功で終わったクロールの頭に「成功」と付け、`stopReason` と合わせて「成功・完走」「成功・打ち切り (深さ)」のように言い分けます。知らない `stopReason` は「成功 (…)」と、括弧に入れてそのまま見せます。
+深さ 0 のクロールは、辿らないと頼んだのだから打ち切りではないので、リンクが残っていても「成功・このページだけ」と言います（capture-ledger の一覧の `maxDepth`）。
+辿るよう頼んだのに、規則が通したリンクが 1 本も無かったクロールは「成功・リンクなし」（注意の色）です（capture-ledger の `no_links`）。起点から 1 歩も進めなかったことを、緑の「成功・完走」と分けて見せます。
+取れなかったページがあれば「成功」と言い切らず、「一部成功・完走・2 枚取れず」のように数（capture-ledger の `pagesFailed`）を添え、全部を辿っていても緑にしません。
 1 枚も撮れなかったクロールは capture-ledger が `failed` で締めるので、「失敗」です。
 
 言い分けの規則は `public/format.js` の `stateOf` で、`test/format.test.mjs` が固定しています。

@@ -133,9 +133,10 @@ docs が 1 つの物に 2 つの語を当てていた所は、辞書で 1 つに
 | --- | --- | --- | --- |
 | `common.tab.*` | クロール・新しいクロール・定期実行・変化・アーカイブ・検索・Capture scripts・robots.txt の例外 | Crawls・New crawl・Schedules・Changes・Archives・Search・Capture scripts・robots.txt exemptions | 見出しとボタンは、頭の 1 語だけ大文字 |
 | `crawls.state.running` | 走行中 | Running | |
+| `crawls.state.succeeded` | 成功・完走 | Succeeded · Completed | 成功で終わったクロールの頭。後ろに、下の `completed` などが入る |
 | `crawls.state.completed` | 完走 | Completed | capture-ledger の `stopReason` が `completed`。finished は、終わった行の全部を指す |
 | `crawls.state.maxDepth` | 打ち切り (深さ) | Cut (depth) | `crawls.state.maxPages` は Cut (pages) |
-| `crawls.state.withFailed` | ・2 枚取れず | · 2 pages failed | capture-ledger の欄が `pagesFailed` |
+| `crawls.state.partly` | 一部成功・完走・2 枚取れず | Partial · Completed · 2 pages failed | 取れなかったページが在る成功。capture-ledger の欄が `pagesFailed` |
 | `crawls.state.pageOnly` | このページだけ | This page only | |
 | `archives.check.*` | 問題なし・失敗 1・警告 3・検証できず | No problems・1 failure・3 warnings・Could not validate | クロールは Failed、検証は failures |
 | `start.tab.inline` | このクロール専用の script | Your script | inline は id（`inline-<名前>`）と API の話にだけ使う |

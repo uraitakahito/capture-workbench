@@ -186,9 +186,10 @@ had used two words for one thing, the dictionary takes one.
 | --- | --- | --- | --- |
 | `common.tab.*` | クロール・新しいクロール・定期実行・変化・アーカイブ・検索・Capture scripts・robots.txt の例外 | Crawls, New crawl, Schedules, Changes, Archives, Search, Capture scripts, robots.txt exemptions | sentence case, as every heading and button |
 | `crawls.state.running` | 走行中 | Running | |
+| `crawls.state.succeeded` | 成功・完走 | Succeeded · Completed | the start of a crawl that ended in success; `completed` and the others below go after it |
 | `crawls.state.completed` | 完走 | Completed | the ledger's `stopReason` is `completed`; "finished" is any row that has ended |
 | `crawls.state.maxDepth` | 打ち切り (深さ) | Cut (depth) | `crawls.state.maxPages` is Cut (pages) |
-| `crawls.state.withFailed` | ・2 枚取れず | · 2 pages failed | the ledger's field is `pagesFailed` |
+| `crawls.state.partly` | 一部成功・完走・2 枚取れず | Partial · Completed · 2 pages failed | a success with pages that could not be fetched; the ledger's field is `pagesFailed` |
 | `crawls.state.pageOnly` | このページだけ | This page only | |
 | `archives.check.*` | 問題なし・失敗 1・警告 3・検証できず | No problems, 1 failure, 3 warnings, Could not validate | a crawl is Failed; a validation has failures |
 | `start.tab.inline` | このクロール専用の script | Your script | "inline" is kept for the id (`inline-<name>`) and the API |

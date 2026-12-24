@@ -11,6 +11,10 @@ import { t } from "./i18n.js";
 /**
  * クロールの状態を、**言葉にする**。
  *
+ * **成功で終わったクロールは、頭に「成功」と言う**（CAPTURE-74）。「完走」「このページだけ」だけでは、成功したのかが
+ * 読めない。`succeeded` でも取れなかったページが在れば「一部成功」—— 30 枚のうち 1 枚だけ撮れたクロールも `succeeded` なので、
+ * 「成功」と言い切らない（定期実行の「一部失敗」と同じ線引き）。
+ *
  * **`state` だけでは足りない。** `succeeded` は「1 枚以上撮れた」で（1 枚も撮れなければ capture-ledger が `failed` で
  * 締める。capture-ledger v0.77.0）、全部を辿った完走と、上限で切った打ち切りが混ざる。`max_depth`・`max_pages` が
  * 立つのは、まだ撮っていないリンクが残っていたときだけ（capture-ledger v0.83.0）。
@@ -21,15 +25,16 @@ import { t } from "./i18n.js";
  * **深さ 0 のクロールは「このページだけ」と言う。** 辿らないと頼んだのだから、リンクが残っていても打ち切りでは
  * ない。行の `maxDepth` で決める。
  *
- * **全部を辿っても、取れなかったページがあれば緑にしない。** 数を添える（`pagesFailed`）。緑の「完走」は、
+ * **全部を辿っても、取れなかったページがあれば緑にしない。** 数を添える（`pagesFailed`）。緑の「成功・完走」は、
  * 頼んだ物が全部撮れたときだけ。知らない `stopReason` は、括弧に入れてそのまま見せる。
  */
 export const stateOf = (crawl) => {
   if (crawl.state === "running") return { text: t("crawls.state.running"), kind: "run" };
   if (crawl.state !== "succeeded") return { text: t("crawls.state.failed"), kind: "bad" };
   const whole = crawl.pagesFailed === 0;
-  /** 取れなかったページが在れば、状態の後ろに数を添える。 */
-  const said = (state) => (whole ? state : t("crawls.state.withFailed", { state, n: crawl.pagesFailed }));
+  /** 頭に「成功」を付ける。取れなかったページが在れば「一部成功」にし、後ろに数を添える。 */
+  const said = (state) =>
+    whole ? t("crawls.state.succeeded", { state }) : t("crawls.state.partly", { state, n: crawl.pagesFailed });
   if (crawl.maxDepth === 0) {
     return { text: said(t("crawls.state.pageOnly")), kind: whole ? "ok" : "warn" };
   }
@@ -39,7 +44,11 @@ export const stateOf = (crawl) => {
   }
   if (crawl.stopReason === "max_depth") return { text: said(t("crawls.state.maxDepth")), kind: "warn" };
   if (crawl.stopReason === "max_pages") return { text: said(t("crawls.state.maxPages")), kind: "warn" };
-  return { text: said(t("crawls.state.other", { reason: String(crawl.stopReason) })), kind: "warn" };
+  const reason = String(crawl.stopReason);
+  const other = whole
+    ? t("crawls.state.other", { reason })
+    : t("crawls.state.otherPartly", { reason, n: crawl.pagesFailed });
+  return { text: other, kind: "warn" };
 };
 
 /**
