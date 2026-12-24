@@ -12,18 +12,18 @@ import {
 
 const crawl = (state, stopReason, pagesFailed = 0) => ({ state, stopReason, pagesFailed });
 
-test("完走と打ち切りを、同じ「成功」にしない", () => {
-  assert.equal(stateOf(crawl("succeeded", "completed")).text, "完走");
-  assert.equal(stateOf(crawl("succeeded", "max_depth")).text, "打ち切り (深さ)");
-  assert.equal(stateOf(crawl("succeeded", "max_pages")).text, "打ち切り (枚数)");
+test("成功は「成功」と言い、完走と打ち切りを言い分ける", () => {
+  assert.equal(stateOf(crawl("succeeded", "completed")).text, "成功・完走");
+  assert.equal(stateOf(crawl("succeeded", "max_depth")).text, "成功・打ち切り (深さ)");
+  assert.equal(stateOf(crawl("succeeded", "max_pages")).text, "成功・打ち切り (枚数)");
   // 色も分ける —— 完走だけが緑。
   assert.equal(stateOf(crawl("succeeded", "completed")).kind, "ok");
   assert.equal(stateOf(crawl("succeeded", "max_depth")).kind, "warn");
 });
 
-test("辿るよう頼んだのにリンクが無かったクロールは「リンクなし」と言い、緑にしない", () => {
-  assert.deepEqual(stateOf(crawl("succeeded", "no_links")), { text: "リンクなし", kind: "warn" });
-  assert.equal(stateOf(crawl("succeeded", "no_links", 1)).text, "リンクなし・1 枚取れず");
+test("辿るよう頼んだのにリンクが無かったクロールは「成功・リンクなし」と言い、緑にしない", () => {
+  assert.deepEqual(stateOf(crawl("succeeded", "no_links")), { text: "成功・リンクなし", kind: "warn" });
+  assert.equal(stateOf(crawl("succeeded", "no_links", 1)).text, "一部成功・リンクなし・1 枚取れず");
 });
 
 test("知らない stopReason は、そのまま見せる（緑にしない）", () => {
@@ -32,18 +32,18 @@ test("知らない stopReason は、そのまま見せる（緑にしない）",
   assert.notEqual(odd.kind, "ok");
 });
 
-test("取れなかったページがあれば数を添え、全部を辿っても緑にしない", () => {
+test("取れなかったページがあれば「一部成功」と言って数を添え、全部を辿っても緑にしない", () => {
   assert.deepEqual(stateOf(crawl("succeeded", "completed", 2)), {
-    text: "完走・2 枚取れず",
+    text: "一部成功・完走・2 枚取れず",
     kind: "warn",
   });
-  assert.equal(stateOf(crawl("succeeded", "max_depth", 1)).text, "打ち切り (深さ)・1 枚取れず");
-  assert.equal(stateOf(crawl("succeeded", "max_pages", 3)).text, "打ち切り (枚数)・3 枚取れず");
-  assert.equal(stateOf(crawl("succeeded", "なにか新しい理由", 1)).text, "成功 (なにか新しい理由)・1 枚取れず");
+  assert.equal(stateOf(crawl("succeeded", "max_depth", 1)).text, "一部成功・打ち切り (深さ)・1 枚取れず");
+  assert.equal(stateOf(crawl("succeeded", "max_pages", 3)).text, "一部成功・打ち切り (枚数)・3 枚取れず");
+  assert.equal(stateOf(crawl("succeeded", "なにか新しい理由", 1)).text, "一部成功 (なにか新しい理由)・1 枚取れず");
 });
 
-test("取れなかったページが無ければ、緑の完走のまま", () => {
-  assert.deepEqual(stateOf(crawl("succeeded", "completed", 0)), { text: "完走", kind: "ok" });
+test("取れなかったページが無ければ、緑の「成功・完走」", () => {
+  assert.deepEqual(stateOf(crawl("succeeded", "completed", 0)), { text: "成功・完走", kind: "ok" });
 });
 
 test("リンクの数は、1 枚でも撮れていれば数のまま（0 も 0 と言う）", () => {
@@ -55,19 +55,19 @@ test("1 枚も撮れていなければ、リンクの数は − で、0 本だ�
   assert.equal(linksOf({ pagesCaptured: 0, pagesDiscovered: 0 }), "−");
 });
 
-test("深さ 0 のクロールは、理由によらず「このページだけ」と言い、打ち切りと言わない", () => {
+test("深さ 0 のクロールは、理由によらず「成功・このページだけ」と言い、打ち切りと言わない", () => {
   // 辿らないと頼んだのだから、リンクが残っていても（max_depth）打ち切りではない
   const page = (stopReason, pagesFailed = 0) => ({ ...crawl("succeeded", stopReason, pagesFailed), maxDepth: 0 });
-  assert.deepEqual(stateOf(page("max_depth")), { text: "このページだけ", kind: "ok" });
-  assert.deepEqual(stateOf(page("completed")), { text: "このページだけ", kind: "ok" });
+  assert.deepEqual(stateOf(page("max_depth")), { text: "成功・このページだけ", kind: "ok" });
+  assert.deepEqual(stateOf(page("completed")), { text: "成功・このページだけ", kind: "ok" });
   // 取れなかった数は添え、緑にしない
-  assert.deepEqual(stateOf(page("completed", 1)), { text: "このページだけ・1 枚取れず", kind: "warn" });
+  assert.deepEqual(stateOf(page("completed", 1)), { text: "一部成功・このページだけ・1 枚取れず", kind: "warn" });
 });
 
 test("深さが 1 以上なら、打ち切りと完走を言い分けたまま", () => {
   const followed = (stopReason) => ({ ...crawl("succeeded", stopReason), maxDepth: 1 });
-  assert.equal(stateOf(followed("max_depth")).text, "打ち切り (深さ)");
-  assert.equal(stateOf(followed("completed")).text, "完走");
+  assert.equal(stateOf(followed("max_depth")).text, "成功・打ち切り (深さ)");
+  assert.equal(stateOf(followed("completed")).text, "成功・完走");
 });
 
 test("深さ 0 でも、走行中と失敗はそのまま", () => {

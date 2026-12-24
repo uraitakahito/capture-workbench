@@ -347,7 +347,7 @@ test("runsSeconds を過ぎると完走になり、次を受ける", () => {
   assert.equal(done.stopReason, "completed");
   assert.equal(done.finishedAt, "2026-10-12T12:00:15.000Z");
   assert.equal(done.pagesCaptured, 2);
-  assert.equal(stateOf(done).text, "完走");
+  assert.equal(stateOf(done).text, "成功・完走");
   const next = submitCrawl(rows, { seeds: ["https://other-site.test/"] }, NOW + RUNS * 1000, RUNS, versions);
   assert.equal(next.status, 202);
   assert.equal(rows[0].crawlId, next.body.crawlId, "新しい順の先頭");
@@ -421,7 +421,16 @@ test("時刻は台本の何秒前から組み、走行中は終わりが無い",
 test("同梱の台本は、画面の状態の言い分けを全部出す", () => {
   // 言い分けの規則は public/format.js の stateOf。サンドボックスは、その全部の枝を画面に出すためにある
   const texts = new Set(scenario.crawls.map((c) => stateOf(crawlRow(c, NOW)).text));
-  for (const text of ["走行中", "完走", "完走・1 枚取れず", "打ち切り (深さ)", "打ち切り (枚数)", "失敗"]) {
+  for (const text of [
+    "走行中",
+    "成功・完走",
+    "成功・このページだけ",
+    "成功・リンクなし",
+    "成功・打ち切り (深さ)",
+    "成功・打ち切り (枚数)",
+    "一部成功・完走・1 枚取れず",
+    "失敗",
+  ]) {
     assert.ok(texts.has(text), text);
   }
   assert.ok([...texts].some((text) => text.startsWith("成功 (")), "知らない stopReason の行");

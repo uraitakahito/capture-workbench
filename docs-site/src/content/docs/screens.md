@@ -41,7 +41,7 @@ taken (**Time taken**, かかった). Under **Open in** (行き先) at the right
 "ReplayWeb.page ↗" and "Web Capture ↗" next to it open the whole crawl in replay as one archive, once the ledger has written
 the crawl's bundle.
 
-![The crawls table: running, finished, cut-off and failed rows; rows whose crawl has a bundle have ReplayWeb.page ↗ / Web Capture ↗ next to run ↗, and the running row reads ReplayWeb.page r1（途中）↗ and Web Capture r1（途中）↗](../../assets/screens/crawls.webp)
+![The crawls table: running, succeeded (this page only, cut, no links, completed) and failed rows; rows whose crawl has a bundle have ReplayWeb.page ↗ / Web Capture ↗ next to run ↗, and the running row reads ReplayWeb.page r1（途中）↗ and Web Capture r1（途中）↗](../../assets/screens/crawls.webp)
 
 ① state\
 ② the link to the run
@@ -466,14 +466,16 @@ real answers from capturing [web-fixtures](https://uraitakahito.github.io/web-fi
 ### The state is worded together with stopReason
 
 `state` alone is not enough. `succeeded` mixes crawls that followed everything to the end with
-crawls that were cut at the depth or page limit. The workbench words them apart using `stopReason`
-(**Completed**, 完走, when everything was followed; **Cut (depth)** and **Cut (pages)**, 打ち切り (深さ) and
-打ち切り (枚数), when a limit cut it), and shows an unknown `stopReason` as it
-is, in parentheses. A depth-0 crawl asked not to follow links, so it is not cut even if links are
-left over: it reads **This page only** (このページだけ; the ledger's `maxDepth` on the list). A crawl asked to follow links that found
-none the rules let through reads **No links** (リンクなし), in the warning colour (capture-ledger's `no_links`): it never got past its
-seeds, and that is kept apart from a green **Completed**. If some pages could not be fetched it adds the count (the ledger's
-`pagesFailed`), as in `Completed · 2 pages failed` (完走・2 枚取れず), and the row is not green even if everything was followed. A
+crawls that were cut at the depth or page limit. The workbench starts the state of a crawl that ended in
+success with **Succeeded** (成功), and words the rest apart using `stopReason`
+(**Succeeded · Completed**, 成功・完走, when everything was followed; **Succeeded · Cut (depth)** and
+**Succeeded · Cut (pages)**, 成功・打ち切り (深さ) and 成功・打ち切り (枚数), when a limit cut it). It shows an
+unknown `stopReason` as it is, in parentheses: `Succeeded (…)`. A depth-0 crawl asked not to follow links, so it is not cut even if links are
+left over: it reads **Succeeded · This page only** (成功・このページだけ; the ledger's `maxDepth` on the list). A crawl asked to follow links that found
+none the rules let through reads **Succeeded · No links** (成功・リンクなし), in the warning colour (capture-ledger's `no_links`): it never got past its
+seeds, and that is kept apart from a green **Succeeded · Completed**. If some pages could not be fetched it says **Partial** (一部成功) instead of
+**Succeeded** and adds the count (the ledger's `pagesFailed`), as in `Partial · Completed · 2 pages failed`
+(一部成功・完走・2 枚取れず), and the row is not green even if everything was followed. A
 crawl that captured nothing is closed as `failed` by the ledger, so it reads **Failed** (失敗).
 
 The wording rules are `stateOf` in `public/format.js`, pinned by `test/format.test.mjs`. The
