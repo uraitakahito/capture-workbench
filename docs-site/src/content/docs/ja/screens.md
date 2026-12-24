@@ -104,13 +104,18 @@ capture-ledger がクロールの合本を書いていれば、隣の「ReplayWe
   | 合本 r2 に署名があります | `signedRev` が指す版（`rev`）と同じ | ok |
   | 署名があるのは前の版 r1 までです | `signedRev` が `rev` より前。r2 に署名しなかった理由（`signError`）か、下の 2 つの訳を添える | warn |
   | 終わったのに、合本に署名がありません | `signedRev` が無く、`signError` が在る | warn |
-  | 走行中の版には署名しません | `signedRev` も `signError` も無く、走行中 | muted |
-  | 合本に署名はありません（この配備の capture-ledger は、署名する設定を持ちません） | `signedRev` も `signError` も無く、終わっている | muted |
+  | 途中の版 r2 には署名しません | `signedRev` も `signError` も無く、途中の版（走行中か、終わった直後で最後の版がまだ届いていない） | muted |
+  | この版 r2 に署名はありません（署名の設定の無い配備か、署名が入る前に書いた版です） | `signedRev` も `signError` も無く、終わった後の版 | muted |
 
   理由（`signError`）は capture-ledger の文のまま出します。
-  終わった行の「署名する設定を持ちません」は推し量りです。capture-ledger は署名の設定が在れば、終わったクロールの版に署名か理由を必ず書くので、どちらも無ければ設定の無い配備と読みます（終わった直後、最後の版がまだ届いていない 1 分ほどもここに入りえます）。
-  合本の書けた版が無い行には出しません。
+  終わった後の版で署名も理由も無い時、どちらの訳かは workbench から分からないので、言い切りません。capture-ledger は署名の設定が在れば、終わったクロールの版に署名か理由を必ず書きますが、署名が入る前（capture-ledger の migration 028 より前）に書いた版は、作り直すまで署名も理由も持ちません。
+  途中の版かどうかは、ReplayWeb.page ↗ の字の「（途中）」と同じ決まり（`isPartialBundle`）で見ます。
+  合本の書けた版が無い行と、署名の欄を持たない capture-ledger（v0.74.0 より前）の行には出しません。
   決まりは `public/players.js` の `replayBundleSignature` で、`test/players.test.mjs` が固定しています。
+
+  ![クロールの画面の開いた行の頭。いまの版に署名のあるクロールで、「合本 r2 に署名があります（capture-ledger が署名して検めた replay-digest.json）」の 1 行が ok の色で出ている](../../../assets/screens/crawl-signature.webp)
+
+  ① 合本の署名の 1 行
 
 ![クロールの画面の開いた行。走らせたもの（このクロール専用の script に「欄に戻す」）・渡した値と使ったシークレット（WARC で隠す物と残す物）・規則ごとの数・落とした物・Windmill で調べるリンク](../../../assets/screens/crawl-detail.webp)
 
