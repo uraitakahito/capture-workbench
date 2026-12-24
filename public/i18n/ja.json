@@ -277,7 +277,7 @@
   "crawls.signature.signed": "合本 r{rev} に署名があります（capture-ledger が署名して検めた replay-digest.json）",
   "crawls.signature.older": "署名があるのは前の版 r{signedRev} までです。r{rev} には署名がありません（{why}）",
   "crawls.signature.missing": "終わったのに、合本に署名がありません: {error}",
-  "crawls.signature.partial": "途中の版 r{rev} には署名しません（クロールが終わった後に書く最後の版に署名します）",
+  "crawls.signature.partial": "途中の版 r{rev} には署名しません（capture-ledger が署名するのは、クロールが終わった後に書く版だけです）",
   "crawls.signature.unsigned": "この版 r{rev} に署名はありません（署名の設定の無い配備か、署名が入る前に書いた版です）",
   "crawls.signature.why.error": "理由: {error}",
   "crawls.signature.why.partial": "途中の版には署名しません",

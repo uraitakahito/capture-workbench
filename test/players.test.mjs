@@ -364,7 +364,7 @@ test("合本の署名: 状態を字で見分ける。capture-ledger の理由は
   assert.deepEqual(replayBundleSignature(running(signedBundle(null))), {
     state: "partial",
     kind: "muted",
-    text: "途中の版 r2 には署名しません（クロールが終わった後に書く最後の版に署名します）",
+    text: "途中の版 r2 には署名しません（capture-ledger が署名するのは、クロールが終わった後に書く版だけです）",
   });
   const lastNotYet = { ...done(signedBundle(null)), finishedAt: "2026-10-12T08:42:00.000Z" };
   assert.equal(replayBundleSignature(lastNotYet).state, "partial");
@@ -400,7 +400,7 @@ test("英語: 合本の署名の状態", () => {
   );
   assert.equal(
     inEnglish(() => replayBundleSignature(running(signedBundle(null))).text),
-    "Mid-crawl version r2 is not signed (the last version, written after the crawl ends, is)",
+    "Mid-crawl version r2 is not signed (capture-ledger signs only versions written after the crawl ends)",
   );
   assert.equal(
     inEnglish(() => replayBundleSignature(done(signedBundle(null))).text),

@@ -277,7 +277,7 @@
   "crawls.signature.signed": "Bundle r{rev} is signed (replay-digest.json, signed and checked by capture-ledger)",
   "crawls.signature.older": "Only the earlier version r{signedRev} is signed. r{rev} has no signature ({why})",
   "crawls.signature.missing": "The crawl is over, but the bundle has no signature: {error}",
-  "crawls.signature.partial": "Mid-crawl version r{rev} is not signed (the last version, written after the crawl ends, is)",
+  "crawls.signature.partial": "Mid-crawl version r{rev} is not signed (capture-ledger signs only versions written after the crawl ends)",
   "crawls.signature.unsigned": "Version r{rev} has no signature (a deployment without signing, or a version written before signing existed)",
   "crawls.signature.why.error": "reason: {error}",
   "crawls.signature.why.partial": "mid-crawl versions are not signed",
