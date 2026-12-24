@@ -297,6 +297,27 @@
       </section>
 
       <section id="face-archives" hidden>
+        <!--
+          絞り込み（CAPTURE-25）。押すと /archives?url=&since=&until=&complete= へ移る（URL が状態の元。戻る・開き直しで残る）。
+          絞りと続きはクロールを頼める人だけ（capture-ledger が門をする）。頼めない人には欄を出さず、1 行で言う（app.js の drawArchives）
+        -->
+        <form id="archives-filter" class="search archives-filter" autocomplete="off">
+          <label><span data-i18n="archives.filter.url"></span> <input type="search" id="archives-url" inputmode="url" spellcheck="false" maxlength="2048" data-i18n-placeholder="archives.filter.urlPlaceholder" /></label>
+          <label><span data-i18n="archives.filter.since"></span> <input type="date" id="archives-since" /></label>
+          <label><span data-i18n="archives.filter.until"></span> <input type="date" id="archives-until" /></label>
+          <label
+            ><span data-i18n="archives.filter.complete"></span>
+            <select id="archives-complete">
+              <option value="" data-i18n="archives.filter.completeAll"></option>
+              <option value="yes" data-i18n="archives.row.complete"></option>
+              <option value="no" data-i18n="archives.row.incomplete"></option>
+              <option value="unknown" data-i18n="archives.filter.completeUnknown"></option>
+            </select></label
+          >
+          <button type="submit" data-i18n="archives.filter.go"></button>
+          <button type="button" id="archives-clear" data-i18n="archives.filter.clear"></button>
+        </form>
+        <p id="archives-note" class="search-answer" hidden></p>
         <table>
           <thead>
             <tr>
@@ -313,7 +334,9 @@
           </thead>
           <tbody id="archives"></tbody>
         </table>
-        <p id="archives-empty" class="empty" hidden data-i18n="archives.empty"></p>
+        <p id="archives-empty" class="empty" hidden></p>
+        <p id="archives-more-note" class="search-answer bad" hidden></p>
+        <button type="button" id="archives-more" hidden></button>
       </section>
 
       <!--

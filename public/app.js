@@ -268,6 +268,15 @@ import {
 } from "/pages.js";
 import { lookFor, lookOf, lookUnreadable } from "/looks.js";
 import {
+  archivesHref,
+  hasConditions,
+  joinRows,
+  ledgerPath,
+  nextOf,
+  NO_CONDITIONS,
+  parseConditions,
+} from "/archives.js";
+import {
   defaultVersionOf,
   labelOf,
   linesOf,
@@ -2294,17 +2303,42 @@ const validateArchive = async (archiveId, profile) => {
   }
   checkView.answers.set(key, answer);
   if (checkView.asking === key) checkView.asking = undefined;
-  if (archives.some((a) => a.id === archiveId)) checks.set(archiveId, { answer, profile });
+  if (archiveById(archiveId) !== undefined) checks.set(archiveId, { answer, profile });
   drawArchives();
   if (checkView.archiveId === archiveId && checkView.profile === profile) drawCheck();
 };
 
-/** 画面に入る。同じアーカイブと profile の答えを覚えていれば、検証し直さない。 */
-const openCheck = ({ archiveId, profile }) => {
-  const archive = archives.find((a) => a.id === archiveId);
-  if (archive === undefined) {
+/**
+ * 一覧に無いアーカイブを、URL から検証と WACZ の画面で開く（CAPTURE-25。絞って出た古い行・送られた URL・読み直し）。
+ * capture-ledger から 1 本だけ引き（`GET /api/archives/:id`）、引けたら画面を開き直す。見てよくない・無い（404。古い
+ * capture-ledger もこの route を持たないので 404）は、今までどおり「見えない」と言って一覧へ戻す。
+ */
+const openUnlisted = async (archiveId) => {
+  const at = here();
+  let row;
+  try {
+    const res = await ask(`/api/archives/${enc(archiveId)}`);
+    const body = await res.json().catch(() => ({}));
+    signInAgain(res, body);
+    if (res.ok && body?.archive?.id === archiveId) row = body.archive;
+  } catch {
+    row = undefined;
+  }
+  if (here() !== at) return; // 待つ間に移った
+  if (row === undefined) {
     trouble(t("wacz.archiveNotVisible", { id: archiveId }));
     navigate("/archives", { replace: true });
+    return;
+  }
+  singleArchives.set(archiveId, row);
+  route();
+};
+
+/** 画面に入る。同じアーカイブと profile の答えを覚えていれば、検証し直さない。 */
+const openCheck = ({ archiveId, profile }) => {
+  const archive = archiveById(archiveId);
+  if (archive === undefined) {
+    void openUnlisted(archiveId);
     return;
   }
   show("check");
@@ -2410,7 +2444,7 @@ const entriesBox = (report) => {
 const drawCheck = () => {
   const face = $("check-body");
   face.replaceChildren();
-  const archive = archives.find((a) => a.id === checkView.archiveId);
+  const archive = archiveById(checkView.archiveId);
   if (archive === undefined) return;
   const { archiveId, profile } = checkView;
   const key = answerKey(archiveId, profile);
@@ -2487,7 +2521,124 @@ const drawCheck = () => {
 };
 
 // ── アーカイブ ─────────────────────────────────────────────────────
+/** 並べている行（頭のページと、「続きを読む」で読んだ行）。検証と WACZ の画面が開けるのは、これと `singleArchives` の行 */
 let archives = [];
+
+/** 頭のページ（引き直しの周回が引く 1 ページ）の行。 */
+let headArchives = [];
+
+/**
+ * 一覧の画面の状態（CAPTURE-25）。条件は URL が元（`/archives?url=&since=&until=&complete=`。`public/archives.js`）。
+ * 絞りと続きはクロールを頼める人だけ —— 頼めない人（`reading.denied`）には条件を掛けず、欄も続きも出さない。
+ */
+const archiveView = {
+  /** URL の条件 */
+  conds: NO_CONDITIONS,
+  /** 頭のページを読んだ条件（`archivesHref` の字）。替わったら、続きで読んだ行を捨てる */
+  key: archivesHref(NO_CONDITIONS),
+  /** 「続きを読む」で読んだ行（頭のページの後ろ） */
+  later: [],
+  /** 次に読む続きの印（`{ before, beforeId }`）。無ければ null */
+  next: null,
+  /** 続きを読んでいる間 */
+  pending: undefined,
+  /** 続きを読めなかった訳 */
+  error: undefined,
+  /** 最後に開いた URL。タブ「アーカイブ」はここへ戻る */
+  href: undefined,
+  /** 頭のページを引いた回の番号。遅れて届いた前の答えで、後の答えを上書きしない */
+  seq: 0,
+};
+
+/** 一覧に無いアーカイブを URL から開いた時に、1 本だけ引いた行（`GET /api/archives/:id`）。読み直すまで覚える */
+const singleArchives = new Map();
+
+/** 検証と WACZ の画面が開けるアーカイブ（並べている行か、1 本だけ引いた行）。 */
+const archiveById = (id) => archives.find((a) => a.id === id) ?? singleArchives.get(id);
+
+/** 今掛ける条件。頼めない人には掛けない（capture-ledger は空で答えるので、条件を外した一覧を出す）。 */
+const archiveConds = () => (reading.denied === true ? NO_CONDITIONS : archiveView.conds);
+
+/** 頭のページの答えを受ける。条件が替わっていれば、続きで読んだ行を捨てる。 */
+const takeArchivesHead = (key, body) => {
+  headArchives = Array.isArray(body?.archives) ? body.archives : [];
+  if (key !== archiveView.key) {
+    archiveView.key = key;
+    archiveView.later = [];
+    archiveView.error = undefined;
+    archiveView.next = nextOf(body);
+  } else if (archiveView.later.length === 0) {
+    archiveView.next = nextOf(body);
+  }
+  archives = joinRows(headArchives, archiveView.later);
+};
+
+/** 頭のページを、今の条件で引き直す（条件を替えた時。周回の `refresh` も同じ頼みを打つ）。 */
+const reloadArchives = async () => {
+  const seq = ++archiveView.seq;
+  const conds = archiveConds();
+  try {
+    const body = await api(ledgerPath(conds, null));
+    if (seq !== archiveView.seq) return;
+    takeArchivesHead(archivesHref(conds), body);
+    trouble(undefined);
+  } catch (err) {
+    if (seq !== archiveView.seq) return;
+    trouble(failedText(err));
+  }
+  drawArchives();
+};
+
+/** 「続きを読む」。読んだ所までは、引き直しの周回でも残す（頭のページだけを引き直して継ぐ）。 */
+const moreArchives = () => {
+  if (archiveView.next === null || archiveView.pending !== undefined) return;
+  const key = archiveView.key;
+  const conds = archiveConds();
+  archiveView.pending = (async () => {
+    try {
+      const body = await api(ledgerPath(conds, archiveView.next));
+      if (key !== archiveView.key) return; // 待つ間に条件が替わった
+      const rows = Array.isArray(body?.archives) ? body.archives : [];
+      archiveView.later = joinRows(archiveView.later, rows).filter((row) => !headArchives.some((h) => h.id === row.id));
+      archiveView.next = nextOf(body);
+      archiveView.error = undefined;
+      archives = joinRows(headArchives, archiveView.later);
+    } catch (err) {
+      archiveView.error = failedText(err);
+    } finally {
+      archiveView.pending = undefined;
+      drawArchives();
+    }
+  })();
+  drawArchives();
+};
+
+/** URL の条件で一覧の画面を開く（`route` から）。条件が替わった時だけ引き直す。 */
+const openArchives = (conds) => {
+  archiveView.href = here();
+  $("archives-url").value = conds.url;
+  $("archives-since").value = conds.since;
+  $("archives-until").value = conds.until;
+  $("archives-complete").value = conds.complete;
+  const changed = archivesHref(conds) !== archivesHref(archiveView.conds);
+  archiveView.conds = conds;
+  drawArchives();
+  if (changed) void reloadArchives();
+};
+
+/** 欄の値から条件を組み、URL を移す（戻るで前の条件に戻る）。 */
+const filterArchives = () => {
+  const conds = parseConditions(
+    "?" +
+      new URLSearchParams({
+        url: $("archives-url").value,
+        since: $("archives-since").value,
+        until: $("archives-until").value,
+        complete: $("archives-complete").value,
+      }).toString(),
+  );
+  navigate(archivesHref(conds));
+};
 
 /**
  * 一覧の「見た目」の絵の箱（アーカイブの id → 要素。`lookElement`）。**表を作り直しても同じ要素を移す**。
@@ -2503,10 +2654,55 @@ const lookCell = (archive) => {
   return td;
 };
 
+/** 足元の 1 行を最後に引き直した時刻（`refresh`）。まだなら undefined */
+let pulseAt;
+
+/** 足元の 1 行（並んでいる行の数。絞った時・続きを読んだ時も、今の数で言い直す）。引き直す前は書かない */
+const drawPulse = () => {
+  if (pulseAt === undefined) return;
+  const pulse = {
+    crawls: crawls.length,
+    archives: archives.length,
+    time: timeOfDay(pulseAt),
+    seconds: pace() / 1000,
+  };
+  $("pulse").textContent = hasConditions(archiveConds())
+    ? t("common.pulse.statusFiltered", pulse)
+    : t("common.pulse.status", pulse);
+};
+
+/** 欄・上の 1 行・続きのボタン・当たりの無い時の字。 */
+const drawArchivesFrame = () => {
+  const viewer = reading.denied === true;
+  const filtered = hasConditions(archiveConds());
+  $("archives-filter").hidden = viewer;
+  const note = $("archives-note");
+  const noteText = viewer
+    ? hasConditions(archiveView.conds)
+      ? t("archives.filter.viewerIgnored")
+      : t("archives.filter.viewerOnly")
+    : filtered
+      ? t("archives.filter.on", { zone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+      : undefined;
+  note.hidden = noteText === undefined;
+  note.textContent = noteText ?? "";
+  const empty = $("archives-empty");
+  empty.hidden = archives.length > 0;
+  empty.textContent = filtered ? t("archives.filter.none") : t("archives.empty");
+  const more = $("archives-more");
+  more.hidden = viewer || archiveView.next === null;
+  more.disabled = archiveView.pending !== undefined;
+  more.textContent = archiveView.pending === undefined ? t("archives.more") : t("common.loading");
+  const failed = $("archives-more-note");
+  failed.hidden = archiveView.error === undefined;
+  failed.textContent = archiveView.error === undefined ? "" : t("archives.more.failed", { reason: archiveView.error });
+};
+
 const drawArchives = () => {
+  drawArchivesFrame();
+  drawPulse();
   const body = $("archives");
   body.replaceChildren();
-  $("archives-empty").hidden = archives.length > 0;
   for (const archive of archives) {
     const row = document.createElement("tr");
     row.dataset.archive = archive.id;
@@ -3379,10 +3575,9 @@ const drawHead = (entry, extra) => {
 
 /** 画面に入る。archive が変われば検証し直し、木を組み直す。同じなら選び直すだけ。 */
 const openWacz = async ({ archiveId, path, n }) => {
-  const archive = archives.find((a) => a.id === archiveId);
+  const archive = archiveById(archiveId);
   if (archive === undefined) {
-    trouble(t("wacz.archiveNotVisible", { id: archiveId }));
-    navigate("/archives", { replace: true });
+    void openUnlisted(archiveId);
     return;
   }
   show("wacz");
@@ -3992,8 +4187,14 @@ const loadMe = async () => {
   exemptionsMe = exemptionsAccess(status, body);
   // 同じ答えで、Capture scripts の一覧を見る権限も決める（CAPTURE-524）。読めなかった答えで、分かっていた値を消さない
   const denied = scriptsDenied(status, body);
+  const wasDenied = reading.denied;
   if (denied !== undefined) reading.denied = denied;
   drawReadingList();
+  // アーカイブの絞り込みと続きも、同じ権限で決まる（CAPTURE-25）。頼めないと分かったら、条件を外して引き直す
+  if (reading.denied !== wasDenied) {
+    drawArchives();
+    if (reading.denied === true && hasConditions(archiveView.conds)) void reloadArchives();
+  }
   $("tab-exemptions").hidden = !exemptionsMe.tab;
   syncExemptionForm();
   drawExemptions();
@@ -4798,6 +4999,18 @@ $("history-open").onsubmit = (event) => {
   event.preventDefault();
   const url = $("history-url").value.trim();
   if (url !== "") navigate(historyHref(url));
+};
+
+// アーカイブの画面の絞り込みと続き（CAPTURE-25）
+$("archives-filter").onsubmit = (event) => {
+  event.preventDefault();
+  filterArchives();
+};
+$("archives-clear").onclick = () => {
+  navigate("/archives");
+};
+$("archives-more").onclick = () => {
+  moreArchives();
 };
 
 // ── リンクの構成（/links/<クロールの id>[/<ページの id>]・CAPTURE-246） ─────────────
@@ -6299,6 +6512,11 @@ const route = () => {
     openExemptions(excepted);
     return;
   }
+  if (path === "/archives") {
+    show("archives");
+    openArchives(parseConditions(location.search));
+    return;
+  }
   const face = path.slice(1);
   show(FACES.includes(face) && !["check", "wacz", "scripts", "search"].includes(face) ? face : "crawls");
 };
@@ -6318,7 +6536,9 @@ for (const b of document.querySelectorAll("#tabs button")) {
               ? (searching.href ?? "/search")
               : face === "crawls"
                 ? (crawlsLast ?? "/crawls")
-                : `/${face}`,
+                : face === "archives"
+                  ? (archiveView.href ?? "/archives")
+                  : `/${face}`,
     );
   };
 }
@@ -6389,28 +6609,27 @@ const scriptsNow = async () => {
 
 const refresh = async () => {
   try {
+    const conds = archiveConds();
+    const seq = ++archiveView.seq;
     const [c, a, s] = await Promise.all([
       api("/api/crawls"),
-      api("/api/archives"),
+      api(ledgerPath(conds, null)),
       scriptsNow(),
     ]);
     crawls = c.crawls;
-    archives = a.archives;
+    if (seq === archiveView.seq) takeArchivesHead(archivesHref(conds), a);
     drawCrawls();
     refreshOpened();
-    forgetMissing(checks, archives.map((x) => x.id));
-    forgetMissing(archiveLooks, archives.map((x) => x.id));
+    const kept = [...archives.map((x) => x.id), ...singleArchives.keys()];
+    forgetMissing(checks, kept);
+    forgetMissing(archiveLooks, kept);
     drawArchives();
     reading.latest = s;
     drawReadingList();
     drawPicks(s);
     trouble(undefined);
-    $("pulse").textContent = t("common.pulse.status", {
-      crawls: crawls.length,
-      archives: archives.length,
-      time: timeOfDay(new Date()),
-      seconds: pace() / 1000,
-    });
+    pulseAt = new Date();
+    drawPulse();
   } catch (err) {
     trouble(failedText(err));
     $("pulse").textContent = t("common.pulse.failed");

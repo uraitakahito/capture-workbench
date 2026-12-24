@@ -24,8 +24,9 @@ which view is shown (`/crawls`, `/start`, `/schedules`, `/changes`, `/archives`,
 ## The lists are one page of the ledger
 
 The crawls and archives views list only the first page the ledger returns (newest first). The
-workbench does not fetch further pages. For archives, the ledger returns only the ones in that page
-that your identity may view, so there can be fewer rows than a page holds. The counts in the
+workbench does not fetch further crawls. For archives, people who may start crawls can read on with
+**Read on** (続きを読む) under the table ([Archives](#archives)). The ledger returns only the archives in that page
+that your identity may view, so there can be fewer rows than a page holds (none, when the newest page is all another organization's). The counts in the
 footer are the rows on screen, not everything the ledger has.
 
 The **Pages** (ページ) table of an opened crawl, the list of the pages the ledger recorded for it, also
@@ -862,7 +863,7 @@ It is not limited to scheduled runs: captures from a crawl started by hand are l
 
 The WACZ files you can see, newest capture first.
 
-![The archives view: WACZ files, with the picture as captured or a "no picture" box (伏せた応答, シークレット, 記録なし) in the first column, Look (見た目), and two of them validated (問題なし and 落ちた rule 1)](../../assets/screens/archives.webp)
+![The archives view: the filter fields (URL, captured dates, Complete?) above the table, then WACZ files, with the picture as captured or a "no picture" box (伏せた応答, シークレット, 記録なし) in the first column, Look (見た目), and two of them validated (問題なし and 落ちた rule 1)](../../assets/screens/archives.webp)
 
 - **Look (見た目) is the picture as captured.** It is the stage screenshot after load inside the
   BrowserHive WACZ (from BrowserHive v30.2.0), shrunk to 96×60. It comes from the ledger: from where
@@ -906,6 +907,22 @@ The WACZ files you can see, newest capture first.
   follow links into the crawl's other pages, open the crawl with ReplayWeb.page ↗ / Web Capture ↗ on its row in the
   [crawls view](#crawls).
 - **History (履歴) opens the [history](#history) of the row's URL,** with that row's capture picked as After.
+- **Filter with the fields above the table** (CAPTURE-25). Enter a URL (text it contains, not case-sensitive), capture
+  dates (from and to, both days included) and Complete? (all, complete, incomplete, not known) and press **Filter** (絞る):
+  the ledger lists the archives that match. **Clear** (解く) drops the conditions. The conditions go into the URL
+  (`/archives?url=…&since=…&until=…&complete=…`), so Back returns to the previous ones, and a shared URL or a reload opens
+  the same list. Dates are cut by the viewing device's calendar (Japan time on a device in Japan; the same calendar as the
+  Captured at column). When nothing matches, the view says No archives match the conditions (条件に当たるアーカイブがありません), and the
+  footer count says it is filtered.
+- **Read on (続きを読む) reads archives older than the newest page.** It appears under the table whenever the ledger has more,
+  filtered or not. What you have read stays listed when the list is fetched again (only the first page is fetched again).
+  Validate and Open work on those older rows too. When the validation or WACZ view of an archive that is not in the list is
+  opened from its URL, the workbench fetches that one archive from the ledger (one you may not view, or one that is not there,
+  is still reported as not visible, and you go back to the list).
+- **Filtering and reading on are for people who may start crawls.** People who may only view get neither the fields nor
+  Read on, and one line says so. Conditions in the URL are dropped, and the view says so. The ledger keeps this gate so that
+  the continuation cannot be used to learn whether, and when, archives you may not view were captured (see the ledger's
+  "[Filtering the list](https://uraitakahito.github.io/capture-ledger/archive-ledger/#filtering-the-list)").
 
 ## Search
 

@@ -694,6 +694,51 @@ export const archiveRows = (names, s) =>
     .sort(byCapturedAt)
     .map(({ row }) => row);
 
+/** 一覧 1 ページの行数 (capture-ledger の `ARCHIVES_PAGE_SIZE`)。台本の `archivesPageSize` で縮められる (続きを見るため)。 */
+export const ARCHIVES_PAGE_SIZE = 50;
+
+/**
+ * `GET /api/archives` の答え (capture-ledger の src/api/archive-list.ts。CAPTURE-25)。`rows` は `archiveRows` の並び。
+ *
+ * - 絞り: `url` (含む字。大文字と小文字を区別しない)・`since` (含む)・`until` (含まない)・`complete` (`yes`・`no`・`unknown`)
+ * - 続き: 答えの `next` (`{ before, beforeId }`。ページの最後の行) を `before`・`beforeId` に渡す。代役は、印の行の後ろから
+ *   続ける (並びは `archiveRows` のまま。capture-ledger は撮った時刻と id の組で比べる)
+ * - 門: クロールを頼めない人 (`canSubmit` が false) が絞りか `beforeId` を渡すと、空と `next: null`。渡さなければ頭の 1 ページで、
+ *   `next` はいつも null
+ */
+export const archivesAnswer = (rows, query, { canSubmit = true, pageSize = ARCHIVES_PAGE_SIZE } = {}) => {
+  const url = query.get("url");
+  const since = query.get("since");
+  const until = query.get("until");
+  const complete = query.get("complete");
+  const beforeId = query.get("beforeId");
+  const filtered = url !== null || since !== null || until !== null || complete !== null || beforeId !== null;
+  if (!canSubmit && filtered) return { archives: [], next: null };
+  const before = query.get("before");
+  let found = rows;
+  if (canSubmit && beforeId !== null) {
+    const at = found.findIndex((row) => row.id === beforeId);
+    found = at < 0 ? found.filter((row) => Date.parse(row.capturedAt) < Date.parse(before)) : found.slice(at + 1);
+  } else if (before !== null) {
+    found = found.filter((row) => Date.parse(row.capturedAt) < Date.parse(before));
+  }
+  if (canSubmit) {
+    if (url !== null) found = found.filter((row) => row.sourceUrl.toLowerCase().includes(url.toLowerCase()));
+    if (since !== null) found = found.filter((row) => Date.parse(row.capturedAt) >= Date.parse(since));
+    if (until !== null) found = found.filter((row) => Date.parse(row.capturedAt) < Date.parse(until));
+    if (complete !== null) {
+      const want = { yes: true, no: false, unknown: null }[complete];
+      found = found.filter((row) => row.waczComplete === want);
+    }
+  }
+  const page = found.slice(0, pageSize);
+  const last = page[page.length - 1];
+  return {
+    archives: page,
+    next: canSubmit && found.length > pageSize && last !== undefined ? { before: last.capturedAt, beforeId: last.id } : null,
+  };
+};
+
 /** 節目のスクリーンショットの時点 (BrowserHive WACZ Profile の `#screenshots`。capture-ledger の schema の enum と同じ)。 */
 const SCREENSHOT_STAGES = ["after-load", "after-capture-scripts"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -1759,10 +1804,10 @@ const SANDBOX_TOKEN = `sandbox.${Buffer.from(
  * `GET /api/me` の答え (capture-ledger の src/api/me.ts)。名乗りは代役のトークンの物 (`sandbox`・組織は `groups`)。認可は真似ないので、
  * クロールを始められ、例外はどの組織でも見られて編集できる。組織が無ければ、capture-ledger と同じく例外の権限は空。
  */
-export const meOf = (groups) => ({
+export const meOf = (groups, canSubmit = true) => ({
   subject: "sandbox",
   organizations: groups,
-  canSubmit: true,
+  canSubmit,
   name: "sandbox",
   client: null,
   machine: false,
@@ -2348,7 +2393,7 @@ const handle = (req, res, raw) => {
     return;
   }
   if (req.method === "GET" && pathname === "/api/me") {
-    send(res, 200, meOf(SANDBOX_GROUPS));
+    send(res, 200, meOf(SANDBOX_GROUPS, s.viewer !== true));
     return;
   }
   // robots.txt の例外 (t-6bc6)。一覧・登録・取り消し。足した行と取り消しは、代役が起きている間だけ覚える
@@ -2546,7 +2591,20 @@ const handle = (req, res, raw) => {
     return;
   }
   if (req.method === "GET" && pathname === "/api/archives") {
-    send(res, 200, { archives: archiveRows(samples(), s) });
+    // 台本の viewer が true なら、クロールを頼めない人 (見るだけ) として答える。archivesPageSize で 1 ページを縮められる
+    const query = new URL(req.url, "http://sandbox.invalid").searchParams;
+    send(res, 200, archivesAnswer(archiveRows(samples(), s), query, {
+      canSubmit: s.viewer !== true,
+      pageSize: s.archivesPageSize ?? ARCHIVES_PAGE_SIZE,
+    }));
+    return;
+  }
+  // アーカイブ 1 本 (capture-ledger の GET /api/archives/:id。CAPTURE-25)。一覧に在る行だけ。無ければ 404
+  const oneArchive = /^\/api\/archives\/([^/]+)$/.exec(pathname);
+  if (req.method === "GET" && oneArchive !== null) {
+    const id = decodeURIComponent(oneArchive[1]);
+    const row = archiveRows(samples(), s).find((r) => r.id === id);
+    send(res, row === undefined ? 404 : 200, row === undefined ? { error: "not found" } : { archive: row });
     return;
   }
   // 節目のスクリーンショット (capture-ledger CAPTURE-432)。絵は WebP のバイト列で、見出しは capture-ledger と同じ 4 つ
