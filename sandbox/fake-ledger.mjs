@@ -90,8 +90,8 @@ export const idOf = (name) =>
 
 /**
  * 行の合本の欄 (`replayBundle`)。形は capture-ledger の src/api/crawls.ts の replayBundleOf (v0.73.0。CAPTURE-56) と同じ形 ——
- * 署名の 3 欄 (`signedRev`・`digestKey`・`signError`。v0.74.0 から) は workbench が読まないので、台本が書かなければ null
- * (署名していない版と同じ形)。書けた版も、書けなかった記録も無ければ null。台本の行の `replayBundle` は `{ rev, pages, builtSecondsAgo, error }` で
+ * 署名の 3 欄 (`signedRev`・`digestKey`・`signError`。v0.74.0 から。workbench は署名の 1 行に読む。CAPTURE-78) は、台本が書かなければ null
+ * (署名の設定の無い配備と同じ形)。書けた版も、書けなかった記録も無ければ null。台本の行の `replayBundle` は `{ rev, pages, builtSecondsAgo, error, signedRev, digestKey, signError }` で
  * （`builtAt` は `scenarioAt` が組む）、鍵は capture-ledger と同じ置き場 (`org/<orgId>/crawls/<crawlId>/r<rev>/replay.json`) に組む。`rev` を省いた行は失敗だけの行
  * (鍵・版・ページの数・時刻が null)。受けた行 (`submittedRow`) は null を持つ。
  */

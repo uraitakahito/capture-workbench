@@ -253,6 +253,26 @@ const SHOTS = [
     ],
   },
   {
+    // 合本の署名の 1 行（CAPTURE-78）。いまの版に署名の在る行（5b0c0009）の詳しい所の頭を、署名の行の下端で切る。
+    // 前の版までの行（5b0c0003）は capture-ledger の理由の文が長く、本文の幅で切れる
+    name: "crawl-signature",
+    path: "/crawls",
+    box: "#crawls tr.detail td",
+    maxWidth: COLUMN,
+    until: "#crawls tr.detail p.signature",
+    prepare: async (page) => {
+      await page.evaluate(() => {
+        [...document.querySelectorAll("#crawls tr.head")]
+          .find((tr) => tr.textContent.includes("5b0c0009"))
+          .click();
+      });
+      await page.waitForFunction(() => document.querySelector("#crawls tr.detail p.signature") !== null);
+    },
+    ready: () =>
+      document.querySelector("#crawls tr.detail p.signature.ok")?.textContent.includes("合本 r2 に署名があります") === true,
+    marks: [{ n: 1, at: "#crawls tr.detail p.signature" }],
+  },
+  {
     name: "links",
     // リンクの構成（CAPTURE-246）。代役の 5b0c0003（深さ 1・8 ページ）で、ガイドのページ（304）を選んだ所。
     // 数の内訳の帯から図まで。図は列 3 本で COLUMN に収まる（`public/links.js` の SIZE）

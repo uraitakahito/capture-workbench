@@ -144,3 +144,47 @@ export const replayBundleFailure = (replayBundle) => {
     ? t("crawls.bundle.neverWritten", { error })
     : t("crawls.bundle.newFailed", { rev: replayBundle.rev, error });
 };
+
+/**
+ * クロールの合本の署名の 1 行（CAPTURE-78）。capture-ledger は、終わったクロールの版の `replay.json` の sha256 に wacz-signer の
+ * 署名を貰い、自分で検めてから同じ置き場に `replay-digest.json` を置く。言うのは「capture-ledger が署名して検めた版が在るか」まで
+ * で、workbench が署名を検めたのではない。見分ける物は capture-ledger の 3 欄（`signedRev` = 署名した最大の版・`signError` =
+ * 指す版に署名しなかった理由・指す版 `rev`）と、途中の版か（`isPartialBundle`）:
+ *
+ * - `signed` — 指す版に署名が在る（`signedRev === rev`）
+ * - `older` — 署名が在るのは前の版まで（`signedRev < rev`）。指す版に署名しなかった訳を添える（下の 3 つのどれか）
+ * - `missing` — 終わったのに、どの版にも署名が無い。理由（`signError`）を言い換えずに
+ * - `partial` — 途中の版（走行中か、最後の版がまだ届いていない）。capture-ledger は走行中に書いた版に署名しない（`signError` は null）
+ * - `unsigned` — 終わった後の版で、署名も理由も無い。署名の設定の無い配備か、署名が入る前（capture-ledger の migration 028 より前）に
+ *   書いた版 —— どちらかは workbench からは分からないので、配備の設定を言い切らない
+ *
+ * 書けた版が無い（合本の欄が無い・失敗だけの欄）か、署名の欄を持たない capture-ledger（v0.74.0 より前）の答えなら undefined ——
+ * 言える事が無い。`kind` は色（`state ok|warn|muted`）を決める。
+ */
+export const replayBundleSignature = (crawl) => {
+  const replayBundle = crawl.replayBundle;
+  if (bundleKeyOf(replayBundle) === undefined || typeof replayBundle.rev !== "number") return undefined;
+  if (replayBundle.signedRev === undefined && replayBundle.signError === undefined) return undefined;
+  const { rev } = replayBundle;
+  const signedRev = typeof replayBundle.signedRev === "number" ? replayBundle.signedRev : undefined;
+  const signError =
+    typeof replayBundle.signError === "string" && replayBundle.signError !== "" ? replayBundle.signError : undefined;
+  if (signedRev !== undefined && signedRev >= rev) {
+    return { state: "signed", kind: "ok", text: t("crawls.signature.signed", { rev }) };
+  }
+  const partial = isPartialBundle(crawl);
+  if (signedRev !== undefined) {
+    // 指す版に署名が無い訳。理由の文が在れば言い換えない
+    const why =
+      signError !== undefined
+        ? t("crawls.signature.why.error", { error: signError })
+        : partial
+          ? t("crawls.signature.why.partial")
+          : t("crawls.signature.why.unsigned");
+    return { state: "older", kind: "warn", text: t("crawls.signature.older", { signedRev, rev, why }) };
+  }
+  if (signError !== undefined) return { state: "missing", kind: "warn", text: t("crawls.signature.missing", { error: signError }) };
+  return partial
+    ? { state: "partial", kind: "muted", text: t("crawls.signature.partial", { rev }) }
+    : { state: "unsigned", kind: "muted", text: t("crawls.signature.unsigned", { rev }) };
+};

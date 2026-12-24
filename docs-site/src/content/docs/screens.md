@@ -118,6 +118,32 @@ the crawl's bundle.
   one the same way. The pages table of an opened row keeps the texts "ReplayWeb.page ↗" and "Web Capture ↗" and only takes the
   color and the explanation. The rule is `isPartialBundle` in `public/players.js`, pinned by
   `test/players.test.mjs`.
+- **An opened row says whether the bundle is signed, in one line.** The ledger asks wacz-signer to
+  sign the `replay.json` of a finished crawl's version, checks the signature itself, and puts
+  `replay-digest.json` next to it ([Signing a replay bundle](https://uraitakahito.github.io/capture-ledger/archive-ledger/#signing-a-replay-bundle)).
+  When a version has been written, an opened row says one of the lines below. It says only whether
+  the ledger signed and checked a version; the workbench does not check the signature itself.
+
+  | Line | Fields of the ledger | Color |
+  |---|---|---|
+  | Bundle r2 is signed | `signedRev` equals the version pointed at (`rev`) | ok |
+  | Only the earlier version r1 is signed | `signedRev` is before `rev`; with why r2 was not signed (`signError`), or one of the two reasons below | warn |
+  | The crawl is over, but the bundle has no signature | no `signedRev`, and a `signError` | warn |
+  | Mid-crawl version r2 is not signed | neither `signedRev` nor `signError`, on a mid-crawl version (while running, or just after the end, before the last version arrives) | muted |
+  | Version r2 has no signature (a deployment without signing, or a version written before signing existed) | neither `signedRev` nor `signError`, on a version written after the end | muted |
+
+  The reason (`signError`) is shown in the ledger's own words. For a version written after the
+  end with neither a signature nor a reason, the workbench cannot tell which of the two it is, so
+  it does not say: with signing set up, the ledger always writes one or the other for a finished
+  crawl's version, but a version written before signing existed (before the ledger's migration
+  028) has neither until it is rebuilt. Whether a version is mid-crawl follows the same rule as
+  "(mid-crawl)" on the viewer links (`isPartialBundle`). A row with no written version, or from a
+  ledger without the signing fields (before v0.74.0), gets no line. The rule is `replayBundleSignature` in `public/players.js`,
+  pinned by `test/players.test.mjs`.
+
+  ![The top of an opened row of the crawls view, for a crawl whose current version is signed: the line 合本 r2 に署名があります（capture-ledger が署名して検めた replay-digest.json） in the ok color](../../assets/screens/crawl-signature.webp)
+
+  ① The bundle's signature line (`Bundle r2 is signed …` in English)
 
 ![An opened row of the crawls view: what ran (欄に戻す next to the script written on the spot), the values passed and the secrets used (one hidden in the WARC, one kept), the count per rule, what was dropped, and the link to inspect in Windmill](../../assets/screens/crawl-detail.webp)
 

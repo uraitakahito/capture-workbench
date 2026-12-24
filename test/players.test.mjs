@@ -14,6 +14,7 @@ import {
   partialBundleNote,
   replayBundleFailure,
   replayBundleHref,
+  replayBundleSignature,
   replayBundleText,
   replaywebHref,
   replaywebTs,
@@ -321,5 +322,88 @@ test("英語: 合本を書けなかった理由。capture-ledger の文は訳さ
   assert.equal(
     inEnglish(() => replayBundleFailure(NEVER_WRITTEN)),
     "The bundle could not be written (there is no version a viewer can open yet): could not write r1 to the store: The specified bucket does not exist",
+  );
+});
+
+/** 署名の 3 欄を足した合本（capture-ledger v0.74.0 から。CAPTURE-78）。 */
+const signedBundle = (signedRev, signError = null) => ({ ...BUNDLE, signedRev, digestKey: signedRev === null ? null : `org/acme/crawls/${CRAWL}/r${String(signedRev)}/replay-digest.json`, signError });
+const NOT_INSPECTED = "not signed: 1 archive(s) of the crawl are not inspected yet, so r2 may not hold every WACZ of it (rebuild once they can be read)";
+/** 終わったクロールの行。指す版（BUNDLE.builtAt）は終わった後に書いた最後の版。 */
+const done = (replayBundle) => ({ state: "succeeded", finishedAt: "2026-10-12T08:41:00.000Z", replayBundle });
+/** 走行中の行。 */
+const running = (replayBundle) => ({ state: "running", replayBundle });
+
+test("合本の署名: 状態を字で見分ける。capture-ledger の理由は言い換えない", () => {
+  // いまの版に署名が在る
+  assert.deepEqual(replayBundleSignature(done(signedBundle(2))), {
+    state: "signed",
+    kind: "ok",
+    text: "合本 r2 に署名があります（capture-ledger が署名して検めた replay-digest.json）",
+  });
+  // 前の版までしか無い（指す版に署名しなかった訳: 理由・途中の版・分からない）
+  assert.deepEqual(replayBundleSignature(done(signedBundle(1, NOT_INSPECTED))), {
+    state: "older",
+    kind: "warn",
+    text: `署名があるのは前の版 r1 までです。r2 には署名がありません（理由: ${NOT_INSPECTED}）`,
+  });
+  assert.equal(
+    replayBundleSignature(running(signedBundle(1))).text,
+    "署名があるのは前の版 r1 までです。r2 には署名がありません（途中の版には署名しません）",
+  );
+  assert.equal(
+    replayBundleSignature(done(signedBundle(1))).text,
+    "署名があるのは前の版 r1 までです。r2 には署名がありません（署名の設定の無い配備か、署名が入る前に書いた版です）",
+  );
+  // 終わったのに無い
+  assert.deepEqual(replayBundleSignature(done(signedBundle(null, "signature does not cover this hash"))), {
+    state: "missing",
+    kind: "warn",
+    text: "終わったのに、合本に署名がありません: signature does not cover this hash",
+  });
+  // 署名する時でない: 途中の版（走行中・終わった直後で最後の版がまだ届いていない）
+  assert.deepEqual(replayBundleSignature(running(signedBundle(null))), {
+    state: "partial",
+    kind: "muted",
+    text: "途中の版 r2 には署名しません（capture-ledger が署名するのは、クロールが終わった後に書く版だけです）",
+  });
+  const lastNotYet = { ...done(signedBundle(null)), finishedAt: "2026-10-12T08:42:00.000Z" };
+  assert.equal(replayBundleSignature(lastNotYet).state, "partial");
+  // 終わった後の版で署名も理由も無い: 署名の設定の無い配備か、署名が入る前に書いた版（言い切らない）
+  assert.deepEqual(replayBundleSignature(done(signedBundle(null))), {
+    state: "unsigned",
+    kind: "muted",
+    text: "この版 r2 に署名はありません（署名の設定の無い配備か、署名が入る前に書いた版です）",
+  });
+  assert.equal(replayBundleSignature({ ...done(signedBundle(null)), state: "failed" }).state, "unsigned");
+});
+
+test("合本の署名: 言える事が無ければ言わない", () => {
+  assert.equal(replayBundleSignature(done(null)), undefined);
+  assert.equal(replayBundleSignature({ state: "succeeded" }), undefined);
+  assert.equal(replayBundleSignature(done({ ...NEVER_WRITTEN, signedRev: null, signError: null })), undefined);
+  // 署名の欄を持たない capture-ledger（v0.74.0 より前）の答え
+  assert.equal(replayBundleSignature(done(BUNDLE)), undefined);
+});
+
+test("英語: 合本の署名の状態", () => {
+  assert.equal(
+    inEnglish(() => replayBundleSignature(done(signedBundle(2))).text),
+    "Bundle r2 is signed (replay-digest.json, signed and checked by capture-ledger)",
+  );
+  assert.equal(
+    inEnglish(() => replayBundleSignature(done(signedBundle(1, NOT_INSPECTED))).text),
+    `Only the earlier version r1 is signed. r2 has no signature (reason: ${NOT_INSPECTED})`,
+  );
+  assert.equal(
+    inEnglish(() => replayBundleSignature(done(signedBundle(null, "signature does not cover this hash"))).text),
+    "The crawl is over, but the bundle has no signature: signature does not cover this hash",
+  );
+  assert.equal(
+    inEnglish(() => replayBundleSignature(running(signedBundle(null))).text),
+    "Mid-crawl version r2 is not signed (capture-ledger signs only versions written after the crawl ends)",
+  );
+  assert.equal(
+    inEnglish(() => replayBundleSignature(done(signedBundle(null))).text),
+    "Version r2 has no signature (a deployment without signing, or a version written before signing existed)",
   );
 });
