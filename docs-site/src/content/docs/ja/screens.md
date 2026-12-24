@@ -94,6 +94,23 @@ capture-ledger がクロールの合本を書いていれば、隣の「ReplayWe
   次の版を書けなかった行は、前の版を途中の版として開きます。
   開いた行のページの表は、字を増やさず、色と説明だけを付けます。
   決まりは `public/players.js` の `isPartialBundle` で、`test/players.test.mjs` が固定しています。
+- **合本の署名は、開いた行の 1 行で言う。**
+  capture-ledger は、終わったクロールの版の `replay.json` に wacz-signer の署名を貰い、自分で検めてから同じ置き場に `replay-digest.json` を置きます（[合本の署名](https://uraitakahito.github.io/capture-ledger/ja/archive-ledger/#合本の署名)）。
+  開いた行は、書けた版があれば、署名の様子を次の 1 行で言います。
+  言うのは「capture-ledger が署名して検めた版が在るか」までで、workbench が署名を検めるのではありません。
+
+  | 1 行 | capture-ledger の欄 | 色 |
+  |---|---|---|
+  | 合本 r2 に署名があります | `signedRev` が指す版（`rev`）と同じ | ok |
+  | 署名があるのは前の版 r1 までです | `signedRev` が `rev` より前。r2 に署名しなかった理由（`signError`）か、下の 2 つの訳を添える | warn |
+  | 終わったのに、合本に署名がありません | `signedRev` が無く、`signError` が在る | warn |
+  | 走行中の版には署名しません | `signedRev` も `signError` も無く、走行中 | muted |
+  | 合本に署名はありません（この配備の capture-ledger は、署名する設定を持ちません） | `signedRev` も `signError` も無く、終わっている | muted |
+
+  理由（`signError`）は capture-ledger の文のまま出します。
+  終わった行の「署名する設定を持ちません」は推し量りです。capture-ledger は署名の設定が在れば、終わったクロールの版に署名か理由を必ず書くので、どちらも無ければ設定の無い配備と読みます（終わった直後、最後の版がまだ届いていない 1 分ほどもここに入りえます）。
+  合本の書けた版が無い行には出しません。
+  決まりは `public/players.js` の `replayBundleSignature` で、`test/players.test.mjs` が固定しています。
 
 ![クロールの画面の開いた行。走らせたもの（このクロール専用の script に「欄に戻す」）・渡した値と使ったシークレット（WARC で隠す物と残す物）・規則ごとの数・落とした物・Windmill で調べるリンク](../../../assets/screens/crawl-detail.webp)
 

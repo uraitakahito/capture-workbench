@@ -229,6 +229,7 @@ import {
   partialBundleNote,
   replayBundleFailure,
   replayBundleHref,
+  replayBundleSignature,
   replayBundleText,
   VIEWERS,
   viewerText,
@@ -1193,6 +1194,7 @@ const diagnosedOf = async (crawlId, detail) => {
  */
 const detailOf = (one) => {
   const bundleFailure = replayBundleFailure(one.replayBundle);
+  const signature = replayBundleSignature(one);
   const startedBy = startedByLine(one);
   // 段を Windmill に送り直した様子（CAPTURE-180）。諦めて締めた段なら、失敗の文の前に出す（失敗の理由の元がこれ）
   const resend = resendOf(one.dispatch);
@@ -1210,6 +1212,8 @@ const detailOf = (one) => {
       ? []
       : [tag("p", t("crawls.detail.error", { error: phraseText("crawls.reason", one.error) }), "state bad pre")]),
     ...(bundleFailure === undefined ? [] : [tag("p", bundleFailure, "state warn pre")]),
+    // 合本の署名（CAPTURE-78）。書けた版が無ければ出さない
+    ...(signature === undefined ? [] : [tag("p", signature.text, `state ${signature.kind} pre signature`)]),
     ...typeErrorsOf(one),
     // 誰が・どこから始めたか（CAPTURE-450）。1 本の答えが持たなければ（古い capture-ledger）出さない
     ...(startedBy === undefined ? [] : [tag("p", startedBy, "muted")]),

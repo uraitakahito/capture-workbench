@@ -144,3 +144,45 @@ export const replayBundleFailure = (replayBundle) => {
     ? t("crawls.bundle.neverWritten", { error })
     : t("crawls.bundle.newFailed", { rev: replayBundle.rev, error });
 };
+
+/**
+ * クロールの合本の署名の 1 行（CAPTURE-78）。capture-ledger は、終わったクロールの版の `replay.json` の sha256 に wacz-signer の
+ * 署名を貰い、自分で検めてから同じ置き場に `replay-digest.json` を置く。言うのは「capture-ledger が署名して検めた版が在るか」まで
+ * で、workbench が署名を検めたのではない。見分ける物は capture-ledger の 3 欄（`signedRev` = 署名した最大の版・`signError` =
+ * 指す版に署名しなかった理由・指す版 `rev`）と、クロールの `state`:
+ *
+ * - `signed` — 指す版に署名が在る（`signedRev === rev`）
+ * - `older` — 署名が在るのは前の版まで（`signedRev < rev`）。指す版に署名しなかった理由が在れば、言い換えずに添える
+ * - `missing` — 終わったのに、どの版にも署名が無い。理由（`signError`）を言い換えずに
+ * - `running` — 走行中。capture-ledger は走行中の版に署名しない（`signError` は null）
+ * - `unconfigured` — 終わっていて、署名も理由も無い。capture-ledger は署名の設定が在れば、終わったクロールの版に署名か理由を
+ *   必ず書く（capture-ledger の src/replay-bundle/write.ts の signingPlan）ので、署名の設定の無い配備と読む。終わった直後、
+ *   最後の版がまだ届いていない間（`awaitsFinalBundle`）もここに入りうる
+ *
+ * 書けた版が無ければ（合本の欄が無い・失敗だけの欄）undefined —— 署名する物が無い。`kind` は色（`state ok|warn|muted`）を決める。
+ */
+export const replayBundleSignature = (crawl) => {
+  const replayBundle = crawl.replayBundle;
+  if (bundleKeyOf(replayBundle) === undefined || typeof replayBundle.rev !== "number") return undefined;
+  const { rev } = replayBundle;
+  const signedRev = typeof replayBundle.signedRev === "number" ? replayBundle.signedRev : undefined;
+  const signError =
+    typeof replayBundle.signError === "string" && replayBundle.signError !== "" ? replayBundle.signError : undefined;
+  if (signedRev !== undefined && signedRev >= rev) {
+    return { state: "signed", kind: "ok", text: t("crawls.signature.signed", { rev }) };
+  }
+  // 指す版に署名が無い訳。理由の文が在れば言い換えない。無ければ、走行中か、署名の設定の無い配備
+  const why =
+    signError !== undefined
+      ? t("crawls.signature.why.error", { error: signError })
+      : crawl.state === "running"
+        ? t("crawls.signature.why.running")
+        : t("crawls.signature.why.unconfigured");
+  if (signedRev !== undefined) {
+    return { state: "older", kind: "warn", text: t("crawls.signature.older", { signedRev, rev, why }) };
+  }
+  if (signError !== undefined) return { state: "missing", kind: "warn", text: t("crawls.signature.missing", { error: signError }) };
+  return crawl.state === "running"
+    ? { state: "running", kind: "muted", text: t("crawls.signature.running") }
+    : { state: "unconfigured", kind: "muted", text: t("crawls.signature.unconfigured") };
+};

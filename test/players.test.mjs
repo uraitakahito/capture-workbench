@@ -14,6 +14,7 @@ import {
   partialBundleNote,
   replayBundleFailure,
   replayBundleHref,
+  replayBundleSignature,
   replayBundleText,
   replaywebHref,
   replaywebTs,
@@ -321,5 +322,79 @@ test("英語: 合本を書けなかった理由。capture-ledger の文は訳さ
   assert.equal(
     inEnglish(() => replayBundleFailure(NEVER_WRITTEN)),
     "The bundle could not be written (there is no version a viewer can open yet): could not write r1 to the store: The specified bucket does not exist",
+  );
+});
+
+/** 署名の 3 欄を足した合本（capture-ledger v0.74.0 から。CAPTURE-78）。 */
+const signedBundle = (signedRev, signError = null) => ({ ...BUNDLE, signedRev, digestKey: signedRev === null ? null : `org/acme/crawls/${CRAWL}/r${String(signedRev)}/replay-digest.json`, signError });
+const NOT_INSPECTED = "not signed: 1 archive(s) of the crawl are not inspected yet, so r2 may not hold every WACZ of it (rebuild once they can be read)";
+
+test("合本の署名: 4 つの状態を字で見分ける。capture-ledger の理由は言い換えない", () => {
+  const done = (replayBundle) => ({ state: "succeeded", replayBundle });
+  // いまの版に署名が在る
+  assert.deepEqual(replayBundleSignature(done(signedBundle(2))), {
+    state: "signed",
+    kind: "ok",
+    text: "合本 r2 に署名があります（capture-ledger が署名して検めた replay-digest.json）",
+  });
+  // 前の版までしか無い（指す版に署名しなかった理由が在る・無い）
+  assert.deepEqual(replayBundleSignature(done(signedBundle(1, NOT_INSPECTED))), {
+    state: "older",
+    kind: "warn",
+    text: `署名があるのは前の版 r1 までです。r2 には署名がありません（理由: ${NOT_INSPECTED}）`,
+  });
+  assert.equal(
+    replayBundleSignature(done(signedBundle(1))).text,
+    "署名があるのは前の版 r1 までです。r2 には署名がありません（この配備の capture-ledger は、署名する設定を持ちません）",
+  );
+  assert.equal(
+    replayBundleSignature({ state: "running", replayBundle: signedBundle(1) }).text,
+    "署名があるのは前の版 r1 までです。r2 には署名がありません（走行中の版には署名しません）",
+  );
+  // 終わったのに無い
+  assert.deepEqual(replayBundleSignature(done(signedBundle(null, "signature does not cover this hash"))), {
+    state: "missing",
+    kind: "warn",
+    text: "終わったのに、合本に署名がありません: signature does not cover this hash",
+  });
+  // 署名する時でない: 走行中・署名の設定の無い配備（どちらも signError は null）
+  assert.deepEqual(replayBundleSignature({ state: "running", replayBundle: signedBundle(null) }), {
+    state: "running",
+    kind: "muted",
+    text: "走行中の版には署名しません（終わった後の版に署名します）",
+  });
+  assert.equal(replayBundleSignature(done(signedBundle(null))).state, "unconfigured");
+  assert.equal(replayBundleSignature({ state: "failed", replayBundle: signedBundle(null) }).state, "unconfigured");
+  // 署名の欄を持たない capture-ledger の答え（欄が無い）は、署名の設定が無い配備と同じ
+  assert.equal(replayBundleSignature(done(BUNDLE)).state, "unconfigured");
+});
+
+test("合本の署名: 書けた版が無ければ言わない", () => {
+  assert.equal(replayBundleSignature({ state: "succeeded", replayBundle: null }), undefined);
+  assert.equal(replayBundleSignature({ state: "succeeded" }), undefined);
+  assert.equal(replayBundleSignature({ state: "succeeded", replayBundle: { ...NEVER_WRITTEN, signedRev: null, signError: null } }), undefined);
+});
+
+test("英語: 合本の署名の 4 つの状態", () => {
+  const done = (replayBundle) => ({ state: "succeeded", replayBundle });
+  assert.equal(
+    inEnglish(() => replayBundleSignature(done(signedBundle(2))).text),
+    "Bundle r2 is signed (replay-digest.json, signed and checked by capture-ledger)",
+  );
+  assert.equal(
+    inEnglish(() => replayBundleSignature(done(signedBundle(1, NOT_INSPECTED))).text),
+    `Only the earlier version r1 is signed. r2 has no signature (reason: ${NOT_INSPECTED})`,
+  );
+  assert.equal(
+    inEnglish(() => replayBundleSignature(done(signedBundle(null, "signature does not cover this hash"))).text),
+    "The crawl is over, but the bundle has no signature: signature does not cover this hash",
+  );
+  assert.equal(
+    inEnglish(() => replayBundleSignature({ state: "running", replayBundle: signedBundle(null) }).text),
+    "A running crawl's versions are not signed (the version written after it ends is)",
+  );
+  assert.equal(
+    inEnglish(() => replayBundleSignature(done(signedBundle(null))).text),
+    "The bundle has no signature (capture-ledger in this deployment has no signing set up)",
   );
 });
