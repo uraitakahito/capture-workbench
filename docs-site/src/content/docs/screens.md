@@ -794,8 +794,9 @@ opens the run; **← Change list** (← 変化の一覧) goes back.
   summary hit the monthly limit, or failed (Claude did not answer three times, refused, or rejected the
   key or permission). It is not on the red band on every view: the band is only for runs that did not
   capture, since a summary is Claude's reading, not evidence, and the diff and the captures stay. The
-  count goes away when the next run's summary goes through or its pages are the same as before (and
-  while the next run is running). A change of content itself is never counted.
+  count goes away when the next run's summary goes through or its pages are the same as before (it
+  also disappears while the next run is running, and comes back if that run's summary stalls too). A
+  change of content itself is never counted.
 - **Pages with a WACZ you may not view are left out.**
 - **It is fetched when opened**, not polled: runs change a few times a day.
 
