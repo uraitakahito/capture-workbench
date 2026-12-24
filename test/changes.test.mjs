@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  changeBandLines,
+  stalledCount,
+  stalledTitle,
   changeOf,
   changesError,
   changesHref,
@@ -66,12 +67,19 @@ describe("前回からの変化（CAPTURE-167）", () => {
     assert.equal(changeOf(change({ state: "no_previous" })).text, "初回（前の回が無い）");
   });
 
-  it("帯は直近の回の要約が上限か失敗で止まったときだけ。中身の変化では出さない", () => {
+  it("タブ「変化」の数は、直近の回の要約が上限か失敗で止まった予定だけ。中身の変化・途中・走る回は数えない", () => {
     const schedule = (state) => ({ name: "毎朝", recentRuns: [{ change: change({ state }) }] });
-    assert.deepEqual(changeBandLines([schedule("summarized"), schedule("unchanged")]), []);
-    assert.equal(changeBandLines([schedule("budget_wait")]).length, 1);
-    assert.match(changeBandLines([schedule("failed")])[0], /失敗/);
-    assert.deepEqual(changeBandLines([{ name: "x", recentRuns: [] }]), []);
+    assert.equal(stalledCount([schedule("summarized"), schedule("unchanged"), schedule("diffed")]), 0);
+    assert.equal(stalledCount([schedule("comparing"), schedule("summarizing")]), 0);
+    assert.equal(stalledCount([schedule("budget_wait"), schedule("failed"), schedule("summarized")]), 2);
+    // 直近の回が走っている（変化がまだ無い）予定と、回の無い予定
+    assert.equal(stalledCount([{ name: "x", recentRuns: [{ change: null }] }, { name: "y", recentRuns: [] }]), 0);
+    // 前の回の失敗は数えない（直近の回だけを見る）
+    assert.equal(
+      stalledCount([{ name: "z", recentRuns: [{ change: change({ state: "summarized" }) }, { change: change({ state: "failed" }) }] }]),
+      0,
+    );
+    assert.equal(stalledTitle(2), "前回からの変化の要約が止まった予定: 2");
   });
 
   it("要約には必ず「証拠ではない」と model・版・費用を添える", () => {
@@ -242,15 +250,15 @@ describe("前回からの変化の英語の字（CAPTURE-294）", () => {
     assert.equal(inEnglish(() => japaneseNote()), "The summary is written in Japanese.");
   });
 
-  it("目次・帯・読めないときの文", () => {
+  it("目次・タブの数の字・読めないときの文", () => {
     assert.deepEqual(
       inEnglish(() => tocOf(DETAIL)).map((row) => row.text),
       ["Change of content", "Small change", "Small change", "Nothing that matters", "The same"],
     );
-    const schedule = { name: "毎朝", recentRuns: [{ change: change({ state: "failed" }) }] };
-    assert.deepEqual(inEnglish(() => changeBandLines([schedule])), [
-      'Schedule "毎朝": the summary of the change since the previous run failed',
-    ]);
+    assert.equal(
+      inEnglish(() => stalledTitle(1)),
+      "Schedules whose summary of the change since the previous run has stopped: 1",
+    );
     assert.match(inEnglish(() => changesError(404, {})), /before v0\.93\.0/);
     assert.equal(inEnglish(() => changesError(404, { error: "not found" })), "404 — Not found");
     assert.equal(inEnglish(() => changesError(500, {})), "500 — Could not be read");

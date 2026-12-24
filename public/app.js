@@ -116,7 +116,8 @@ import {
 } from "/schedules.js";
 import {
   CHANGES_PATH,
-  changeBandLines,
+  stalledCount,
+  stalledTitle,
   changeDetailPath,
   changeOf,
   changesError,
@@ -3656,13 +3657,18 @@ let schedulesTimer;
 const SCHEDULES_TIMEOUT_MS = 15_000;
 
 const drawBand = () => {
-  const lines = [bandOf(schedules, schedulesError), ...changeBandLines(schedules)].filter((line) => line !== undefined);
-  const said = lines.length === 0 ? undefined : lines.join(t("common.sep.slash"));
+  // 帯は撮れない回だけ。要約が止まった予定は、タブ「変化」の黄の数（t-qugv）
+  const said = bandOf(schedules, schedulesError);
   $("schedule-band").hidden = said === undefined;
   if (said !== undefined) $("schedule-band-text").textContent = said;
   const trouble = troubleCount(schedules);
   $("tab-schedules-count").hidden = trouble === 0;
   $("tab-schedules-count").textContent = String(trouble);
+  const stalled = stalledCount(schedules);
+  const count = $("tab-changes-count");
+  count.hidden = stalled === 0;
+  count.textContent = String(stalled);
+  count.title = stalledTitle(stalled);
 };
 
 /** 操作を頼み、答えを 1 行で出して、引き直す。走る物が変わるので、クロールの表も引き直す。 */

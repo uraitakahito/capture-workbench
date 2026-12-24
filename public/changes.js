@@ -93,20 +93,19 @@ export const changeOf = (change) => {
   }
 };
 
-/** 帯に出す回の変化の状態。中身の変化そのものでは帯を出さない（毎朝出ると誰も見なくなる）。 */
-const CHANGE_BAND = new Set(["budget_wait", "failed"]);
+/**
+ * タブ「変化」に数える回の変化の状態（要約が月の上限か失敗で止まった）。**全部の画面の帯には出さない**（t-qugv）——
+ * 帯は撮れない回（重い失敗）だけ。要約は Claude の読みで証拠ではなく、差分と取り込みは残るので、軽い失敗は黄の数にする。
+ * 中身の変化そのものは数えない（毎朝出ると誰も見なくなる）。
+ */
+const CHANGE_STALLED = new Set(["budget_wait", "failed"]);
 
-/** 帯の文の行。予定ごとに直近の回だけを見る。 */
-export const changeBandLines = (schedules) =>
-  schedules.flatMap((schedule) => {
-    const change = schedule.recentRuns?.[0]?.change;
-    if (change === null || change === undefined || !CHANGE_BAND.has(change.state)) return [];
-    return [
-      change.state === "budget_wait"
-        ? t("changes.band.budgetWait", { name: schedule.name })
-        : t("changes.band.failed", { name: schedule.name }),
-    ];
-  });
+/** タブ「変化」に出す数。直近の回の要約が止まった予定の数（予定ごとに直近の回だけを見る）。 */
+export const stalledCount = (schedules) =>
+  schedules.filter((schedule) => CHANGE_STALLED.has(schedule.recentRuns?.[0]?.change?.state)).length;
+
+/** タブ「変化」の数に添える字（指を置いたとき・読み上げ）。 */
+export const stalledTitle = (n) => t("changes.tab.stalled", { n });
 
 /** 要約の添え書き。**必ず**「証拠ではない」と言う。 */
 export const summaryLine = (summary) =>
