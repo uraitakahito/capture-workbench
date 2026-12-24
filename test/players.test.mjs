@@ -410,6 +410,7 @@ test("英語: 合本の署名の状態", () => {
     inEnglish(() => replayBundleSignature(done(signedBundle(null))).text),
     "Version r2 has no signature (a deployment without signing, or a version written before signing existed)",
   );
+});
 
 // ── 合本を 1 つの WACZ に包んで落とす（CAPTURE-33）──────────────────────────
 const PACK_CRAWL = { crawlId: "3f2a1b2c-0000-4000-8000-000000000033", replayBundle: { key: "org/acme/crawls/x/r4/replay.json", rev: 4 } };
