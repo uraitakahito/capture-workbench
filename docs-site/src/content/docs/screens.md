@@ -730,8 +730,10 @@ for actions.
 
 - **A run that did not capture shows on a band on every view.** The band appears for three things —
   the latest run failed, the next run is an hour or more late, a run has been running for an hour or
-  more — and when the state cannot be read. It cannot be dismissed; it goes away when the cause is
-  fixed. The tab also carries the number of schedules on the band.
+  more — and when the state cannot be read. It cannot be dismissed. A failure goes away when the next
+  run captures, a late run when it starts, and a long run when it is closed (fixing the cause does not
+  clear it before then). The tab carries the number of schedules in those three states (a stalled
+  summary from [Changes](#changes) is not counted).
 - **Queueing does not show on the band.** Only one crawl runs at a time, so a due schedule waits for
   a running crawl, and for 10 minutes (quiet) after the ledger starts and after the latest crawl. The
   due time does not move while it waits, and the run starts afterwards.
