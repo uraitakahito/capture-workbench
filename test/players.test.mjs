@@ -20,6 +20,11 @@ import {
   replaywebTs,
   VIEWERS,
   viewerText,
+  PACK_LIMIT,
+  PACK_SLOW,
+  packOf,
+  packRefusalFromBody,
+  packRefusalText,
 } from "../public/players.js";
 import { hitReplaywebHref } from "../public/search.js";
 import { setLang } from "../public/i18n.js";
@@ -406,4 +411,54 @@ test("英語: 合本の署名の状態", () => {
     inEnglish(() => replayBundleSignature(done(signedBundle(null))).text),
     "Version r2 has no signature (a deployment without signing, or a version written before signing existed)",
   );
+});
+
+// ── 合本を 1 つの WACZ に包んで落とす（CAPTURE-33）──────────────────────────
+const PACK_CRAWL = { crawlId: "3f2a1b2c-0000-4000-8000-000000000033", replayBundle: { key: "org/acme/crawls/x/r4/replay.json", rev: 4 } };
+
+test("落とす行き先は workbench の中継で、版を今指す版に固める", () => {
+  assert.deepEqual(packOf({ ...PACK_CRAWL, waczCount: 30 }), {
+    href: "/api/crawls/3f2a1b2c-0000-4000-8000-000000000033/replay-bundle/wacz?rev=4",
+    kind: "ok",
+    count: 30,
+  });
+});
+
+test("合本の無い行には、落とす link を出さない", () => {
+  assert.equal(packOf({ ...PACK_CRAWL, replayBundle: null, waczCount: 3 }), undefined);
+  assert.equal(packOf({ ...PACK_CRAWL, replayBundle: { error: "x" }, waczCount: 3 }), undefined);
+});
+
+test("本数で出し分ける: 100 本まではそのまま・300 本までは開くのが遅い・301 本からは落とせない", () => {
+  assert.equal(PACK_SLOW, 100);
+  assert.equal(PACK_LIMIT, 300);
+  assert.equal(packOf({ ...PACK_CRAWL, waczCount: 100 }).kind, "ok");
+  assert.equal(packOf({ ...PACK_CRAWL, waczCount: 101 }).kind, "slow");
+  assert.equal(packOf({ ...PACK_CRAWL, waczCount: 300 }).kind, "slow");
+  assert.equal(packOf({ ...PACK_CRAWL, waczCount: 301 }).kind, "too-many");
+  // 一覧の外の行は数を持たない。断るかは capture-ledger が決める
+  assert.equal(packOf(PACK_CRAWL).kind, "ok");
+});
+
+test("断られた訳は、状態ごとの字（413 は上限の数と、再生は今までどおり）", () => {
+  assert.match(packRefusalText(413, 400), /300/);
+  assert.match(packRefusalText(413, 400), /再生/);
+  assert.match(packRefusalText(404, 3), /見てよくない WACZ/);
+  assert.match(packRefusalText(503, 3), /ほかの落とし/);
+  assert.match(packRefusalText(500, 3), /500/);
+  inEnglish(() => assert.match(packRefusalText(413, 400), /at most 300/));
+});
+
+test("1 つの WACZ: 落とす GET が断りの本文で答えたら、本文の error から訳を出す（HEAD の後に断られた時）", () => {
+  assert.equal(packRefusalFromBody(JSON.stringify({ error: "busy", retryAfterSeconds: 30 }), 3), packRefusalText(503, 3));
+  assert.equal(packRefusalFromBody(JSON.stringify({ error: "not found" }), 3), packRefusalText(404, 3));
+  assert.equal(packRefusalFromBody(JSON.stringify({ error: "too many WACZ" }), 400), packRefusalText(413, 400));
+  // 知らない error は、落とせなかったとだけ言う
+  assert.equal(packRefusalFromBody(JSON.stringify({ error: "store and ledger disagree" }), 3), "落とせませんでした（—）");
+  // error を持つ JSON でない（保存になった答えでも load を出す browser の空の本文・読めなかった）は、断りにしない
+  for (const body of ["", "<html>", "sandbox: not a real WACZ", JSON.stringify({ ok: true }), "null"]) {
+    assert.equal(packRefusalFromBody(body, 3), undefined);
+  }
+  // prototype の名を error に当てない
+  assert.equal(packRefusalFromBody(JSON.stringify({ error: "constructor" }), 3), "落とせませんでした（—）");
 });

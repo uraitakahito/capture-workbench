@@ -226,6 +226,10 @@ import { diagnosisOf, diffOf, failedOnTypes, fixAnswer, hasErrorsIn, lacksValues
 import {
   awaitsFinalBundle,
   isPartialBundle,
+  PACK_LIMIT,
+  packOf,
+  packRefusalFromBody,
+  packRefusalText,
   partialBundleNote,
   replayBundleFailure,
   replayBundleHref,
@@ -467,6 +471,116 @@ const linkCell = (href, text) => {
   const td = document.createElement("td");
   if (href !== undefined) td.append(link(href, text));
   return td;
+};
+
+/**
+ * 1 つの WACZ に包んで落とそうとして断られた訳（クロールごと・30 秒）。表は引くたびに作り直すので、ここに覚えて、
+ * 描くたびに link の横に出す（CAPTURE-33）。
+ */
+const packRefusals = new Map();
+/** 落としを始めている最中のクロール（HEAD の答えを待つ間・画面の外の GET が答えるまで）。2 度押しで GET を 2 つ打たない。 */
+const packing = new Set();
+/** クロールごとの、落とす GET の iframe（次に落とす時に外す）。 */
+const packFrames = new Map();
+
+/** 断りの訳を link の横に 30 秒出す。 */
+const refusePack = (crawlId, text) => {
+  packRefusals.set(crawlId, { text, until: Date.now() + 30_000 });
+  drawCrawls();
+};
+
+/**
+ * 押した時に 1 度だけ、落とせるかを HEAD で訊いてから落とす。断られた答え（404・413・503 の JSON）を、file として
+ * 保存させないため。サインインが切れていれば（401）、ほかの頼みと同じくサインインへ回す（HEAD には本文が無いので
+ * `signInAgain` の道を通らない）。
+ *
+ * 落とすのは、見えない iframe の中の GET。答えの `content-disposition`（attachment）で browser が保存し、画面は
+ * そのまま。HEAD と GET の間に断られた時（ほかのタブが落とし始めた・取り込みが変わった）も、断りの JSON は iframe の
+ * 中に開くだけで、画面は替わらない —— その時は iframe の本文の `error` から訳を出す。
+ */
+const startPack = async (crawlId, pack) => {
+  if (packing.has(crawlId)) return;
+  packing.add(crawlId);
+  let res;
+  try {
+    res = await ask(pack.href, { method: "HEAD" });
+  } catch {
+    packing.delete(crawlId);
+    refusePack(crawlId, packRefusalText(0, pack.count));
+    return;
+  }
+  if (res.status === 401) {
+    packing.delete(crawlId);
+    location.assign(loginHref(here()));
+    return;
+  }
+  if (!res.ok) {
+    packing.delete(crawlId);
+    refusePack(crawlId, packRefusalText(res.status, pack.count));
+    return;
+  }
+  packRefusals.delete(crawlId);
+  // 前に落とした iframe は、ここで外す（HEAD が通った = 前の落としは capture-ledger の枠を返し終えている）。時間で外すと、
+  // 頭の遅い答えの頼みを取り消してしまう
+  packFrames.get(crawlId)?.remove();
+  const frame = document.createElement("iframe");
+  frame.hidden = true;
+  packFrames.set(crawlId, frame);
+  // 保存になった答えでは load が来ないことがある（browser 次第）。押せないままにしないよう、時間で押せるように戻す
+  const timer = setTimeout(() => packing.delete(crawlId), 10_000);
+  frame.onload = () => {
+    clearTimeout(timer);
+    packing.delete(crawlId);
+    let body = "";
+    try {
+      body = frame.contentDocument?.body?.textContent ?? "";
+    } catch {
+      // 読めない（上流の印で隔てられた）答え。断りかは分からないので、何も言わない
+    }
+    const text = packRefusalFromBody(body, pack.count);
+    if (text !== undefined) refusePack(crawlId, text);
+  };
+  frame.src = pack.href;
+  document.body.append(frame);
+};
+
+/**
+ * クロールの行の「1 つの WACZ に包んで落とす」（CAPTURE-33）。合本の無い行は undefined。本数が上限を超える行は、link の
+ * 代わりに訳（上限の数と、再生は今までどおりこの行の link から）。上限の手前の重い行は、落とした file を開く時に待つ
+ * ことを添える。
+ */
+const packElement = (crawl) => {
+  const pack = packOf(crawl);
+  if (pack === undefined) return undefined;
+  if (pack.kind === "too-many") {
+    const span = tag("span", t("crawls.pack.tooMany", { n: pack.count, limit: PACK_LIMIT }), "pack muted");
+    span.title = t("crawls.pack.tooManyTitle", { limit: PACK_LIMIT });
+    return span;
+  }
+  const a = document.createElement("a");
+  a.href = pack.href;
+  a.className = pack.kind === "slow" ? "pack slow" : "pack";
+  a.textContent = pack.kind === "slow" ? t("crawls.pack.linkSlow") : t("crawls.pack.link");
+  a.title = [
+    t("crawls.pack.title", { n: pack.count ?? "?" }),
+    ...(pack.kind === "slow" ? [t("crawls.pack.slow", { n: pack.count })] : []),
+  ].join("\n");
+  // 途中の版を包む時は、再生の link と同じ警告の色と説明（その版に入っていないページは、落とした file にも無い）
+  if (isPartialBundle(crawl)) {
+    a.classList.add("partial");
+    a.title += `\n${partialBundleNote()}`;
+  }
+  a.onclick = (event) => {
+    event.preventDefault();
+    void startPack(crawl.crawlId, pack);
+  };
+  const refusal = packRefusals.get(crawl.crawlId);
+  if (refusal !== undefined && Date.now() > refusal.until) packRefusals.delete(crawl.crawlId);
+  const live = packRefusals.get(crawl.crawlId);
+  if (live === undefined) return a;
+  const wrap = document.createElement("span");
+  wrap.append(a, " ", tag("span", live.text, "pack-refusal"));
+  return wrap;
 };
 
 /** クロールの合本を開く link。途中の版なら、警告の色と説明を付ける（字は呼び手が決める）。 */
@@ -1481,6 +1595,9 @@ const drawCrawls = () => {
       const replay = replayBundleHref(settings[viewer.setting], crawl.replayBundle);
       if (replay !== undefined) go.append(bundleLink(replay, replayBundleText(crawl, viewer), crawl));
     }
+    // 再生の link の後ろに、合本を 1 つの WACZ に包んで落とす link（CAPTURE-33）
+    const pack = packElement(crawl);
+    if (pack !== undefined) go.append(pack);
     row.append(go);
     // 押すと URL を替える（開く: /crawls/<id>・閉じる: /crawls）。開け閉めは route が URL から決める
     row.onclick = (event) => {

@@ -238,9 +238,11 @@ const SHOTS = resolve(ROOT, SHOTS_REL);
 // archives が 16.8 → 21.8 KB、全部で 412.8 KB。同じ「増えた分を KB に切り上げて上げる・1 枚の枠は上げない」に従った）。
 // 2026-12-25 に全部の枠を 413 → 417 KB（CAPTURE-78 でクロールの詳しい所に合本の署名の 1 行を足し、その絵
 // crawl-signature 3.3 KB を足したので、全部で 416.1 KB。同じ「増えた分を KB に切り上げて上げる・1 枚の枠は上げない」に従った）。
+// 2026-12-25 に全部の枠を 417 → 418 KB（CAPTURE-33 でクロールの行の行き先に「1 つの WACZ ↓」を足したので、crawls が
+// 横に伸びて 26.6 → 27.6 KB、全部で 417.0 KB。同じ「増えた分を KB に切り上げて上げる・1 枚の枠は上げない」に従った）。
 // 上の「全部で …」と 1 枚ごとの KB は、どれもその回の値で、後の撮り直しで変わる（枠を上げない撮り直しは、ここに書かない）。
 // 今の合計は、site:check が最後の行（「絵 N 枚で … KB」）に出す。
-const BUDGET = { one: 39 * 1024, all: 417 * 1024 };
+const BUDGET = { one: 39 * 1024, all: 418 * 1024 };
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const manifest = JSON.parse(readFileSync(join(SHOTS, "shots.json"), "utf8"));
 const isShot = (name) => Object.hasOwn(manifest.shots, name);

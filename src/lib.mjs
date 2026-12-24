@@ -183,6 +183,16 @@ const SCREENSHOT_ROUTE = /^\/api\/archives\/[0-9a-f-]{36}\/screenshots\/(?:after
 export const isScreenshotRoute = (url) => SCREENSHOT_ROUTE.test(url);
 
 /**
+ * クロールの合本を 1 つの WACZ に包んで落とすエンドポイント（capture-ledger の `GET /api/crawls/:id/replay-bundle/wacz`。
+ * CAPTURE-33）。**スクリーンショットのほかに、バイト列を返すただ 1 つの形**（無圧縮の zip。数 GB になりうる）。中継は
+ * バイト列のまま流し（`relayFor`）、落とす file の名（`content-disposition`）も通す。HEAD も通す（画面が、押した時に
+ * 落とせるかを 1 度だけ訊く）。query は版（`rev`）だけ。端の固め方は `isScreenshotRoute` と同じ。
+ */
+const PACK_ROUTE = /^\/api\/crawls\/[0-9a-f-]{36}\/replay-bundle\/wacz(?:\?rev=[1-9][0-9]{0,9})?$/;
+
+export const isPackRoute = (url) => PACK_ROUTE.test(url);
+
+/**
  * 上流（capture-ledger か daemon）の答えから通す見出し。allowlist —— daemon の `date` や `connection` を workbench の
  * 応答に混ぜない。画像の実体（`/wacz/:id/record/body` と節目のスクリーンショット）は、上流が付けた印（`nosniff`・
  * `sandbox`・`cache-control`）ごと通す。
@@ -193,6 +203,8 @@ export const PASS_HEADERS = Object.freeze([
   "x-content-type-options",
   "content-security-policy",
   "cache-control",
+  // 1 つの WACZ に包んで落とす答え（`isPackRoute`）の file の名
+  "content-disposition",
 ]);
 
 /** 上流の答えを、状態と allowlist の見出しと本文のバイト列のまま流す（`reply` は node の http の応答）。 */
@@ -222,8 +234,12 @@ export const relay = async (reply, res) => {
   reply.end(await res.text());
 };
 
-/** `/api/*` の GET の答えの返し方。節目のスクリーンショットの形だけはバイト列のまま（`pass`）、ほかは字（`relay`）。 */
-export const relayFor = (url) => (isScreenshotRoute(url) ? pass : relay);
+/**
+ * `/api/*` の GET の答えの返し方。節目のスクリーンショットと、1 つの WACZ に包んで落とす答えだけはバイト列のまま
+ * （`pass`）、ほかは字（`relay`）。`pass` は流している途中で上流が切れると投げ、呼び手（`server.mjs` の `failed`）が
+ * 答えを壊す —— 受け手は `content-length` より短い物を、完成した file にしない。
+ */
+export const relayFor = (url) => (isScreenshotRoute(url) || isPackRoute(url) ? pass : relay);
 
 /** 画面が持つ言語。capture-ledger が自分で訳す文の言語（`ja`・`en`）と同じ。 */
 export const SCREEN_LANGS = Object.freeze(["ja", "en"]);

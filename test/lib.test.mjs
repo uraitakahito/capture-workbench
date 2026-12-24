@@ -10,6 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { Readable, Writable } from "node:stream";
+import http from "node:http";
 
 import {
   contentType,
@@ -17,6 +18,7 @@ import {
   errorBody,
   forwardedHeaders,
   hostAllowed,
+  isPackRoute,
   isScreenshotRoute,
   isWriteRoute,
   optional,
@@ -378,7 +380,8 @@ test("pass は絵のバイト列を 1 バイトも変えずに通し、見出し
     "content-security-policy": "sandbox",
     "cache-control": "private, max-age=300, immutable",
   });
-  assert.deepEqual(Object.keys(reply.head.headers).sort(), [...PASS_HEADERS].sort());
+  // 絵の答えには file の名（content-disposition。1 つの WACZ を落とす答えだけが持つ）が無い
+  assert.deepEqual(Object.keys(reply.head.headers).sort(), PASS_HEADERS.filter((h) => h !== "content-disposition").sort());
   // 字として読むと壊れる見本であること（relay では通せない）
   assert.equal(Buffer.from(WEBP.toString("utf8"), "utf8").equals(WEBP), false);
 });
@@ -435,4 +438,85 @@ test("index.html を配る所の決め: 画面の path には index.html、サ�
   const long = `/history/${"a".repeat(2001)}`;
   assert.deepEqual(ask(long, { signedIn: true }), { kind: "index" });
   assert.deepEqual(ask(long), { kind: "login", location: "/login" });
+});
+
+// ── 合本を 1 つの WACZ に包んで落とす中継（CAPTURE-33）──────────────────────
+const CRAWL = "3f2a1b2c-0000-4000-8000-000000000033";
+
+test("1 つの WACZ を落とす形は、36 字の id と、在れば数字の版 (rev) だけ", () => {
+  assert.equal(isPackRoute(`/api/crawls/${CRAWL}/replay-bundle/wacz`), true);
+  assert.equal(isPackRoute(`/api/crawls/${CRAWL}/replay-bundle/wacz?rev=3`), true);
+  for (const url of [
+    `/api/crawls/${CRAWL}/replay-bundle/wacz?rev=0`,
+    `/api/crawls/${CRAWL}/replay-bundle/wacz?rev=3&x=1`,
+    `/api/crawls/${CRAWL}/replay-bundle/wacz?x=1`,
+    `/api/crawls/${CRAWL}/replay-bundle/wacz/`,
+    `/api/crawls/${CRAWL}/replay-bundle`,
+    `/api/crawls/${CRAWL.slice(1)}/replay-bundle/wacz`,
+    `/api/crawls/${CRAWL}/replay-bundle/wacz%2F..`,
+  ]) {
+    assert.equal(isPackRoute(url), false, url);
+  }
+  assert.equal(relayFor(`/api/crawls/${CRAWL}/replay-bundle/wacz?rev=3`), pass);
+  assert.equal(relayFor(`/api/crawls/${CRAWL}/replay-bundle/wacz?x=1`), relay);
+});
+
+test("pass は 1 つの WACZ を落とす答えの file の名 (content-disposition) と大きさを通す", async () => {
+  const zip = Buffer.from("PK\x03\x04作り物");
+  const reply = replyCatcher();
+  const done = finished(reply);
+  await pass(
+    reply,
+    new Response(zip, {
+      status: 200,
+      headers: {
+        "content-type": "application/wacz+zip",
+        "content-length": String(zip.length),
+        "content-disposition": `attachment; filename="crawl-${CRAWL}-r3.multi.wacz"`,
+      },
+    }),
+  );
+  await done;
+  assert.ok(reply.bytes().equals(zip));
+  assert.equal(reply.head.headers["content-disposition"], `attachment; filename="crawl-${CRAWL}-r3.multi.wacz"`);
+  assert.equal(reply.head.headers["content-length"], String(zip.length));
+});
+
+/**
+ * capture-ledger が流している途中で切れたら、中継の答えも閉じずに壊れ、受け手は content-length より短い物しか受けない
+ * （完成した file にしない）。server.mjs と同じ形: `relayFor(url)(reply, res)` が投げたら、頭を書いた後なので壊す。
+ */
+test("上流が途中で切れると、中継を通しても答えは content-length より短いまま壊れる", async () => {
+  const upstream = http.createServer((_req, res) => {
+    res.writeHead(200, { "content-type": "application/wacz+zip", "content-length": "100000" });
+    res.write(Buffer.alloc(1000, 1));
+    setTimeout(() => res.destroy(), 50);
+  });
+  await new Promise((ok) => upstream.listen(0, "127.0.0.1", ok));
+  const workbench = http.createServer((_req, reply) => {
+    void fetch(`http://127.0.0.1:${String(upstream.address().port)}/`)
+      .then((res) => relayFor(`/api/crawls/${CRAWL}/replay-bundle/wacz?rev=1`)(reply, res))
+      .catch(() => {
+        if (reply.headersSent) reply.destroy();
+      });
+  });
+  await new Promise((ok) => workbench.listen(0, "127.0.0.1", ok));
+  try {
+    const got = await new Promise((resolve) => {
+      http.get(`http://127.0.0.1:${String(workbench.address().port)}/`, (res) => {
+        let n = 0;
+        let broken = false;
+        res.on("data", (c) => (n += c.length));
+        res.on("aborted", () => (broken = true));
+        res.on("error", () => (broken = true));
+        res.on("close", () => resolve({ n, broken: broken || !res.complete, length: Number(res.headers["content-length"]) }));
+      });
+    });
+    assert.equal(got.length, 100000);
+    assert.ok(got.n < got.length, `受けたのは ${String(got.n)} バイト`);
+    assert.equal(got.broken, true);
+  } finally {
+    upstream.close();
+    workbench.close();
+  }
 });

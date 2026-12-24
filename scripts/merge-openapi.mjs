@@ -8,6 +8,21 @@ import {
 } from "../src/lib.mjs";
 import { relayOperations } from "./ledger-openapi.mjs";
 
+/**
+ * 中継が字でなくバイト列のまま通す操作（`src/lib.mjs` の `relayFor`）。答えの見出しは、その操作の答えが持つ物だけを
+ * `PASS_HEADERS` から並べ、説明に中継の決まりを 1 文足す。
+ */
+const BYTE_OPERATIONS = {
+  GetScreenshot: {
+    headers: PASS_HEADERS.filter((h) => h !== "content-type" && h !== "content-disposition"),
+    note: " クエリなしの経路だけを画像として転送します。",
+  },
+  GetReplayBundleWacz: {
+    headers: ["content-length", "content-disposition", "cache-control"],
+    note: " 版（rev）のほかにクエリの無い経路だけを、バイト列のまま転送します。HEAD も通します（大きさだけを訊く）。",
+  },
+};
+
 // 操作から参照をたどって必要な型だけをコピーする。循環参照に備え、子の探索前に登録する。
 function importer(spec, prefix, target) {
   function copy(value) {
@@ -82,19 +97,20 @@ function adaptRelay(path, method, op, local) {
       response.headers = Object.fromEntries(
         Object.entries(response.headers).filter(
           ([key]) =>
-            op.operationId === "GetScreenshot" &&
+            Object.hasOwn(BYTE_OPERATIONS, op.operationId) &&
             PASS_HEADERS.includes(key.toLowerCase()),
         ),
       );
   }
-  if (op.operationId === "GetScreenshot") {
+  const bytes = BYTE_OPERATIONS[op.operationId];
+  if (bytes !== undefined) {
     op.responses[200].headers = Object.fromEntries(
-      PASS_HEADERS.filter((h) => h !== "content-type").map((h) => [
+      bytes.headers.map((h) => [
         h,
         { schema: { type: h === "content-length" ? "integer" : "string" } },
       ]),
     );
-    op.description += " クエリなしの経路だけを画像として転送します。";
+    op.description += bytes.note;
   }
   if (post) {
     op.parameters.push({

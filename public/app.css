@@ -709,6 +709,15 @@ td.replays a + a {
   margin-left: 10px;
 }
 
+/* 合本を 1 つの WACZ に包んで落とす link（CAPTURE-33）。再生の link と間を空ける。断られた訳は警告の色 */
+td .pack {
+  margin-left: 10px;
+}
+.pack-refusal {
+  color: var(--run);
+  font-size: 12px;
+}
+
 /* 途中の版を開く再生の link（CAPTURE-114）。状態の「打ち切り」と同じ警告の色で、完成した版の link と分ける */
 a.partial {
   color: var(--run);
