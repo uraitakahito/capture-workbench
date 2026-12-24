@@ -994,6 +994,8 @@
   "check.notRun.title": "Rules not run ({n}, profile {profile})",
   "check.notRun.excluded": "not run under the {profile} profile",
   "check.notRun.skipped": "not run: the producer version is outside {range}",
+  "check.notRun.notDeclared": "not run: the WACZ does not declare BrowserHive (the rule applies only to a BrowserHive WACZ)",
+  "check.notRun.multiWacz": "not run on the outer package (each inner WACZ is checked instead)",
   "check.entries.title": "Files inside ({n}, {flagged} flagged)",
   "check.entries.missing": "missing",
   "wacz.bar.openCheck": "Open the validation view",

@@ -164,11 +164,18 @@ export const countsText = (counts) =>
     .filter((x) => x !== undefined)
     .join(" · ");
 
-/** 走らせなかった理由。`excluded` はこの profile では見ない rule、`skipped` は版の条件で見なかった rule。 */
-export const notRunText = (rule, profile) =>
-  rule.outcome === "skipped"
-    ? t("check.notRun.skipped", { range: rule.range ?? "?" })
-    : t("check.notRun.excluded", { profile });
+/**
+ * 走らせなかった理由。`excluded` はこの profile では見ない rule。`skipped` は wacz-validator の `reason` で分ける
+ * （v0.59.0 から。CAPTURE-33）: `not-declared` は BrowserHive を名乗らない WACZ・`multi-wacz-package` は包んだ束（中の
+ * WACZ で見る）・`profile-version` は版の条件の外。`reason` の無い前の版の答えは、版の条件の外と読む（前の版は、それしか
+ * skipped にしなかった）。
+ */
+export const notRunText = (rule, profile) => {
+  if (rule.outcome !== "skipped") return t("check.notRun.excluded", { profile });
+  if (rule.reason === "not-declared") return t("check.notRun.notDeclared");
+  if (rule.reason === "multi-wacz-package") return t("check.notRun.multiWacz");
+  return t("check.notRun.skipped", { range: rule.range ?? "?" });
+};
 
 /** この rule の指摘（報告の並びのまま）。 */
 export const ruleIssuesOf = (report, rule) => report.issues.filter((i) => i.rule === rule);

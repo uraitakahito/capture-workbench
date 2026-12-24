@@ -56,7 +56,9 @@ profile shows the answer already fetched, and **Validate again** (検証し直�
   A place with an entry and a line links to that line in the [WACZ view](#the-wacz-view); a
   byte position in a WARC is only written, because the WACZ view has no URL for it.
 - **Rules that did not run are folded at the bottom** (見なかった rule): the ones the profile
-  leaves out, and the ones skipped for the producer's version.
+  leaves out, and the ones skipped, each with why: the producer's version is outside the rule's range, the WACZ
+  does not declare BrowserHive (a BrowserHive rule on another producer's WACZ, from wacz-validator v0.59.0), or it is
+  a wrapped package (`multi-wacz-package`; each inner WACZ is checked instead).
 - **The files inside are folded below that**, with the missing ones and the ones with findings
   marked. **Open in the WACZ view** (WACZ の画面で開く) shows them as a tree.
 
