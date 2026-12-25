@@ -1117,22 +1117,94 @@ body[data-face="start"] main {
   padding: 0 4px;
 }
 
-.start-row .pick {
+/*
+ * Capture scripts の欄（案 B。t-pj3r）: 上から「走る（番号の順）」・「この起点に勧める」・「ほかから選ぶ」（畳む組）。
+ * 候補の行（label.pick）は勧めか組のどちらか 1 か所に置き、走る列の行（.pick-row）は別に持つ
+ */
+.start-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+/* 区切りの見出し。2 つ目からは上に線を引いて分ける */
+.pick-head {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.pick-head ~ .pick-head {
+  margin-top: 3px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.pick-head[hidden] {
+  display: none;
+}
+
+/* 空の時の 1 行（走る物が無い・勧める物が無い・登録が無い） */
+.pick-none {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pick-none[hidden] {
+  display: none;
+}
+
+.pick-run,
+.pick-list,
+.pick-groups,
+.pick-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+/* 畳む組。見出しに本数と、その中で選んだ本数 */
+.pick-group > summary {
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.pick-group-count {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.pick-group-body {
+  padding: 4px 0 2px 14px;
+}
+
+/* 読み上げにだけ言う行（走る列で付けた・外した・移した）。画面には出さない */
+.said-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.start-picks .pick {
   font-size: 12.5px;
 }
 
 /* 狭ければ対象サイトや「読む」が名前の下へ回る（.phead）。途中で折れるのは、列より長い名前だけ */
-.start-row .pick .mono {
+.start-picks .pick .mono {
   overflow-wrap: anywhere;
 }
 
-/* 走る順の 1 行: 番号・チェックと名前・↑↓。名前や対象サイトが折り返しても、番号と矢印は最初の行に揃う */
+/* 走る列の 1 行: 番号の選び・名前と印・↑↓ と ×。名前や対象サイトが折り返しても、番号と矢印は最初の行に揃う */
 .pick-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
   column-gap: 5px;
-  flex-basis: 100%;
   min-width: 0;
 }
 
@@ -1141,51 +1213,62 @@ body[data-face="start"] main {
   display: none;
 }
 
-/* 押してチェックが替わるのは字の上だけ。列いっぱいに伸ばすと、↑ を押し損ねた空白でチェックが外れる */
 .pick-row > .pick {
-  justify-self: start;
   min-width: 0;
-  max-width: 100%;
 }
 
 /*
- * 走らない行は番号が空になる（幅は残すので、チェックの位置は動かない）。丸で囲まない —— docs の絵の番号の印と同じ形に
+ * 番号の選び。走らない行は選びを隠すが、幅は残す（名前の位置は動かない）。丸で囲まない —— docs の絵の番号の印と同じ形に
  * なり、絵の中で「②」が 2 つに読める
  */
 .pick-no {
-  width: 1em;
+  font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--accent);
-  font-weight: 600;
-  text-align: right;
+  background: var(--ground);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 1px;
 }
 
+.pick-no[hidden] {
+  display: inline-block;
+  visibility: hidden;
+}
+
+.pick-tools,
 .pick-moves {
   display: inline-flex;
   gap: 2px;
 }
 
-/* 矢印を隠しても幅は取ったまま。チェックの付け外しで、名前や対象サイトが折り返し直さないように */
+/* 矢印を隠しても幅は取ったまま。走る・走らないで、名前や対象サイトが折り返し直さないように */
 .pick-moves[hidden] {
   display: inline-flex;
   visibility: hidden;
 }
 
-.pick-moves button {
+.pick-moves button,
+.pick-remove {
   padding: 1px 6px;
   font-size: 11px;
 }
 
 /*
- * チェックの右の列に、名前と対象サイト、その下に押せない理由を揃える（長いホスト名で対象サイトが折り返しても、名前の下に来る）
+ * 候補の行は、チェックの右の列に、名前と対象サイト、その下に押せない理由を揃える（長いホスト名で対象サイトが折り返しても、名前の下に来る）。
+ * 走る列の行（チェックの無い .pick）は 1 列
  */
-.start-row .pick:has(.phead) {
+.start-picks .pick:has(.phead) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
   column-gap: 4px;
 }
 
-.start-row .pick .phead {
+.start-picks .pick-row > .pick:has(.phead) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.start-picks .pick .phead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1193,29 +1276,57 @@ body[data-face="start"] main {
   min-width: 0;
 }
 
-.start-row .pick .why {
+.start-picks .pick .why {
   grid-column: 2;
   color: var(--muted);
   font-size: 12px;
 }
 
-/* 起点に合わないサイト用の capture scripts は押せない。名前を薄くし、理由を添える */
-.start-row .pick:has(input:disabled) {
+.start-picks .pick-row > .pick .why {
+  grid-column: 1;
+}
+
+.start-picks .pick .why[hidden],
+.start-picks .pick .because[hidden],
+.start-picks .pick .added[hidden] {
+  display: none;
+}
+
+/* 起点に合わないサイト用の capture scripts は押せない。名前を薄くし、理由を添える。走る列の走らない行も同じ */
+.start-picks .pick:has(input:disabled) {
   cursor: not-allowed;
 }
 
-.start-row .pick:has(input:disabled) .mono {
+.start-picks .pick:has(input:disabled) .mono,
+.start-picks .pick-row:has(.pick-no[hidden]) .mono {
   color: var(--muted);
 }
 
 /* 既定に入らないスクリプト（autofetch など）。チェックは外れた状態で出るが、付ければ走る */
-.start-row .pick .off {
+.start-picks .pick .off {
   color: var(--muted);
   font-size: 12px;
 }
 
+/* 勧めの理由（「このサイト用」）。対象サイトの印と同じ形で、色だけ字の色 */
+.start-picks .pick .because {
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 11.5px;
+}
+
+/* 起点で入った物の印（「起点で足した」）。人が選ばなくても走ることを言う */
+.start-picks .pick .added {
+  padding: 0 7px;
+  border: 1px solid var(--run);
+  border-radius: 10px;
+  color: var(--run);
+  font-size: 11.5px;
+}
+
 /* チェックの横の「読む」。押せないチェック（起点に合わないサイト用の capture scripts）の上でも、押せる見た目に */
-.start-row .pick .read {
+.start-picks .pick .read {
   font-size: 12px;
   cursor: pointer;
 }

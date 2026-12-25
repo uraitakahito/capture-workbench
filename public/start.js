@@ -89,12 +89,57 @@ export const movedOrder = (run, id, delta) => {
 };
 
 /**
- * 画面の行の並び。走る順のまま（チェックでは行が動かない —— 次の行が手の下に来ないように）で、起点に合わない
- * サイト用の capture scripts だけ下へまとめる（押せない行が押せる行の間に挟まらないように）。
+ * 走る物 `id` を、走る順の `at` 番目（0 から）へ移した順（番号の選び）。間の物は 1 つずつずれ、走らない行（チェックの外れた行など）は
+ * その位置に残る —— 走る物の入っていた位置に、新しい並びを順に入れ直す。走らない物を名指せば同じ順。
  */
-export const shownOrder = (order, scripts, hosts) => {
-  const off = scripts.filter((script) => !onSeed(script, hosts)).map((script) => script.id);
-  return [...order.filter((id) => !off.includes(id)), ...order.filter((id) => off.includes(id))];
+export const movedTo = (run, id, at) => {
+  const live = liveOrder(run);
+  if (!live.includes(id)) return run.order;
+  const rest = live.filter((row) => row !== id);
+  const next = [...rest.slice(0, at), id, ...rest.slice(at)];
+  let i = 0;
+  return run.order.map((row) => (live.includes(row) ? next[i++] : row));
+};
+
+/**
+ * 人が付けたのに、起点に合わなくて走らない capture scripts（サイト用）。走る列に「走らない」で残す —— 黙って外さない。
+ * **既定で入るサイト用の物（人が付け外ししていない物）は数えない**: 起点が合わなければ、走る列でなく「ほかのサイト用」に出る。
+ * `chosen` は人が付け外ししたチェック（id → 付けたか）。
+ */
+export const strandedIds = (scripts, hosts, chosen) =>
+  scripts.filter((script) => chosen.get(script.id) === true && !onSeed(script, hosts)).map((script) => script.id);
+
+/** 走る列の行。走る順のまま、走る物（番号の付く行）と、走らない物（`strandedIds`。番号は付かない）。 */
+export const runListOf = (run, stranded) => {
+  const live = liveOrder(run);
+  return run.order.filter((id) => live.includes(id) || stranded.includes(id));
+};
+
+/**
+ * 起点で入ったサイト用の capture script か（「起点で足した」の印）。既定に入り、起点に合い、人が付け外ししていない物 ——
+ * capture-ledger が `scripts` を省いた頼みに入れる物と同じ（`defaultIds`）で、人が選ばなくても走ることを印で言う。
+ */
+export const addedBySeed = (script, hosts, chosen) =>
+  script.sites.length > 0 && script.enabled && onSeed(script, hosts) && !chosen.has(script.id);
+
+/**
+ * この起点に勧める capture scripts（`{ id, why }`。並びは capture-ledger の並び）。**勧めるだけで、チェックは付けない。**
+ * 今は起点に合うサイト用の物を、数で切らずにみな（`why: "site"`）—— 起点に合わないと押せない物なので、ここが唯一の置き場。
+ */
+export const suggestedOf = (scripts, hosts) =>
+  scripts.filter((script) => script.sites.length > 0 && onSeed(script, hosts)).map((script) => ({ id: script.id, why: "site" }));
+
+/**
+ * 勧めなかった capture scripts を、畳む組に分ける（`{ key, ids }`。空の組は除く。並びは capture-ledger の並び）。
+ * `anywhere` は対象サイトの無い物、`offSeed` は起点に合わないサイト用の物（押せない行）。1 本は勧めか組のどちらか 1 か所にだけ出る。
+ */
+export const pickGroupsOf = (scripts, hosts, suggested) => {
+  const taken = new Set(suggested.map((s) => s.id));
+  const rest = scripts.filter((script) => !taken.has(script.id));
+  return [
+    { key: "anywhere", ids: rest.filter((script) => script.sites.length === 0).map((script) => script.id) },
+    { key: "offSeed", ids: rest.filter((script) => script.sites.length > 0 && !onSeed(script, hosts)).map((script) => script.id) },
+  ].filter((group) => group.ids.length > 0);
 };
 
 /** 中身をアーカイブに残さない capture script か（クロールの行の 1 本・登録済みの 1 版のどちらも、同じ `archive` を持つ）。 */

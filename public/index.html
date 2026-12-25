@@ -126,13 +126,27 @@
             <fieldset class="start-run">
               <legend data-i18n="start.scripts.legend"></legend>
               <!--
-                スクリプトの行。app.js が Capture scripts の画面と同じ一覧から描く。外した物は、このクロールでは走らない。
-                番号が走る順で、↑↓ で番号の行どうしを入れ替える（チェックでは行は動かない）。読み込みの後に走る「このクロール専用の script」も、
-                書けば行が出て、一緒に動かせる（app.js の drawRunOrder）。
-                サイト用の capture scripts（対象サイトのある物）は、起点のどれかが対象サイトのホストにあるときだけ押せる（capture-ledger の決まり）。押せない行は下にまとまる。
-                名前の横の「読む」は、その版を右の列で開く（押せないチェックの横でも）
+                上から 3 つ（案 B。t-pj3r）。どれも app.js が Capture scripts の画面と同じ一覧から描く。
+                「走る（番号の順）」は走る物だけの列で、番号（select）と ↑↓ で順を替え、× で外す。読み込みの後に走る「このクロール専用の
+                script」も、書けば行が出て、一緒に動かせる（× は無い）。人が付けたのに起点に合わなくなったサイト用の物は、番号の無い
+                「走らない」行で残る（黙って外さない）。選んだ物は、下で畳んだ組の中に在っても、ここに必ず出る。
+                「この起点に勧める」は起点に合うサイト用の物（理由の印つき。勧めるだけでチェックは付けない）。「ほかから選ぶ」は残りを
+                組に分けて畳む（details。初めは閉じる）。候補の行はチェックで、付けても行は動かない（次の行が手の下に来ないように）。
+                サイト用の capture scripts（対象サイトのある物）は、起点のどれかが対象サイトのホストにあるときだけ押せる（capture-ledger の決まり）。
+                名前の横の「読む」は、その版を右の列で開く（押せないチェックの横でも）。後から探す箱を足すなら、「ほかから選ぶ」の見出しのすぐ下
               -->
-              <div class="start-row" id="start-picks"></div>
+              <div id="start-picks" class="start-picks">
+                <span class="pick-head" data-i18n="start.scripts.runHead"></span>
+                <div id="start-run" class="pick-run"></div>
+                <span id="start-run-empty" class="pick-none" data-i18n="start.scripts.runEmpty" hidden></span>
+                <span id="start-scripts-empty" class="pick-none" data-i18n="start.scripts.empty" hidden></span>
+                <span id="start-suggest-head" class="pick-head" data-i18n="start.scripts.suggestHead" hidden></span>
+                <div id="start-suggest" class="pick-list"></div>
+                <span id="start-suggest-none" class="pick-none" data-i18n="start.scripts.suggestNone" hidden></span>
+                <span id="start-others-head" class="pick-head" data-i18n="start.scripts.othersHead" hidden></span>
+                <div id="start-groups" class="pick-groups"></div>
+                <p id="start-run-said" class="said-only" aria-live="polite"></p>
+              </div>
             </fieldset>
             <!--
               クロールごとの値。チェックしたスクリプトが宣言した変数（capture-scripts の catalog.json の params）と、このクロール専用の script が

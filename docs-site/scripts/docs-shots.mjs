@@ -130,7 +130,8 @@ const writeStart = async (page) => {
 
 /** 左の列を全部撮るときは、列を流さず伸ばす。変数の欄と User-Agent の箱が揃うと、窓の高さでは「始める」が切れる。 */
 const writeStartWhole = async (page) => {
-  await writeStart(page);
+  // このクロール専用の script は書かない（箱は右の列の絵 start-js が見せる）。書くと走る列に 1 行増え、1 枚の枠を超える
+  await fill(page, "start-seeds", "https://laws.e-gov.go.jp/");
   await page.addStyleTag({
     // 窓の高さに収めるのをやめる。タブが増えて上の帯が 2 行になり、足元の行が「始める」の高さに重なった
     content:
@@ -355,10 +356,13 @@ const SHOTS = [
     name: "start",
     path: "/start",
     box: ".start-side",
-    until: "#start-go",
+    // 左の列は 2 枚に分ける（Capture scripts の欄が伸びて、1 枚では 1 枚の枠（scripts/check-doc-refs.mjs の BUDGET）を
+    // 超えた）。こちらは起点・Capture scripts・クロールごとの値まで。User-Agent から下は start-more。畳んだ組は閉じたまま（初めの形）
+    until: "#start-values",
     prepare: writeStartWhole,
     ready: () => {
-      const site = [...document.querySelectorAll("#start-picks label.pick")].find((l) =>
+      // 起点が e-Gov なので、egov-law-search は「この起点に勧める」に出て、チェックが付いている
+      const site = [...document.querySelectorAll("#start-suggest label.pick")].find((l) =>
         l.textContent.startsWith("egov-law-search"),
       );
       // egov-law-search が宣言する変数 query の欄が出ている（宣言の無い capture-ledger では fieldset ごと隠れる）
@@ -372,9 +376,19 @@ const SHOTS = [
       { n: 1, at: 'label[for="start-seeds"]' },
       { n: 2, at: ".start-run legend" },
       { n: 3, at: ".start-values legend" },
-      { n: 4, at: "#start-ua legend" },
-      { n: 5, at: "#start-random-box legend" },
-      { n: 6, at: "#start-go", edge: "box" },
+    ],
+  },
+  {
+    name: "start-more",
+    path: "/start",
+    box: "#start-ua, #start-random-box, #start-go",
+    pad: 4,
+    prepare: writeStartWhole,
+    ready: () => document.getElementById("start-var-query") !== null && !document.getElementById("start-go").disabled,
+    marks: [
+      { n: 1, at: "#start-ua legend" },
+      { n: 2, at: "#start-random-box legend" },
+      { n: 3, at: "#start-go", edge: "box" },
     ],
   },
   {
@@ -431,11 +445,8 @@ const SHOTS = [
     snap: "#start-read-lines li",
     maxHeight: 300,
     prepare: async (page) => {
-      const read = await page.evaluateHandle(() =>
-        [...document.querySelectorAll("#start-picks label.pick")]
-          .find((l) => l.textContent.startsWith("autoscroll"))
-          .querySelector("a.read"),
-      );
+      // 走る列の行の「読む」（候補の行は、畳んだ組の中に在って押せないことがある）
+      const read = await page.evaluateHandle(() => document.querySelector('#start-run .pick-row[data-id="autoscroll"] a.read'));
       await read.asElement().click();
       await page.waitForFunction(() => document.querySelectorAll("#start-read-lines .t span").length > 0);
     },
@@ -606,6 +617,9 @@ const visibleText = () => {
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
     const text = node.textContent.trim();
     if (text === "") continue;
+    // 見えない字は数えない。閉じた details の中身は content-visibility: hidden で描かれないが、配置の矩形は残り、
+    // 下の欄の字と重なって見える（新しいクロールの「ほかから選ぶ」の閉じた組）
+    if (!node.parentElement.checkVisibility()) continue;
     const cut = cutOf(node.parentElement);
     const range = document.createRange();
     range.selectNodeContents(node);

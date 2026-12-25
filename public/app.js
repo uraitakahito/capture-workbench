@@ -48,8 +48,14 @@ import {
   keepsKey,
   keyFor,
   liveOrder,
+  addedBySeed,
+  pickGroupsOf,
+  runListOf,
+  strandedIds,
+  suggestedOf,
   marksOf,
   movedOrder,
+  movedTo,
   moveRow,
   onSeed,
   orderOf,
@@ -57,7 +63,6 @@ import {
   PRESETS,
   removeRow,
   seedHosts,
-  shownOrder,
   sizeOf,
   startAnswer,
   startBody,
@@ -1613,25 +1618,47 @@ const drawCrawls = () => {
 
 // ── 新しいクロール ─────────────────────────────────────────────────
 /**
- * 描いたスクリプトの行（Capture scripts の画面と同じ、capture-ledger の並び。対象サイトの無い物もサイト用の物も）。宣言した値の欄はこの並びで
- * 出す —— ↑↓ で行を動かしても、打っている変数の欄は動かない。画面の行と送る物の順は `moved` から決まる（`orderOf`）。
- * `why` はサイト用の capture scripts にだけ在る、押せない理由の欄。
+ * 描いたスクリプトの候補（Capture scripts の画面と同じ、capture-ledger の並び。対象サイトの無い物もサイト用の物も）。宣言した値の欄はこの並びで
+ * 出す —— 順を動かしても、打っている変数の欄は動かない。走る順は `moved` から決まる（`orderOf`）。
+ * 1 本ごとに、候補の行（チェック。勧めか畳んだ組のどちらか 1 か所に置く）と、走る列の行（`runRowOf` が作る）を持つ。
+ * `why` はサイト用の capture scripts にだけ在る、押せない理由の欄。`because` は勧めの理由の印（勧めに置いた時だけ出す）。
  */
 let picks = [];
 
 /**
- * 人が ↑↓ で動かした走る順（`start.js` の `orderOf`）。動かすまでは undefined で、capture-ledger の並びに付いていく。
+ * 人が ↑↓ と番号で動かした走る順（`start.js` の `orderOf`）。動かすまでは undefined で、capture-ledger の並びに付いていく。
  * チェック（`chosen`）と同じく、**引き直しても、始めた後も覚えておく**。
  */
 let moved;
 
+/** 走る列で付けた・外した・移したを、読み上げに言う（`aria-live`）。 */
+const sayRun = (text) => {
+  $("start-run-said").textContent = text;
+};
+
+/** 走る物の id の表示名（読み上げに使う）。 */
+const runName = (id) => {
+  if (id === INLINE_ROW) return t("start.tab.inline");
+  const pick = picks.find((p) => p.script.id === id);
+  return pick === undefined ? id : `${id} v${String(pick.script.version)}`;
+};
+
 /**
- * 走る順の 1 行（番号・中身・↑↓）の部品。↑↓ の後のフォーカスは辿り方の表と同じ —— 同じボタン、端に着いて押せなく
- * なったら反対向きのボタン。行を DOM の中で動かすとフォーカスが外れるので、毎回付け直す。
- * `labels` は ↑↓ の読み上げの文（`{ up, down }`。何を移すかを言う）。
+ * 走る列の 1 行（番号の選び・中身・↑↓・外す）の部品。↑↓ と番号の後のフォーカスは辿り方の表と同じ —— 同じ部品、端に着いて
+ * 押せなくなったら反対向きのボタン。行を DOM の中で動かすとフォーカスが外れるので、毎回付け直す。
+ * `labels` は読み上げの文（`{ up, down, order, remove? }`。何を移すかを言う）。`remove` が無い行（このクロール専用の script）は外せない。
  */
-const runRow = (id, labels, body) => {
-  const no = tag("span", "", "pick-no");
+const runRowOf = (id, labels, body, onRemove) => {
+  const no = document.createElement("select");
+  no.className = "pick-no";
+  no.setAttribute("aria-label", labels.order);
+  no.onchange = () => {
+    const at = Number(no.value) - 1;
+    moved = movedTo(runOf(), id, at);
+    syncStart();
+    no.focus();
+    sayRun(t("start.scripts.saidMoved", { name: runName(id), n: at + 1 }));
+  };
   const moves = tag("span", "", "pick-moves");
   const arrow = (text, delta, label) => {
     const b = button(text, () => {
@@ -1645,20 +1672,30 @@ const runRow = (id, labels, body) => {
   };
   const up = arrow("↑", -1, labels.up);
   const down = arrow("↓", 1, labels.down);
+  const tools = tag("span", "", "pick-tools");
+  tools.append(moves);
+  let remove;
+  if (onRemove !== undefined) {
+    remove = button("×", onRemove);
+    remove.className = "pick-remove";
+    remove.setAttribute("aria-label", labels.remove);
+    tools.append(remove);
+  }
   const el = tag("div", "", "pick-row");
-  el.append(no, body, moves);
-  return { id, el, no, moves, up, down };
+  el.dataset.id = id;
+  el.append(no, body, tools);
+  return { id, el, no, moves, up, down, remove };
 };
 
 /**
- * このクロール専用の script の行。読み込みの後に走る物を書いたときだけ出す（`drawRunOrder`）。チェックは無い —— 書いてあれば走る。
- * 最初に要るときに 1 度だけ作る（字を引くのは、読み込みの後）。
+ * このクロール専用の script の行。読み込みの後に走る物を書いたときだけ出す（`drawRunOrder`）。チェックも「外す」も無い —— 書いてあれば走る
+ * （TS の箱を空にすると消える）。最初に要るときに 1 度だけ作る（字を引くのは、読み込みの後）。
  */
 let inlineRowMade;
 const inlineRow = () =>
-  (inlineRowMade ??= runRow(
+  (inlineRowMade ??= runRowOf(
     INLINE_ROW,
-    { up: t("start.scripts.inlineUp"), down: t("start.scripts.inlineDown") },
+    { up: t("start.scripts.inlineUp"), down: t("start.scripts.inlineDown"), order: t("start.scripts.inlineOrder") },
     tag("span", t("start.tab.inline"), "pick"),
   ));
 
@@ -1681,9 +1718,79 @@ const values = new Map();
 /** 最後に描いたチェックの形（id と版と対象サイトと、既定に入るか、宣言した値）。同じなら描き直さない。 */
 let catalogKey;
 
+/** 畳む組の見出し（`start.js` の `pickGroupsOf` の key → 字）。鍵は名指す（check:i18n が組み立てた鍵を止める）。 */
+const GROUP_TITLES = {
+  anywhere: () => t("start.scripts.group.anywhere"),
+  offSeed: () => t("start.scripts.group.offSeed"),
+};
+
+/** 勧めの理由の印（`start.js` の `suggestedOf` の why → 字）。 */
+const BECAUSE = {
+  site: () => t("start.scripts.because.site"),
+};
+
+/** 畳む組（`start.js` の `pickGroupsOf` の key → `details`）。中の行の置き場と、見出しの数。 */
+const groupBoxes = new Map();
+
 /**
- * スクリプトのチェックを描く。**登録済みの capture scripts が変わったときだけ描き直す** —— 一覧は走行中なら 2 秒ごとに
- * 引くので、毎回作り直すと、押そうとしているチェックが手の下で入れ替わる。付け外しは `syncPicks`。
+ * 畳む組の箱。**最初に要るときに 1 度だけ作り、開け閉めを覚えておく**（描き直しで閉じない）。初めは閉じている。
+ */
+const groupBox = (key) => {
+  let box = groupBoxes.get(key);
+  if (box === undefined) {
+    const details = document.createElement("details");
+    details.className = "pick-group";
+    const summary = document.createElement("summary");
+    const title = tag("span", GROUP_TITLES[key](), "pick-group-title");
+    const count = tag("small", "", "pick-group-count");
+    summary.append(title, " ", count);
+    const body = tag("div", "", "pick-group-body");
+    details.append(summary, body);
+    box = { details, summary, count, body };
+    groupBoxes.set(key, box);
+  }
+  return box;
+};
+
+/**
+ * 候補のチェックを付け外ししたとき。**行は動かさない**（次の行が手の下に来ないように）—— 走る列に行が出入りするだけ。
+ * 読み上げに、何番に足したか・外したかを言う。
+ */
+const pickChanged = (script, checked) => {
+  chosen.set(script.id, checked);
+  drawValues();
+  syncStart();
+  const at = liveOrder(runOf()).indexOf(script.id);
+  const name = runName(script.id);
+  sayRun(checked && at !== -1 ? t("start.scripts.saidAdded", { name, n: at + 1 }) : t("start.scripts.saidRemoved", { name }));
+};
+
+/**
+ * 走る列の「外す」。チェックを外し（候補のチェックも外れる）、フォーカスを次の行の「外す」へ（無ければ前の行、それも無ければ
+ * 「ほかから選ぶ」の最初の組の見出し、組も無ければ「この起点に勧める」の最初のチェック）。
+ */
+const removeFromRun = (script) => {
+  const rows = [...$("start-run").querySelectorAll(".pick-row:not([hidden])")];
+  const at = rows.findIndex((row) => row.dataset.id === script.id);
+  const input = picks.find((p) => p.script.id === script.id)?.input;
+  if (input !== undefined) input.checked = false;
+  chosen.set(script.id, false);
+  drawValues();
+  syncStart();
+  sayRun(t("start.scripts.saidRemoved", { name: runName(script.id) }));
+  const after = [...$("start-run").querySelectorAll(".pick-row:not([hidden])")];
+  const next = after[at] ?? after[at - 1];
+  const target =
+    next?.querySelector(".pick-remove") ??
+    next?.querySelector("select") ??
+    $("start-groups").querySelector("summary") ??
+    $("start-suggest").querySelector("input:enabled");
+  target?.focus();
+};
+
+/**
+ * スクリプトの候補を描く。**登録済みの capture scripts が変わったときだけ描き直す** —— 一覧は走行中なら 2 秒ごとに
+ * 引くので、毎回作り直すと、押そうとしているチェックが手の下で入れ替わる。置き場（勧めか組か）と付け外しは `syncPicks`。
  */
 const drawPicks = (scripts) => {
   // 宣言した値（params）も鍵に入れる —— 版が同じでも宣言が変われば、値の欄を描き直す
@@ -1692,42 +1799,58 @@ const drawPicks = (scripts) => {
     .join(",");
   if (key === catalogKey) return;
   catalogKey = key;
-  const box = $("start-picks");
-  box.replaceChildren();
+  for (const pick of picks) {
+    pick.label.remove();
+    pick.el.remove();
+  }
   picks = [];
   for (const script of scripts) {
     const input = document.createElement("input");
     input.type = "checkbox";
     // 値の欄と番号は change で合わせる。input は change より先に出るので、そこで checked を読むと 1 つ遅れる
-    input.onchange = () => {
-      chosen.set(script.id, input.checked);
-      drawValues();
-      syncStart();
-    };
+    input.onchange = () => pickChanged(script, input.checked);
     const label = document.createElement("label");
     label.className = "pick";
-    const name = tag("span", `${script.id} v${String(script.version)}`, "mono");
+    const name = () => tag("span", `${script.id} v${String(script.version)}`, "mono");
     // 中身を読む。ふつうに押せば右の列でこの版を開き、修飾キーなら Capture scripts の画面を別のタブで（data-read の
     // click）。label の中の <a> は、押してもチェックを替えない —— 押せないチェックの横でも読める
-    const read = tag("a", t("start.scripts.read"), "read");
-    read.href = screenHref(readingHref({ id: script.id, version: script.version }));
-    read.dataset.read = "";
+    const read = () => {
+      const a = tag("a", t("start.scripts.read"), "read");
+      a.href = screenHref(readingHref({ id: script.id, version: script.version }));
+      a.dataset.read = "";
+      return a;
+    };
     const why = script.sites.length === 0 ? undefined : tag("span", "", "why");
     // 既定に入らないスクリプト。チェックは外れた状態で出るが、付ければ走る（capture-ledger は名指しを通す）
     const off = script.enabled ? [] : [tag("span", t("start.scripts.notDefault"), "off")];
     // 中身をアーカイブに残さない版。登録の時に決まる物で、ここでは替えられない
-    const hidden = isHidden(script) ? [tag("span", t("common.hiddenSource"), "off")] : [];
+    const hidden = () => (isHidden(script) ? [tag("span", t("common.hiddenSource"), "off")] : []);
+    const chip = () => (script.sites.length === 0 ? [] : [siteChip(script.sites)]);
+    // 勧めの理由（勧めに置いた時だけ出す）
+    const because = tag("span", "", "because");
+    because.hidden = true;
     // 名前と対象サイトをまとめる。狭い列で対象サイトや「読む」が折り返しても、名前の下に揃う（理由の行と同じ）
     const head = tag("span", "", "phead");
-    head.append(name, ...(script.sites.length === 0 ? [] : [siteChip(script.sites)]), ...off, ...hidden, read);
+    head.append(name(), ...chip(), ...off, ...hidden(), because, read());
     label.append(input, head, ...(why === undefined ? [] : [why]));
-    const moves = {
+    // 走る列の行。チェックは無く、「外す」で外す。起点で入った物の印と、走らない理由を添える
+    const added = tag("span", t("start.scripts.addedBySeed"), "added");
+    added.hidden = true;
+    const runHead = tag("span", "", "phead");
+    runHead.append(name(), ...chip(), ...hidden(), added, read());
+    const stranded = tag("span", "", "why");
+    stranded.hidden = true;
+    const body = tag("span", "", "pick");
+    body.append(runHead, stranded);
+    const labels = {
       up: t("start.scripts.moveUp", { name: script.id }),
       down: t("start.scripts.moveDown", { name: script.id }),
+      order: t("start.scripts.order", { name: script.id }),
+      remove: t("start.scripts.remove", { name: script.id }),
     };
-    picks.push({ script, input, why, ...runRow(script.id, moves, label) });
+    picks.push({ script, input, why, label, because, added, stranded, ...runRowOf(script.id, labels, body, () => removeFromRun(script)) });
   }
-  if (scripts.length === 0) box.append(tag("span", t("start.scripts.empty"), "muted"));
+  $("start-scripts-empty").hidden = scripts.length > 0;
   syncPicks();
   syncStart(); // 行を置くのは drawRunOrder。本文の大きさも登録済みの capture scripts で変わる
   // 読む窓の版が既定から外れたかもしれない。standing（既定で走る版か）を今の登録済みの capture scripts で言い直す
@@ -1738,6 +1861,7 @@ const drawPicks = (scripts) => {
  * チェックを起点に合わせる。サイト用の capture scripts は、起点のどれかが対象サイトのホストにあるときだけ押せる
  * （capture-ledger の決まりの写し。`start.js` の `onSeed`）。**人が付け外ししたチェックは覚えたまま** —— 起点を
  * 書き換えて合わなくなれば押せなくなり、合うようになれば、人が選んだとおり（選んでいなければ capture-ledger の既定のとおり）に付く。
+ * 候補の置き場（勧めか、畳む組か）もここで決める —— 起点で変わる物で、チェックでは変わらない。
  */
 const syncPicks = () => {
   const hosts = seedHosts($("start-seeds").value);
@@ -1752,32 +1876,83 @@ const syncPicks = () => {
         ? t("start.scripts.whyNoSeed")
         : t("start.scripts.whyOffSeed", { sites: script.sites.join(t("common.sep.dot")) });
   }
+  placePicks(hosts);
   drawValues(); // 起点で選べる物が変わると、宣言された値も変わる
 };
 
 /**
- * 番号と矢印と行の並びを、いまの選びに合わせる。行を置くのはここだけ。**並びが同じなら行を動かさない** —— 起点や TS を
- * 打つたびに呼ばれるので、動かすと押そうとしている物が手の下で外れる。capture-ledger が空のときの文を消さないよう、
- * `replaceChildren` はしない。
+ * 候補の行を、勧めと畳む組に置く（`start.js` の `suggestedOf`・`pickGroupsOf`）。**置き場が同じなら動かさない。**
+ */
+const placePicks = (hosts) => {
+  const scripts = picks.map((pick) => pick.script);
+  const suggested = suggestedOf(scripts, hosts);
+  const groups = pickGroupsOf(scripts, hosts, suggested);
+  const labelOf = (id) => picks.find((pick) => pick.script.id === id);
+  const put = (box, ids) => {
+    const els = ids.map((id) => labelOf(id).label);
+    if (els.some((el, i) => box.children[i] !== el) || box.children.length !== els.length) box.replaceChildren(...els);
+  };
+  for (const pick of picks) pick.because.hidden = true;
+  for (const s of suggested) {
+    const pick = labelOf(s.id);
+    pick.because.textContent = BECAUSE[s.why]();
+    pick.because.hidden = false;
+  }
+  put($("start-suggest"), suggested.map((s) => s.id));
+  $("start-suggest-none").hidden = suggested.length > 0 || picks.length === 0;
+  const shown = new Set(groups.map((group) => group.key));
+  for (const group of groups) put(groupBox(group.key).body, group.ids);
+  const boxes = [...groupBoxes.keys()].filter((key) => shown.has(key)).sort(
+    (a, b) => groups.findIndex((g) => g.key === a) - groups.findIndex((g) => g.key === b),
+  );
+  const wanted = boxes.map((key) => groupBox(key).details);
+  const area = $("start-groups");
+  if (wanted.some((el, i) => area.children[i] !== el) || area.children.length !== wanted.length) area.replaceChildren(...wanted);
+  $("start-suggest-head").hidden = picks.length === 0;
+  $("start-others-head").hidden = groups.length === 0;
+};
+
+/**
+ * 走る列の番号と矢印と行の並びと、畳む組の見出しの数を、いまの選びに合わせる。走る列の行を置くのはここだけ。
+ * **並びが同じなら行を動かさない** —— 起点や TS を打つたびに呼ばれるので、動かすと押そうとしている物が手の下で外れる。
  */
 const drawRunOrder = () => {
   const run = runOf();
   const { hosts, scripts } = pickedNow();
   const live = liveOrder(run);
-  const rows = shownOrder(run.order, scripts, hosts).map((id) =>
-    id === INLINE_ROW ? inlineRow() : picks.find((pick) => pick.id === id),
-  );
-  for (const { id, no, moves, up, down } of rows) {
-    const at = live.indexOf(id);
-    no.textContent = at === -1 ? "" : String(at + 1);
-    moves.hidden = at === -1;
-    up.disabled = at === 0;
-    down.disabled = at === live.length - 1;
+  const stranded = strandedIds(scripts, hosts, chosen);
+  const ids = runListOf(run, stranded);
+  const rows = ids.map((id) => (id === INLINE_ROW ? inlineRow() : picks.find((pick) => pick.id === id)));
+  for (const row of rows) {
+    const at = live.indexOf(row.id);
+    const options = live.map((_, i) => String(i + 1));
+    if ([...row.no.options].map((o) => o.value).join(",") !== options.join(",")) {
+      row.no.replaceChildren(...options.map((n) => Object.assign(document.createElement("option"), { value: n, textContent: n })));
+    }
+    row.no.hidden = at === -1;
+    if (at !== -1) row.no.value = String(at + 1);
+    row.moves.hidden = at === -1;
+    row.up.disabled = at === 0;
+    row.down.disabled = at === live.length - 1;
   }
-  inlineRow().el.hidden = !live.includes(INLINE_ROW);
-  const box = $("start-picks");
-  const drawn = [...box.children].filter((child) => child.classList.contains("pick-row"));
-  if (rows.some(({ el }, i) => drawn[i] !== el)) box.append(...rows.map(({ el }) => el));
+  for (const pick of picks) {
+    pick.added.hidden = !addedBySeed(pick.script, hosts, chosen);
+    const off = stranded.includes(pick.id);
+    pick.stranded.hidden = !off;
+    pick.stranded.textContent = off ? t("start.scripts.stranded", { sites: pick.script.sites.join(t("common.sep.dot")) }) : "";
+  }
+  const box = $("start-run");
+  const els = rows.map(({ el }) => el);
+  if (els.some((el, i) => box.children[i] !== el) || box.children.length !== els.length) box.replaceChildren(...els);
+  // 走る物が 0 本なら言う（番号の無い「走らない」行だけでも）。登録が 0 本の時は「登録済みの capture scripts がありません」だけ
+  $("start-run-empty").hidden = live.length > 0 || picks.length === 0;
+  // 畳む組の見出し: 本数と、その中で選んだ本数（畳んだ中の選びも、ここと走る列で分かる）
+  for (const [, group] of groupBoxes) {
+    const inside = [...group.body.children];
+    const n = inside.length;
+    const m = inside.filter((el) => el.querySelector("input")?.checked === true).length;
+    group.count.textContent = m === 0 ? t("start.scripts.groupCount", { n }) : t("start.scripts.groupCountPicked", { n, m });
+  }
 };
 
 /**
