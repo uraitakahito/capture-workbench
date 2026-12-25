@@ -50,6 +50,7 @@ import {
   liveOrder,
   addedBySeed,
   pickGroupsOf,
+  recentOf,
   runListOf,
   strandedIds,
   suggestedOf,
@@ -1727,6 +1728,7 @@ const GROUP_TITLES = {
 /** 勧めの理由の印（`start.js` の `suggestedOf` の why → 字）。 */
 const BECAUSE = {
   site: () => t("start.scripts.because.site"),
+  recent: () => t("start.scripts.because.recent"),
 };
 
 /** 畳む組（`start.js` の `pickGroupsOf` の key → `details`）。中の行の置き場と、見出しの数。 */
@@ -1881,11 +1883,16 @@ const syncPicks = () => {
 };
 
 /**
- * 候補の行を、勧めと畳む組に置く（`start.js` の `suggestedOf`・`pickGroupsOf`）。**置き場が同じなら動かさない。**
+ * 候補の行を、勧めと畳む組に置く（`start.js` の `suggestedOf`・`recentOf`・`pickGroupsOf`）。**置き場が同じなら動かさない。**
+ * 起点が変わった時と、新しいクロールの画面を開いた時（前に使った物が変わりうる）に呼ぶ。チェックと一覧の引き直しでは呼ばない ——
+ * 押そうとしている行が手の下で動かないように。
  */
 const placePicks = (hosts) => {
   const scripts = picks.map((pick) => pick.script);
-  const suggested = suggestedOf(scripts, hosts);
+  // 前に同じホストで使った物は、クロールの一覧（今も引いている 1 ページ）から。起点に合うサイト用の物と重ねない
+  const site = suggestedOf(scripts, hosts).map((s) => s.id);
+  const recent = recentOf(crawls, scripts, hosts, site);
+  const suggested = suggestedOf(scripts, hosts, recent.ids);
   const groups = pickGroupsOf(scripts, hosts, suggested);
   const labelOf = (id) => picks.find((pick) => pick.script.id === id);
   const put = (box, ids) => {
@@ -1899,7 +1906,9 @@ const placePicks = (hosts) => {
     pick.because.hidden = false;
   }
   put($("start-suggest"), suggested.map((s) => s.id));
-  $("start-suggest-none").hidden = suggested.length > 0 || picks.length === 0;
+  // capture-ledger が古く「前に使った」を引けなければ、そう言う（勧めはこのサイト用だけ）
+  $("start-recent-none").hidden = recent.available || picks.length === 0;
+  $("start-suggest-none").hidden = suggested.length > 0 || picks.length === 0 || !recent.available;
   const shown = new Set(groups.map((group) => group.key));
   for (const group of groups) put(groupBox(group.key).body, group.ids);
   const boxes = [...groupBoxes.keys()].filter((key) => shown.has(key)).sort(
@@ -6734,6 +6743,12 @@ const openTrace = (crawlId, pageId) => {
 const FACES = ["crawls", "start", "schedules", "changes", "archives", "search", "scripts", "exemptions", "check", "wacz"];
 
 const show = (face) => {
+  // 新しいクロールの画面を開いた時に、前に使った物（クロールの一覧から決まる）を合わせる。一覧の引き直しでは合わせない ——
+  // 開いている間に同じホストのクロールが終わっても、押そうとしている候補の行が勧めと組の間を動かないように（次に開いた時に効く）
+  if (face === "start" && document.body.dataset.face !== "start" && picks.length > 0) {
+    placePicks(seedHosts($("start-seeds").value));
+    drawRunOrder();
+  }
   for (const b of document.querySelectorAll("#tabs button")) {
     b.classList.toggle("on", b.dataset.face === face);
   }
