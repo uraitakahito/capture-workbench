@@ -314,6 +314,11 @@ test("失敗したクロールの物・ほかで勧めた物・今の一覧に�
   assert.deepEqual(recentOf(crawls, RECENT_SCRIPTS, NEWS, ["b"]).ids, ["c"]);
 });
 
+test("起点を何本も持つ前のクロールで走った別のサイト用の物は、今の起点で押せないので前に使った物に出ない", () => {
+  const twoSeeds = { seeds: ["https://news.test/", "https://laws.e-gov.go.jp/"], scriptIds: ["egov-law-search", "a"], state: "succeeded" };
+  assert.deepEqual(recentOf([twoSeeds], RECENT_SCRIPTS, NEWS).ids, ["a"]);
+});
+
 test("起点のホストは完全一致で照らす —— www の付く物は別のホスト", () => {
   assert.deepEqual(recentOf([crawl("https://www.news.test/", ["a"])], RECENT_SCRIPTS, NEWS).ids, []);
 });

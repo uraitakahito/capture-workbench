@@ -143,7 +143,8 @@ export const RECENT_LIMIT = 5;
  * 1 ページ）。起点のホストのどれかが今の起点のホストと完全一致するクロールを新しい順に見て、走らせた登録済みの capture scripts
  * （行の `scriptIds`。走った順）を、出てきた順に `RECENT_LIMIT` 本まで。
  *
- * 数えない物: 失敗したクロール（`state: failed`。失敗の訳が script に在るかもしれない物を勧めない）・**起点で既定に入る物**
+ * 数えない物: 失敗したクロール（`state: failed`。失敗の訳が script に在るかもしれない物を勧めない）・**今の起点で押せない物**（起点を
+ * 何本も持つ前のクロールで走った、別のサイト用の物。勧めても選べない）・**起点で既定に入る物**
  * （`defaultIds`。既定のままで撮ったクロールにはいつも入るので、数えると枠が勧めなくても走る物で埋まる）・`taken`（ほかの理由で
  * もう勧めた物）・今の一覧に無い id（消えた・無効にした）。人が付けた物は数える（付けても勧めの行が動かないように —— 数える物が
  * チェックで変わると、付けた行が勧めから組へ移る）。
@@ -152,7 +153,8 @@ export const RECENT_LIMIT = 5;
  */
 export const recentOf = (crawls, scripts, hosts, taken = []) => {
   if (crawls.some((crawl) => !Array.isArray(crawl.scriptIds))) return { ids: [], available: false };
-  const known = new Set(scripts.map((script) => script.id));
+  // 今の一覧に在り、今の起点で押せる物だけ
+  const known = new Set(scripts.filter((script) => onSeed(script, hosts)).map((script) => script.id));
   const skip = new Set([...defaultIds(scripts, hosts), ...taken]);
   const ids = [];
   for (const crawl of crawls) {

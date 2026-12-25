@@ -1884,7 +1884,8 @@ const syncPicks = () => {
 
 /**
  * 候補の行を、勧めと畳む組に置く（`start.js` の `suggestedOf`・`recentOf`・`pickGroupsOf`）。**置き場が同じなら動かさない。**
- * 起点が変わった時と、クロールの一覧を引き直した時（前に使った物が変わりうる）に呼ぶ。チェックでは呼ばない —— 付けた行が動かないように。
+ * 起点が変わった時と、新しいクロールの画面を開いた時（前に使った物が変わりうる）に呼ぶ。チェックと一覧の引き直しでは呼ばない ——
+ * 押そうとしている行が手の下で動かないように。
  */
 const placePicks = (hosts) => {
   const scripts = picks.map((pick) => pick.script);
@@ -6742,6 +6743,12 @@ const openTrace = (crawlId, pageId) => {
 const FACES = ["crawls", "start", "schedules", "changes", "archives", "search", "scripts", "exemptions", "check", "wacz"];
 
 const show = (face) => {
+  // 新しいクロールの画面を開いた時に、前に使った物（クロールの一覧から決まる）を合わせる。一覧の引き直しでは合わせない ——
+  // 開いている間に同じホストのクロールが終わっても、押そうとしている候補の行が勧めと組の間を動かないように（次に開いた時に効く）
+  if (face === "start" && document.body.dataset.face !== "start" && picks.length > 0) {
+    placePicks(seedHosts($("start-seeds").value));
+    drawRunOrder();
+  }
   for (const b of document.querySelectorAll("#tabs button")) {
     b.classList.toggle("on", b.dataset.face === face);
   }
@@ -6961,9 +6968,6 @@ const refresh = async () => {
     reading.latest = s;
     drawReadingList();
     drawPicks(s);
-    // 前に使った物はクロールの一覧から決まる。登録済みの一覧が同じで drawPicks が描かなかった時も、置き場を合わせる
-    placePicks(seedHosts($("start-seeds").value));
-    drawRunOrder();
     trouble(undefined);
     pulseAt = new Date();
     drawPulse();
