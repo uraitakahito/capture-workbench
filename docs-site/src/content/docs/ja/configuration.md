@@ -46,7 +46,7 @@ IdP（Identity Provider。サインインするサービス）の issuer と、�
 人は IdP のサインインの画面を通り、workbench は戻ってきた code をアクセストークンに替えます（authorization code と PKCE。PKCE は Proof Key for Code Exchange）。
 手元の IdP は、capture-ledger の compose のサービス `idp` の Floci です。
 Floci の準備は capture-ledger の `pnpm run idp:bootstrap` がします。
-エンドポイントは[エンドポイント](/routes/)に在ります。
+サインインのエンドポイントは[サーバの動き](/routes/#logincallbacklogout--サインイン)に在ります。
 
 - **app client は public。**
   secret を持ちません。
@@ -64,7 +64,7 @@ Floci の準備は capture-ledger の `pnpm run idp:bootstrap` がします。
 ### 行き先は、workbench が組み立てない
 
 replayweb-player と Windmill の行き先は、配備の事実です。
-capture-ledger が返すのは `objectKey`・クロールの合本の鍵・run の id だけなので、どこで開くかはサーバが 1 か所で決め、`/healthz` でブラウザの側に配ります（[エンドポイント](/routes/)）。
+capture-ledger が返すのは `objectKey`・クロールの合本の鍵・run の id だけなので、どこで開くかはサーバが 1 か所で決め、`/healthz` でブラウザの側に配ります（[サーバの動き](/routes/#healthz)）。
 
 どの「ReplayWeb.page ↗」と「Web Capture ↗」も、保管庫の URL ではなく、開くビューアと同じ origin の path を渡します。
 `?source=` の値は `/wacz/` と鍵で、鍵は `/` で区切って区切りごとに百分率の符号にし、その path をもう 1 度 query の値として符号にします。

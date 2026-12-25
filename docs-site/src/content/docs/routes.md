@@ -1,32 +1,21 @@
 ---
-title: Routes
-description: Sign-in, requests relayed to capture-ledger, headers, WACZ operations and errors.
+title: How the server works
+description: Where the server sends each request, sign-in, requests relayed to capture-ledger, headers, WACZ operations and errors.
 ---
+
+This page explains where the server sends each request, what it passes on and what it refuses, and
+why. The parameters and responses of each operation are in the [API reference](/api-reference/),
+which is generated from the API definitions.
 
 The server handles health checks and sign-in and sign-out, forwards WACZ operations to the daemon,
 and relays `/api/` requests to capture-ledger. The UI runs in the browser (`public/`).
-The [API reference](/api-reference/) lists each read operation grouped together in the table below.
 
-| Route | Answered by |
+| Request | Answered by |
 | --- | --- |
 | [`GET /healthz`](/api-reference/#operation/GetWorkbenchHealth) | the server itself (liveness, and the settings the workbench needs) |
 | [`GET /login`](/api-reference/#operation/Login), [`GET /callback`](/api-reference/#operation/LoginCallback), [`GET /logout`](/api-reference/#operation/Logout) | the server itself (signing in on the IdP, and signing out) |
-| [`POST /api/crawls`](/api-reference/#operation/StartCrawl) | the ledger (writes: starts a crawl) |
-| [`POST /api/crawls/:id/inline/:name/fix`](/api-reference/#operation/FixInlineScript) | the ledger (writes: asks how to fix an inline script's type errors) |
-| [`POST /api/schedules`](/api-reference/#operation/CreateSchedule) | the ledger (writes: makes a schedule) |
-| [`POST /api/schedules/:id/pause`](/api-reference/#operation/PauseSchedule) | Pause (schedule) |
-| [`POST /api/schedules/:id/resume`](/api-reference/#operation/ResumeSchedule) | Resume (schedule) |
-| [`POST /api/schedules/:id/run`](/api-reference/#operation/RunSchedule) | Run now (schedule) |
-| [`POST /api/schedules/:id/repin`](/api-reference/#operation/RepinSchedule) | Update pinned versions (schedule) |
-| [`POST /api/schedules/:id/delete`](/api-reference/#operation/DeleteSchedule) | Delete (schedule) |
-| [`POST /api/crawls/:id/failed`](/api-reference/#operation/CloseCrawl) | the ledger (writes: closes a crawl left running) |
-| [`POST /api/archives/:id/changes/summary`](/api-reference/#operation/SummarizeChanges) | the ledger (writes: has Claude summarize the diff of the two captures picked) |
-| [`POST /api/robots-exemptions`](/api-reference/#operation/CreateExemption) | the ledger (writes: registers a robots.txt exemption) |
-| [`POST /api/robots-exemptions/:id/revoke`](/api-reference/#operation/RevokeExemption) | the ledger (writes: revokes a robots.txt exemption) |
-| [`POST /api/capture-scripts/check`](/api-reference/#operation/CheckScript) | the ledger (asks what an inline script declares; writes nothing, and goes through the same checks because the source travels in the body) |
-| [`GET /api/archives/:id/screenshots/:stage`](/api-reference/#operation/GetScreenshot) | passed through to the ledger (a stage screenshot; passes as WebP bytes, not as text) |
-| [`GET /api/crawls/:id/replay-bundle/wacz?rev=`](/api-reference/#operation/GetReplayBundleWacz) | passed through to the ledger (the crawl's replay bundle packed into one WACZ; passes as bytes, with its file name in `content-disposition`; HEAD too) |
-| `/api/*` (the rest) | passed through to the ledger (GET only) |
+| `GET` on `/api/*` | the ledger ([passed through](#api--passed-through-to-the-ledger)) |
+| `POST` on `/api/*` | the ledger, for a fixed set of operations only ([conditions](#conditions-for-forwarding-post-requests)) |
 | `/wacz/:id/…` | signed by the ledger, then answered by the daemon |
 | `GET` a view's path (`/crawls`, `/crawls/<id>`, `/trace/…`, `/archive/…`, … — the first word is one of `SCREENS` in `public/paths.js`) | `public/index.html`, which opens the view from the path (when the sign-in is configured and there is no session, a redirect to `/login?back=<path>`) |
 | anything else | the files in `public/` |
@@ -103,7 +92,7 @@ origin call it) headers (`OPTIONS /api/archives` is a 404). Since the browser
 cannot call it directly, the server relays it to make it same-origin.
 
 - The path and query go through unchanged, as a GET. Any other method is a 405 (the routes that
-  write are the `POST` routes below).
+  write are the `POST` routes forwarded under [the conditions below](#conditions-for-forwarding-post-requests)).
 - **The language of the request is passed on, and nothing else from the browser is.** When the
   request's `Accept-Language` is exactly `ja` or `en` — what the page sends, the language the
   screen is in — it goes to the ledger. A ledger that looks at the language (capture-ledger v0.119.0 or later) returns the sentences it writes
@@ -121,8 +110,8 @@ cannot call it directly, the server relays it to make it same-origin.
   (`sign-in expired`, which the page words as `The sign-in has expired`) that sends you to sign in again.
 - The ledger's status, `content-type` and body are returned as they are. The body is read as
   text.
-- **There are two exceptions: the stage screenshot, `GET /api/archives/:id/screenshots/:stage`, and the
-  download of one WACZ, `GET /api/crawls/:id/replay-bundle/wacz` (with no query but the version `rev`).** The one WACZ
+- **There are two exceptions: the stage screenshot, [`GET /api/archives/:id/screenshots/:stage`](/api-reference/#operation/GetScreenshot), and the
+  download of a crawl's replay bundle packed into one WACZ, [`GET /api/crawls/:id/replay-bundle/wacz`](/api-reference/#operation/GetReplayBundleWacz) (with no query but the version `rev`).** The one WACZ
   can run to gigabytes, so it is streamed through; if the ledger cuts off part-way, the relayed answer is broken rather
   than closed (the receiver does not take something shorter than `content-length` for a finished file). HEAD passes too.
   The screenshot's
@@ -136,12 +125,11 @@ cannot call it directly, the server relays it to make it same-origin.
   list and of the pages table ([Screens](/screens/)) loads it with an `<img>`.
 
 The UI (`public/app.js`) chooses what to read. The server has no allowlist for GET requests.
-See the [workbench API reference](/api-reference/) for parameters, responses and errors. Each linked route in the table opens its operation.
 
 ## Conditions for forwarding POST requests
 
-- Only the POST routes in the table are forwarded. `isWriteRoute` in `src/lib.mjs` matches the entire URL. Extra path segments, query strings, percent escapes and dots are rejected. Other POST requests under `/api/` return 405.
-- The `Origin` must match the workbench origin. Send JSON up to 1 MiB, using `{}` for operations with no arguments. Checking declarations also sends source in the body and follows these rules.
+- Only the POST operations under `/api/` in the [API reference](/api-reference/) are forwarded. `isWriteRoute` in `src/lib.mjs` matches the entire URL. Extra path segments, query strings, percent escapes and dots are rejected. Other POST requests under `/api/` return 405.
+- The `Origin` must match the workbench origin. Send JSON up to 1 MiB, using `{}` for operations with no arguments. [`POST /api/capture-scripts/check`](/api-reference/#operation/CheckScript), which asks what an inline script declares, writes nothing but follows the same rules because the source travels in the body.
 - Crawl and schedule IDs accept lowercase hexadecimal digits and hyphens. Script names accept lowercase letters, digits and hyphens. A summary requires a lowercase UUID. Revocation requires 1–18 digits with no leading zero.
 - The session token, retry on 401 and language handling work as for GET. The workbench forwards the body unchanged for capture-ledger to validate.
 - Only `POST /api/crawls` forwards the `Idempotency-Key` header. The UI reuses the key for the same body after a network failure or 5xx. It generates a fresh key after editing the body or receiving a 202 or 4xx.
@@ -178,12 +166,13 @@ change `OPS`, `paramsFor` and this table.
 
 Which headers of the upstream answer (the ledger's or the daemon's) pass through is an
 allowlist, `PASS_HEADERS` in `src/lib.mjs` (`content-type`, `content-length`,
-`x-content-type-options`, `content-security-policy`, `cache-control`). The daemon's `date` and
+`x-content-type-options`, `content-security-policy`, `cache-control`, `content-disposition`). The daemon's `date` and
 `connection` are not mixed into the workbench's response. The image itself (`/wacz/:id/record/body`)
 passes as bytes, together with the marks the daemon put on it (`nosniff`, `sandbox`, `no-store`).
 A stage screenshot (`GET /api/archives/:id/screenshots/:stage`) also passes as bytes, with the marks
-the ledger put on it (`nosniff`, `sandbox`, `private, max-age=300, immutable`). From the other
-`/api/*` answers only `content-type` passes.
+the ledger put on it (`nosniff`, `sandbox`, `private, max-age=300, immutable`). The download of one WACZ
+(`GET /api/crawls/:id/replay-bundle/wacz`) passes as bytes too, with its file name
+(`content-disposition`). From the other `/api/*` answers only `content-type` passes.
 
 ## What failures look like
 

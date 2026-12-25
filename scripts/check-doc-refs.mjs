@@ -8,7 +8,7 @@
  *      同じ見出しを強制すると日本語が悪くなる)
  *   2. 本文の [x](/page/) が、同じ locale に在るページを指す
  *   3. 本文が code span で名指しする repo の path (`src/…` `public/…` `scripts/…` …) が実在する
- *   4. routes.md の「エンドポイント」の表が src/wacz.mjs の `OPS` と一致する (**両方向**: 表に無いエンドポイントも、
+ *   4. routes.md の `/wacz/` の表が src/wacz.mjs の `OPS` と一致する (**両方向**: 表に無いエンドポイントも、
  *      OPS に無い行も赤)
  *   5. configuration.md の環境変数の表・src/server.mjs の `optional()`・.env.example の 3 者で、
  *      名前の集合と既定値が一致する

@@ -27,7 +27,7 @@ sign-in page. Locally the IdP is [Floci](https://github.com/floci-io/floci) (a C
 which capture-ledger's compose runs as the service `idp`. The
 workbench turns the code that comes back from the sign-in into an access token (authorization code
 with PKCE, Proof Key for Code Exchange) and passes `/api/*` straight through to the ledger with it. The writes
-(`POST /api/crawls`, when you start a crawl from the form, and the others listed in the table on [Routes](/routes/)) are sent the same way. For
+(`POST /api/crawls`, when you start a crawl from the form, and the others in the [API reference](/api-reference/)) are sent the same way. For
 validating a WACZ and reading its contents, it asks the ledger to sign a URL and hands that URL to
 the daemon of [wacz-validator](https://github.com/uraitakahito/wacz-validator) (the validator that checks a WACZ rule by rule), which reads the archive itself. replayweb-player, capture-player and Windmill are only linked to from the rows.
 
@@ -55,6 +55,7 @@ Pages is this documentation only.
 - **[Screens](/screens/)** — what each view shows, how states are worded, how often it polls.
 - **[WACZ validation and contents](/wacz/)** — the two steps of validation, the report, the WACZ view.
 - **[Configuration](/configuration/)** — the environment variables and the order they are read in.
-- **[Routes](/routes/)** — what the server answers, which headers pass, what failures look like.
+- **[How the server works](/routes/)** — where the server sends each request, the conditions for
+  forwarding, which headers pass, what failures look like.
 - **[Development](/development/)** — where the dependencies stop, what the tests do not see,
   editing these docs, releasing.

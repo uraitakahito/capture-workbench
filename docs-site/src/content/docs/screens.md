@@ -784,7 +784,8 @@ a window for reading a registered capture script, and, while **Follow links** is
 - **The row gets a mark, and is not opened.** The mark is remembered by id and put back each time
   the table is redrawn.
 
-It is sent through `POST /api/crawls` in [Routes](/routes/).
+It is sent through `POST /api/crawls`; the conditions for forwarding it are in
+[How the server works](/routes/#conditions-for-forwarding-post-requests).
 
 ## Schedules
 
@@ -933,7 +934,8 @@ The WACZ files you can see, newest capture first.
 - **Look (見た目) is the picture as captured.** It is the stage screenshot after load inside the
   BrowserHive WACZ (from BrowserHive v30.2.0), shrunk to 96×60. It comes from the ledger: from where
   it recorded the picture when it inspected the WACZ, `GET /api/archives/:id/screenshots/after-load`
-  returns the body of the WARC record ([Routes](/routes/)). The picture is the bytes as captured,
+  returns the body of the WARC record
+  ([How the server works](/routes/#api--passed-through-to-the-ledger)). The picture is the bytes as captured,
   not drawn again by a replay, and it shows only the viewport: the lower part of a long page is not
   in it. Hover over it to see it four times larger above the table. A picture is loaded once its
   row comes near the window (lazy loading), and the same picture is moved when the table is
@@ -1079,7 +1081,7 @@ On the right is the TypeScript the ledger keeps, before it becomes JavaScript, w
   `GET /api/capture-scripts/:id/versions`, `GET /api/capture-scripts/:id/versions/:version` and
   `GET /api/host-types` (from v0.60.0; the sites from v0.61.0; the list, `GET /api/capture-scripts`,
   carries the capture scripts that do not run by default, with `enabled: false`, from v0.64.0), passed through as in
-  [Routes](/routes/).
+  [How the server works](/routes/).
 
 **A ledger with no capture scripts is shown in red.** The capture server (BrowserHive) does not bring any capture scripts
 of its own, so with no capture scripts in the ledger nothing runs inside the page. Nothing scrolls and nothing
@@ -1151,7 +1153,8 @@ The routes are there from capture-ledger v0.116.0, and the rows take effect in c
   list (no such row, or a row of an organization you cannot see) is said in one line.
 - **It is fetched when opened and after registering or revoking**, not polled. The routes are
   capture-ledger's `GET /api/robots-exemptions`, `POST /api/robots-exemptions` and
-  `POST /api/robots-exemptions/:id/revoke`, through the workbench's relay ([Routes](/routes/)). A ledger
+  `POST /api/robots-exemptions/:id/revoke`, through the workbench's relay
+  ([How the server works](/routes/)). A ledger
   without the routes is said in one line. A 503 on the list (permissions undecided) is never shown as
   "no exemptions yet"; the reason is said in one line.
 

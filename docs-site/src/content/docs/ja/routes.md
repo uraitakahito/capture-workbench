@@ -1,32 +1,20 @@
 ---
-title: エンドポイント
-description: workbench の認証、capture-ledger へ中継するリクエストの条件、ヘッダ、WACZ の操作とエラー。
+title: サーバの動き
+description: workbench のサーバが要求を渡す先、認証、capture-ledger へ中継するリクエストの条件、ヘッダ、WACZ の操作とエラー。
 ---
+
+このページは、サーバが要求をどこへ渡し、何を通し、何を断るかを、理由と一緒に説明します。
+操作ごとのパラメータと応答は、API の定義から生成した [API リファレンス](/api-reference/) に在ります。
 
 サーバは稼働確認とサインイン、サインアウトを処理し、WACZ の操作を daemon に、`/api/` のリクエストを capture-ledger に中継します。
 画面の処理はブラウザ側の `public/` にあります。
-[API リファレンス](/api-reference/) には、表でまとめた読み取り操作も個別に掲載しています。
 
-| エンドポイント | 答えるもの |
+| 届く要求 | 答えるもの |
 | --- | --- |
 | [`GET /healthz`](/api-reference/#operation/GetWorkbenchHealth) | サーバ自身（生存と、workbench が要る設定） |
 | [`GET /login`](/api-reference/#operation/Login)・[`GET /callback`](/api-reference/#operation/LoginCallback)・[`GET /logout`](/api-reference/#operation/Logout) | サーバ自身（IdP でのサインインと、サインアウト） |
-| [`POST /api/crawls`](/api-reference/#operation/StartCrawl) | capture-ledger へ（書き込み。クロールを始める） |
-| [`POST /api/crawls/:id/inline/:name/fix`](/api-reference/#operation/FixInlineScript) | capture-ledger へ（書き込み。このクロール専用の script の型の誤りの直し方を訊く） |
-| [`POST /api/capture-scripts/check`](/api-reference/#operation/CheckScript) | capture-ledger へ（このクロール専用の script の宣言を訊く。何も書かないが、本文で source を送るので書き込みのエンドポイントと同じ門を通す） |
-| [`POST /api/schedules`](/api-reference/#operation/CreateSchedule) | capture-ledger へ（書き込み。定期実行の予定を作る） |
-| [`POST /api/schedules/:id/pause`](/api-reference/#operation/PauseSchedule) | 定期実行を一時停止 |
-| [`POST /api/schedules/:id/resume`](/api-reference/#operation/ResumeSchedule) | 定期実行を再開 |
-| [`POST /api/schedules/:id/run`](/api-reference/#operation/RunSchedule) | 定期実行を今すぐ実行 |
-| [`POST /api/schedules/:id/repin`](/api-reference/#operation/RepinSchedule) | 定期実行を固定した版を更新 |
-| [`POST /api/schedules/:id/delete`](/api-reference/#operation/DeleteSchedule) | 定期実行を削除 |
-| [`POST /api/crawls/:id/failed`](/api-reference/#operation/CloseCrawl) | capture-ledger へ（書き込み。走ったままのクロールを締める） |
-| [`POST /api/archives/:id/changes/summary`](/api-reference/#operation/SummarizeChanges) | capture-ledger へ（書き込み。選んだ 2 本の取り込みの差分を、Claude に要約させる） |
-| [`POST /api/robots-exemptions`](/api-reference/#operation/CreateExemption) | capture-ledger へ（書き込み。robots.txt の例外を登録する） |
-| [`POST /api/robots-exemptions/:id/revoke`](/api-reference/#operation/RevokeExemption) | capture-ledger へ（書き込み。robots.txt の例外を取り消す） |
-| [`GET /api/archives/:id/screenshots/:stage`](/api-reference/#operation/GetScreenshot) | capture-ledger へ素通し（節目のスクリーンショット。字でなく WebP のバイト列のまま通す） |
-| [`GET /api/crawls/:id/replay-bundle/wacz?rev=`](/api-reference/#operation/GetReplayBundleWacz) | capture-ledger へ素通し（クロールの合本を 1 つの WACZ に包んだ file。バイト列のまま、file の名 `content-disposition` ごと通す。HEAD も通す） |
-| `/api/*`（ほか） | capture-ledger へ素通し（GET だけ） |
+| `/api/*` への `GET` | capture-ledger へ[素通し](#api--capture-ledger-へ素通し) |
+| `/api/*` への `POST` | capture-ledger へ。中継するのは決まった操作だけ（[条件](#post-を中継する条件)） |
 | `/wacz/:id/…` | capture-ledger に署名をもらい、daemon へ |
 | 画面の path への `GET`（`/crawls`・`/crawls/<id>`・`/trace/…`・`/archive/…` など。頭の語は `public/paths.js` の `SCREENS`） | `public/index.html`。画面が path から開く（サインインの設定が在ってセッションが無ければ、`/login?back=<path>` へ回す） |
 | それ以外 | `public/` のファイル |
@@ -85,7 +73,7 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
 ブラウザから直に叩く道が塞がっているので、同一オリジンにするために通します。
 
 - path と query はそのままで、capture-ledger へは GET で通します。
-  GET 以外は 405 です（書き込みのエンドポイントは下の `POST` の物だけ）。
+  GET 以外は 405 です（書き込みのエンドポイントは、[下の条件](#post-を中継する条件)で中継する `POST` だけ）。
 - **頼みの言語は運びます。ブラウザのほかの見出しは運びません。**
   頼みの `Accept-Language` が、ちょうど `ja` か `en`（ページが付ける、画面の言語）のときだけ、capture-ledger へ運びます。
   言語を見る版の capture-ledger（v0.119.0 から）は、自分で書く文（1 枚も撮れなかったクロールの `error`）を、その言語で返します。その前の版は見出しを読まず、保存された字を返します。
@@ -100,7 +88,7 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
   refresh token でも取れなければセッションを消し、401（`sign-in expired`。画面の字は「サインインが切れました」）でサインインし直してもらいます。
 - capture-ledger の答えは、状態と `content-type` と本文をそのまま返します。
   本文は字として読んで返します。
-- **例外は 2 つ: 節目のスクリーンショットの `GET /api/archives/:id/screenshots/:stage` と、1 つの WACZ に包んで落とす `GET /api/crawls/:id/replay-bundle/wacz`（版の `rev` のほかに query の無い形）。**
+- **例外は 2 つ: 節目のスクリーンショットの [`GET /api/archives/:id/screenshots/:stage`](/api-reference/#operation/GetScreenshot) と、クロールの合本を 1 つの WACZ に包んで落とす [`GET /api/crawls/:id/replay-bundle/wacz`](/api-reference/#operation/GetReplayBundleWacz)（版の `rev` のほかに query の無い形）。**
   1 つの WACZ の答えは数 GB になりうるので、流したまま通し、capture-ledger が途中で切れたら、中継の答えも閉じずに壊します（受け手は `content-length` より短い物を、完成した file にしません）。HEAD も通します。
   スクリーンショットの答えは WebP のバイト列なので、字として読まず、状態と見出し（下の[通すヘッダ](#通すヘッダ)の allowlist）と本文のバイト列をそのまま流します。
   字として読むと、UTF-8 として読めないバイトが置き換わり、絵が壊れます。
@@ -108,12 +96,11 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
   アーカイブの一覧とページの表の「見た目」（[画面](/screens/)）が `<img>` で引きます。
 
 読み取り先は画面（`public/app.js`）が決めます。サーバは GET の中継先を一覧で制限しません。
-パラメータ、応答、エラーの詳細は [workbench の API リファレンス](/api-reference/) にあります。冒頭の表から各操作を直接開けます。
 
 ## POST を中継する条件
 
-- 冒頭の表の POST だけを中継します。`src/lib.mjs` の `isWriteRoute` が URL 全体を照合します。末尾の追加、クエリ、パーセント符号化、ドットを含むパスは通しません。ほかの POST は 405 です。
-- `Origin` は workbench と同じオリジン、本文は JSON で 1 MiB までです。引数のない操作には `{}` を送ります。宣言の検査もソースを本文で送るため同じ条件です。
+- 中継する POST は、[API リファレンス](/api-reference/) に載る `/api/` の POST だけです。`src/lib.mjs` の `isWriteRoute` が URL 全体を照合します。末尾の追加、クエリ、パーセント符号化、ドットを含むパスは通しません。ほかの POST は 405 です。
+- `Origin` は workbench と同じオリジン、本文は JSON で 1 MiB までです。引数のない操作には `{}` を送ります。このクロール専用の script の宣言を訊く [`POST /api/capture-scripts/check`](/api-reference/#operation/CheckScript) は何も書きませんが、ソースを本文で送るため同じ条件です。
 - クロールと予定の ID は小文字の十六進数字とハイフン、capture script の名前は英小文字・数字・ハイフンに限ります。差分の要約は小文字の UUID、例外の取り消しは先頭が 0 でない 1〜18 桁の数字を受け付けます。
 - セッションのアクセストークン、401 の再試行、言語の扱いは GET と同じです。本文をそのまま渡し、内容の検査は capture-ledger が行います。
 - `POST /api/crawls` だけは `Idempotency-Key` も転送します。画面は通信失敗や 5xx の後に同じ本文で再送するとき、同じ鍵を使います。本文の変更後や 202・4xx の後は新しい鍵を作ります。
@@ -146,10 +133,11 @@ WACZ（撮ったページを 1 つの ZIP にまとめたアーカイブ）を�
 
 ## 通すヘッダ
 
-上流（capture-ledger か daemon）の答えから通すヘッダは allowlist で、`src/lib.mjs` の `PASS_HEADERS` が決めます（`content-type`・`content-length`・`x-content-type-options`・`content-security-policy`・`cache-control`）。
+上流（capture-ledger か daemon）の答えから通すヘッダは allowlist で、`src/lib.mjs` の `PASS_HEADERS` が決めます（`content-type`・`content-length`・`x-content-type-options`・`content-security-policy`・`cache-control`・`content-disposition`）。
 daemon の `date` や `connection` は、workbench の応答に混ぜません。
 画像の実体（`/wacz/:id/record/body`）は bytes のまま、daemon が付けた印（`nosniff`・`sandbox`・`no-store`）ごと通します。
 節目のスクリーンショット（`GET /api/archives/:id/screenshots/:stage`）も bytes のまま、capture-ledger が付けた印（`nosniff`・`sandbox`・`private, max-age=300, immutable`）ごと通します。
+1 つの WACZ に包んで落とす答え（`GET /api/crawls/:id/replay-bundle/wacz`）も bytes のまま、ファイルの名前（`content-disposition`）ごと通します。
 ほかの `/api/*` の答えから通すのは `content-type` だけです。
 
 ## 失敗の形

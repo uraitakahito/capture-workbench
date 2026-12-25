@@ -506,7 +506,7 @@ workbench は、成功で終わったクロールの頭に「成功」と付け�
 - **始めた行は開かずに、印を付ける。**
   印は id で覚えておき、描き直しのたびに付け直します。
 
-送る道は、[エンドポイント](/routes/)の `POST /api/crawls` です。
+送る道は `POST /api/crawls` です（中継の条件は[サーバの動き](/routes/#post-を中継する条件)）。
 
 ## 定期実行
 
@@ -649,7 +649,7 @@ workbench は、成功で終わったクロールの頭に「成功」と付け�
 
 - **「見た目」は、撮った時の絵。**
   BrowserHive WACZ の中の、読み込みの後の節目のスクリーンショット（BrowserHive v30.2.0 から）を、96×60 に縮めて出します。
-  出どころは capture-ledger で、WACZ を検めたときに覚えた絵の位置から、`GET /api/archives/:id/screenshots/after-load` が WARC のレコードの本文を返します（[エンドポイント](/routes/)）。
+  出どころは capture-ledger で、WACZ を検めたときに覚えた絵の位置から、`GET /api/archives/:id/screenshots/after-load` が WARC のレコードの本文を返します（[サーバの動き](/routes/#api--capture-ledger-へ素通し)）。
   絵は撮った時のバイト列そのもので、replay で描き直した物ではありません。写っているのは viewport の分だけで、ページの下のほうは写っていません。
   指を乗せると、表の上に 4 倍で出ます。
   絵は行が窓に近づいてから引き（後読み）、表を作り直しても同じ絵を移すので、引き直しません。
