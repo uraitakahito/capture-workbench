@@ -532,7 +532,7 @@ pasted, read, fixed a little and run. Write the seed URLs one per line, choose *
 a window for reading a registered capture script, and, while **Follow links** is chosen, to **How to follow**
 (辿り方).
 
-![The left column of the new crawl view: the seed URL (e-Gov Law Search), the Capture scripts field (under 走る（番号の順）, autoscroll and egov-law-search marked 起点で足した, each with a number picker, ↑↓ and ×; under この起点に勧める, egov-law-search marked このサイト用; under ほかから選ぶ, the closed group どこでも走る showing 2 本・うち 1 本を選んだ), and the field for the variable query that egov-law-search declares](../../assets/screens/start.webp)
+![The left column of the new crawl view: the seed URL (e-Gov Law Search), the Capture scripts field (under 走る（番号の順）, autoscroll, and egov-law-search marked 起点で足した, each with a number picker, ↑↓ and ×; under この起点に勧める, egov-law-search marked このサイト用; under ほかから選ぶ, the closed group どこでも走る showing 2 本・うち 1 本を選んだ), and the field for the variable query that egov-law-search declares](../../assets/screens/start.webp)
 
 ① seed URLs\
 ② Capture scripts: 走る（番号の順） (Runs), この起点に勧める (Suggested) and ほかから選ぶ (Choose from the rest)\

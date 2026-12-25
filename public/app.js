@@ -1767,7 +1767,7 @@ const pickChanged = (script, checked) => {
 
 /**
  * 走る列の「外す」。チェックを外し（候補のチェックも外れる）、フォーカスを次の行の「外す」へ（無ければ前の行、それも無ければ
- * 「ほかから選ぶ」の最初の組の見出し）。
+ * 「ほかから選ぶ」の最初の組の見出し、組も無ければ「この起点に勧める」の最初のチェック）。
  */
 const removeFromRun = (script) => {
   const rows = [...$("start-run").querySelectorAll(".pick-row:not([hidden])")];
@@ -1780,7 +1780,11 @@ const removeFromRun = (script) => {
   sayRun(t("start.scripts.saidRemoved", { name: runName(script.id) }));
   const after = [...$("start-run").querySelectorAll(".pick-row:not([hidden])")];
   const next = after[at] ?? after[at - 1];
-  const target = next?.querySelector(".pick-remove") ?? next?.querySelector("select") ?? $("start-groups").querySelector("summary");
+  const target =
+    next?.querySelector(".pick-remove") ??
+    next?.querySelector("select") ??
+    $("start-groups").querySelector("summary") ??
+    $("start-suggest").querySelector("input:enabled");
   target?.focus();
 };
 
@@ -1940,7 +1944,8 @@ const drawRunOrder = () => {
   const box = $("start-run");
   const els = rows.map(({ el }) => el);
   if (els.some((el, i) => box.children[i] !== el) || box.children.length !== els.length) box.replaceChildren(...els);
-  $("start-run-empty").hidden = rows.length > 0;
+  // 走る物が 0 本なら言う（番号の無い「走らない」行だけでも）。登録が 0 本の時は「登録済みの capture scripts がありません」だけ
+  $("start-run-empty").hidden = live.length > 0 || picks.length === 0;
   // 畳む組の見出し: 本数と、その中で選んだ本数（畳んだ中の選びも、ここと走る列で分かる）
   for (const [, group] of groupBoxes) {
     const inside = [...group.body.children];
