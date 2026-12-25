@@ -203,12 +203,19 @@ export const spoken = (row, lang) => {
 };
 
 /**
+ * 走らせた登録済みの capture scripts の id を、走った順に (capture-ledger v0.134.0 の一覧の `scriptIds`。t-pj3r)。
+ * このクロール専用の script (id が `inline-` で始まる物) は除く。
+ */
+const scriptIdsOf = (scripts) =>
+  (scripts ?? []).map((script) => script.id).filter((id) => typeof id === "string" && !id.startsWith("inline-"));
+
+/**
  * /api/crawls の 1 行。欄は capture-ledger の src/api/crawls.ts (v0.107.0) と同じ。v0.57.4 の欄に、合本の欄
  * (`replayBundle`) が v0.73.0 から、`pagesFailed` が v0.77.0 から (capture-ledger と同じく、ページの行の failed を数える)、
  * 定期の回の欄が v0.87.0 から、`dispatch` が v0.98.0 から、`linksRecorded` が v0.99.0 から、始めた者の名前と出どころ
  * (`requestedByName`・`requestedClient`) と申告の名前が v0.112.0 から、「いま撮る」を押した者
  * (`runRequestedBy`・`runRequestedByName`) が v0.113.0 から足された (CAPTURE-450)。申告の名前の欄
- * (`requestedSessionName`) は v0.126.0 からこの名 (CAPTURE-525)。
+ * (`requestedSessionName`) は v0.126.0 からこの名 (CAPTURE-525)。走らせた capture scripts の id (`scriptIds`) は v0.134.0 から (t-pj3r)。
  * 時刻は台本の「何秒前」から、now (代役が起きた時刻) を基準に組む。走行中は終わりが無い。
  */
 export const crawlRow = (c, now) => ({
@@ -216,6 +223,7 @@ export const crawlRow = (c, now) => ({
   state: c.state,
   stopReason: c.stopReason ?? null,
   seeds: c.seeds,
+  scriptIds: scriptIdsOf(c.scripts),
   requestedBy: c.requestedBy ?? "sandbox",
   ...requesterNamesOf(c),
   orgId: c.orgId ?? "acme",
@@ -1751,6 +1759,7 @@ export const submittedRow = (row, now) => {
     state: done ? "succeeded" : "running",
     stopReason: done ? "completed" : null,
     seeds: row.seeds,
+    scriptIds: scriptIdsOf(row.scripts),
     requestedBy: "sandbox",
     // 画面の「始める」で受けた行。本物では、サインインした人の名前と、画面の app client の名前が残る
     requestedByName: "sandbox",

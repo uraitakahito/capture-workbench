@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "description": "ブラウザから capture-workbench に送る HTTP リクエスト。既定の接続先は http://127.0.0.1:7080 です。\nHost は起動したポートの 127.0.0.1 または localhost に限ります。\n\n中継先の仕様は capture-ledger v0.133.3 です。サーバーがセッションからアクセストークンを付与します。配備によって利用可能な操作が異なります。",
+    "description": "ブラウザから capture-workbench に送る HTTP リクエスト。既定の接続先は http://127.0.0.1:7080 です。\nHost は起動したポートの 127.0.0.1 または localhost に限ります。\n\n中継先の仕様は capture-ledger v0.134.0 です。サーバーがセッションからアクセストークンを付与します。配備によって利用可能な操作が異なります。",
     "title": "capture-workbench",
     "version": "1"
   },
@@ -1938,6 +1938,13 @@
               }
             ]
           },
+          "scriptIds": {
+            "description": "走らせた登録済みの capture scripts の id。走った順で、このクロール専用の script は含みません。",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "seeds": {
             "items": {
               "type": "string"
@@ -1989,6 +1996,7 @@
           "schedule",
           "scheduleMissed",
           "scheduledFor",
+          "scriptIds",
           "seeds",
           "startedAt",
           "state",

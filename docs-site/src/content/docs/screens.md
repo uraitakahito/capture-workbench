@@ -570,9 +570,15 @@ a window for reading a registered capture script, and, while **Follow links** is
   it); one set to **Before navigation** gets no row and always runs first. The order you set survives
   re-fetching the list and starting a crawl; reloading the page resets it. Adding, removing and moving are
   read out, as in `Added autofetch v3 as number 3`.
-- **Suggested lists the site capture scripts that fit the seeds.** All of them, each marked このサイト用
-  (For this site). Suggesting ticks nothing (the ones in the default are ticked by the default, as before). With
-  nothing to suggest it says 勧める物はありません (Nothing to suggest).
+- **Suggested lists the site capture scripts that fit the seeds, then the capture scripts used before on the same host.**
+  First every site capture script that fits, marked このサイト用 (For this site); then up to 5 that earlier crawls on
+  the same host ran, marked 前に使った (Used before). Those come from the crawl list (one page, newest first; `scriptIds`
+  from ledger v0.134.0): crawls whose seed host matches one of the current seed hosts exactly, newest first, in the
+  order the scripts ran. Failed crawls and the capture scripts the seeds already bring in by default are not counted.
+  Suggesting ticks nothing (the ones in the default are ticked by the default, as before). With nothing to suggest it
+  says 勧める物はありません (Nothing to suggest). A ledger too old to return `scriptIds` makes it say
+  前に使った物は引けません（capture-ledger が古い版です） (Can't look up what was used before), and only the site capture
+  scripts are suggested.
 - **Choose from the rest folds the others into groups.** The groups are どこでも走る (Run anywhere: no sites)
   and ほかのサイト用（起点に合わない） (For other sites: not in the seeds), closed at first. Each heading gives the
   count and, when some are chosen, `M chosen`. Ticking or unticking a box inside never moves a row, so the

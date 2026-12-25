@@ -123,11 +123,48 @@ export const addedBySeed = (script, hosts, chosen) =>
   script.sites.length > 0 && script.enabled && onSeed(script, hosts) && !chosen.has(script.id);
 
 /**
- * この起点に勧める capture scripts（`{ id, why }`。並びは capture-ledger の並び）。**勧めるだけで、チェックは付けない。**
- * 今は起点に合うサイト用の物を、数で切らずにみな（`why: "site"`）—— 起点に合わないと押せない物なので、ここが唯一の置き場。
+ * この起点に勧める capture scripts（`{ id, why }`）。**勧めるだけで、チェックは付けない。**
+ * 先に起点に合うサイト用の物を、数で切らずにみな、capture-ledger の並びで（`why: "site"`）—— 起点に合わないと押せない物なので、
+ * ここが唯一の置き場。続けて、前に同じホストで使った物（`recent` は `recentOf` の `ids`。`why: "recent"`）。両方に当たれば "site"。
  */
-export const suggestedOf = (scripts, hosts) =>
-  scripts.filter((script) => script.sites.length > 0 && onSeed(script, hosts)).map((script) => ({ id: script.id, why: "site" }));
+export const suggestedOf = (scripts, hosts, recent = []) => {
+  const site = scripts.filter((script) => script.sites.length > 0 && onSeed(script, hosts)).map((script) => script.id);
+  return [
+    ...site.map((id) => ({ id, why: "site" })),
+    ...recent.filter((id) => !site.includes(id)).map((id) => ({ id, why: "recent" })),
+  ];
+};
+
+/** 「前に使った」で勧める本数の上限。 */
+export const RECENT_LIMIT = 5;
+
+/**
+ * 前に同じホストで使った capture scripts（`{ ids, available }`）。`crawls` は capture-ledger の `GET /api/crawls` の行（新しい順の
+ * 1 ページ）。起点のホストのどれかが今の起点のホストと完全一致するクロールを新しい順に見て、走らせた登録済みの capture scripts
+ * （行の `scriptIds`。走った順）を、出てきた順に `RECENT_LIMIT` 本まで。
+ *
+ * 数えない物: 失敗したクロール（`state: failed`。失敗の訳が script に在るかもしれない物を勧めない）・**起点で既定に入る物**
+ * （`defaultIds`。既定のままで撮ったクロールにはいつも入るので、数えると枠が勧めなくても走る物で埋まる）・`taken`（ほかの理由で
+ * もう勧めた物）・今の一覧に無い id（消えた・無効にした）。人が付けた物は数える（付けても勧めの行が動かないように —— 数える物が
+ * チェックで変わると、付けた行が勧めから組へ移る）。
+ *
+ * capture-ledger が古く行に `scriptIds` が無い時は `available: false`（「前に使った物は引けません」）。行が 1 本も無いのは、引けて 0 本。
+ */
+export const recentOf = (crawls, scripts, hosts, taken = []) => {
+  if (crawls.some((crawl) => !Array.isArray(crawl.scriptIds))) return { ids: [], available: false };
+  const known = new Set(scripts.map((script) => script.id));
+  const skip = new Set([...defaultIds(scripts, hosts), ...taken]);
+  const ids = [];
+  for (const crawl of crawls) {
+    if (crawl.state === "failed") continue;
+    if (![...seedHosts(crawl.seeds.join("\n"))].some((host) => hosts.has(host))) continue;
+    for (const id of crawl.scriptIds) {
+      if (ids.length === RECENT_LIMIT) return { ids, available: true };
+      if (known.has(id) && !skip.has(id) && !ids.includes(id)) ids.push(id);
+    }
+  }
+  return { ids, available: true };
+};
 
 /**
  * 勧めなかった capture scripts を、畳む組に分ける（`{ key, ids }`。空の組は除く。並びは capture-ledger の並び）。

@@ -130,7 +130,8 @@
                 「走る（番号の順）」は走る物だけの列で、番号（select）と ↑↓ で順を替え、× で外す。読み込みの後に走る「このクロール専用の
                 script」も、書けば行が出て、一緒に動かせる（× は無い）。人が付けたのに起点に合わなくなったサイト用の物は、番号の無い
                 「走らない」行で残る（黙って外さない）。選んだ物は、下で畳んだ組の中に在っても、ここに必ず出る。
-                「この起点に勧める」は起点に合うサイト用の物（理由の印つき。勧めるだけでチェックは付けない）。「ほかから選ぶ」は残りを
+                「この起点に勧める」は起点に合うサイト用の物と、前に同じホストのクロールで使った物（5 本まで。capture-ledger の一覧の scriptIds から）。
+                理由の印つきで、勧めるだけでチェックは付けない。「ほかから選ぶ」は残りを
                 組に分けて畳む（details。初めは閉じる）。候補の行はチェックで、付けても行は動かない（次の行が手の下に来ないように）。
                 サイト用の capture scripts（対象サイトのある物）は、起点のどれかが対象サイトのホストにあるときだけ押せる（capture-ledger の決まり）。
                 名前の横の「読む」は、その版を右の列で開く（押せないチェックの横でも）。後から探す箱を足すなら、「ほかから選ぶ」の見出しのすぐ下
@@ -142,6 +143,7 @@
                 <span id="start-scripts-empty" class="pick-none" data-i18n="start.scripts.empty" hidden></span>
                 <span id="start-suggest-head" class="pick-head" data-i18n="start.scripts.suggestHead" hidden></span>
                 <div id="start-suggest" class="pick-list"></div>
+                <span id="start-recent-none" class="pick-none" data-i18n="start.scripts.recentUnavailable" hidden></span>
                 <span id="start-suggest-none" class="pick-none" data-i18n="start.scripts.suggestNone" hidden></span>
                 <span id="start-others-head" class="pick-head" data-i18n="start.scripts.othersHead" hidden></span>
                 <div id="start-groups" class="pick-groups"></div>

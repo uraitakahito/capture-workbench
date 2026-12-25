@@ -312,6 +312,8 @@
   "start.scripts.groupCount": "{n} 本",
   "start.scripts.groupCountPicked": "{n} 本・うち {m} 本を選んだ",
   "start.scripts.because.site": "このサイト用",
+  "start.scripts.because.recent": "前に使った",
+  "start.scripts.recentUnavailable": "前に使った物は引けません（capture-ledger が古い版です）",
   "start.scripts.addedBySeed": "起点で足した",
   "start.scripts.stranded": "走らない: 起点に {sites} がありません",
   "start.scripts.remove": "{name} を外す",

@@ -29,6 +29,8 @@ import {
   liveOrder,
   addedBySeed,
   pickGroupsOf,
+  recentOf,
+  RECENT_LIMIT,
   runListOf,
   strandedIds,
   suggestedOf,
@@ -282,6 +284,51 @@ test("勧めるのは起点に合うサイト用の物を、数で切らずに�
     { id: "egov-other", why: "site" },
   ]);
   assert.deepEqual(suggestedOf(many, seedHosts("https://other-site.test/")), []);
+});
+
+/** 前に使った物の試験の一覧。autoscroll だけが既定に入り、ほかは既定に入らない（a〜g は対象サイトの無い作り物）。 */
+const RECENT_SCRIPTS = [
+  { id: "autoscroll", sites: [], enabled: true },
+  ...["a", "b", "c", "d", "e", "f", "g"].map((id) => ({ id, sites: [], enabled: false })),
+  SITE,
+];
+const crawl = (seed, scriptIds, state = "succeeded") => ({ seeds: [seed], scriptIds, state });
+const NEWS = seedHosts("https://news.test/top");
+
+test("前に使った物は、同じホストのクロールを新しい順に見て、走った順に出てきた物から", () => {
+  const crawls = [crawl("https://news.test/a", ["autoscroll", "b"]), crawl("https://other.test/", ["c"]), crawl("https://news.test/b", ["a", "b"])];
+  // other.test のクロールの c は出ない。既定に入る autoscroll は数えない。b は 1 度だけ
+  assert.deepEqual(recentOf(crawls, RECENT_SCRIPTS, NEWS), { ids: ["b", "a"], available: true });
+});
+
+test("前に使った物は 5 本まで —— 既定に入る物は枠を取らない", () => {
+  const crawls = [crawl("https://news.test/", ["autoscroll", "a", "b", "c"]), crawl("https://news.test/", ["autoscroll", "d", "e", "f", "g"])];
+  const got = recentOf(crawls, RECENT_SCRIPTS, NEWS);
+  assert.equal(RECENT_LIMIT, 5);
+  // autoscroll（既定）が 2 度出ても、a〜e の 5 本が入る。6 本目の f は出ない
+  assert.deepEqual(got.ids, ["a", "b", "c", "d", "e"]);
+});
+
+test("失敗したクロールの物・ほかで勧めた物・今の一覧に無い id は、前に使った物に数えない", () => {
+  const crawls = [crawl("https://news.test/", ["a"], "failed"), crawl("https://news.test/", ["gone", "b", "c"], "running")];
+  assert.deepEqual(recentOf(crawls, RECENT_SCRIPTS, NEWS, ["b"]).ids, ["c"]);
+});
+
+test("起点のホストは完全一致で照らす —— www の付く物は別のホスト", () => {
+  assert.deepEqual(recentOf([crawl("https://www.news.test/", ["a"])], RECENT_SCRIPTS, NEWS).ids, []);
+});
+
+test("行に scriptIds の無い capture-ledger では、前に使った物は引けない（引けて 0 本とは分ける）", () => {
+  assert.deepEqual(recentOf([{ seeds: ["https://news.test/"], state: "succeeded" }], RECENT_SCRIPTS, NEWS), { ids: [], available: false });
+  assert.deepEqual(recentOf([], RECENT_SCRIPTS, NEWS), { ids: [], available: true });
+});
+
+test("勧めは先に起点に合うサイト用の物、続けて前に使った物。両方に当たればこのサイト用", () => {
+  const egov = seedHosts("https://laws.e-gov.go.jp/");
+  assert.deepEqual(suggestedOf(SCRIPTS, egov, ["autofetch", "egov-law-search"]), [
+    { id: "egov-law-search", why: "site" },
+    { id: "autofetch", why: "recent" },
+  ]);
 });
 
 test("勧めなかった物を、どこでも走る物と起点に合わないサイト用の物に分け、1 本は 1 か所にだけ出す", () => {

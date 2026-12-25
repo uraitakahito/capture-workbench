@@ -312,6 +312,8 @@
   "start.scripts.groupCount": "{n}",
   "start.scripts.groupCountPicked": "{n} · {m} chosen",
   "start.scripts.because.site": "For this site",
+  "start.scripts.because.recent": "Used before",
+  "start.scripts.recentUnavailable": "Can't look up what was used before (the ledger is an older version)",
   "start.scripts.addedBySeed": "Added by the seeds",
   "start.scripts.stranded": "Won't run: no seed on {sites}",
   "start.scripts.remove": "Remove {name}",
