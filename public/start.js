@@ -188,7 +188,8 @@ export const pickGroupsOf = (scripts, hosts, suggested) => {
   const rest = scripts.filter((script) => !taken.has(script.id));
   const anywhere = rest.filter((script) => script.sites.length === 0);
   const offSeed = { key: "offSeed", ids: rest.filter((script) => script.sites.length > 0 && !onSeed(script, hosts)).map((script) => script.id) };
-  const categorized = anywhere.some((script) => script.category !== null && script.category !== undefined);
+  // 分類が在る一覧かは、勧めた後の残りでなく一覧の全部で決める —— 分類のある物が勧めに移っても、畳み方が替わらないように
+  const categorized = scripts.some((script) => script.sites.length === 0 && script.category !== null && script.category !== undefined);
   if (!categorized) {
     return [{ key: "anywhere", ids: anywhere.map((script) => script.id) }, offSeed].filter((group) => group.ids.length > 0);
   }

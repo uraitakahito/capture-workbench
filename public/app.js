@@ -1815,9 +1815,12 @@ const removeFromRun = (script) => {
  * 引くので、毎回作り直すと、押そうとしているチェックが手の下で入れ替わる。置き場（勧めか組か）と付け外しは `syncPicks`。
  */
 const drawPicks = (scripts) => {
-  // 宣言した値（params）も鍵に入れる —— 版が同じでも宣言が変われば、値の欄を描き直す
+  // 宣言した値（params）と分類（category）も鍵に入れる —— 版が同じでも宣言や分類が変われば描き直す（分類は id の性質で、版を足さずに変わる）
   const key = scripts
-    .map((s) => `${s.id}@${String(s.version)}~${s.sites.join(" ")}~${String(s.enabled)}~${String(s.archive)}~${JSON.stringify(s.params ?? [])}`)
+    .map(
+      (s) =>
+        `${s.id}@${String(s.version)}~${s.sites.join(" ")}~${String(s.enabled)}~${String(s.archive)}~${String(s.category)}~${JSON.stringify(s.params ?? [])}`,
+    )
     .join(",");
   if (key === catalogKey) return;
   catalogKey = key;
