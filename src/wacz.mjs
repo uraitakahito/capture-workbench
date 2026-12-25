@@ -35,7 +35,7 @@ export const LOCALES = Object.freeze(["ja", "en"]);
 export const PROFILES = Object.freeze(["spec", "browserhive"]);
 
 /**
- * daemon へ行くエンドポイントの名前。**docs の「エンドポイント」の表は、これと突き合わされる**
+ * daemon へ行くエンドポイントの名前。**docs の `/wacz/` の表は、これと突き合わされる**
  * (scripts/check-doc-refs.mjs)。エンドポイントを足すときは、ここと paramsFor と docs の表の 3 か所。
  */
 export const OPS = Object.freeze(["validate", "lines", "line", "records", "record", "record/body"]);

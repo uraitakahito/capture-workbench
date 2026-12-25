@@ -21,7 +21,7 @@ WACZ（Web Archive Collection Zipped）は、撮ったページを 1 つの ZIP 
 ブラウザが話す相手は workbench（同一オリジン）と、サインインの画面のときだけの IdP（Identity Provider。サインインするサービス）です。
 手元の IdP は [Floci](https://github.com/floci-io/floci)（Cognito を真似るもの）で、capture-ledger の compose がサービス `idp` として動かします。
 workbench はサインインから戻ってきた code をアクセストークンに替え（authorization code と PKCE。PKCE は Proof Key for Code Exchange）、それを付けて `/api/*` をそのまま capture-ledger へ通します。
-書くエンドポイント（HTTP の method と path の組。新しいクロールの画面から始めるときの `POST /api/crawls` など。全部は[エンドポイントの一覧](/routes/)の表に在ります）も、同じ道で capture-ledger へ通します。
+書くエンドポイント（HTTP の method と path の組。新しいクロールの画面から始めるときの `POST /api/crawls` など。全部は [API リファレンス](/api-reference/) に在ります）も、同じ道で capture-ledger へ通します。
 WACZ の検証と中身は、capture-ledger に署名してもらった URL を [wacz-validator](https://github.com/uraitakahito/wacz-validator)（WACZ を規則ごとに検証する検証器）の daemon に渡して読ませます。
 replayweb-player・capture-player と Windmill へは、画面の行からリンクで飛ぶだけです。
 
@@ -48,5 +48,5 @@ Pages に置いてあるのは、この説明だけです。
 - **[画面](/screens/)** —— 画面ごとの内容、状態の言い方、引く間隔。
 - **[WACZ の検証と中身](/wacz/)** —— 検証の 2 段と報告、WACZ の画面。
 - **[設定](/configuration/)** —— 環境変数の表と、読む順。
-- **[エンドポイント](/routes/)** —— サーバが答えるエンドポイント、通すヘッダ、失敗の形。
+- **[サーバの動き](/routes/)** —— サーバが要求を渡す先、中継の条件、通すヘッダ、失敗の形。
 - **[開発](/development/)** —— 依存の線、試験が見ないもの、docs を直す、リリース。

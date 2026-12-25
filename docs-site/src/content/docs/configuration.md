@@ -47,7 +47,8 @@ you add a variable, change all three.
 You sign in on the IdP's sign-in page, and the workbench turns the code that comes back into an
 access token (authorization code with PKCE, Proof Key for Code Exchange). Locally the IdP is
 Floci, the compose service `idp` of capture-ledger, which
-capture-ledger's `pnpm run idp:bootstrap` sets up. The routes are in [Routes](/routes/).
+capture-ledger's `pnpm run idp:bootstrap` sets up. The sign-in routes are in
+[How the server works](/routes/#login-callback-logout--signing-in).
 
 - **The app client is public.** It has no secret; PKCE keeps a code that someone else catches from
   being turned into a token.
@@ -66,7 +67,8 @@ capture-ledger's `pnpm run idp:bootstrap` sets up. The routes are in [Routes](/r
 
 Where replayweb-player and Windmill live is a fact of the deployment. The ledger only returns an
 `objectKey`, the key of a crawl's bundle and a run id, so the server decides in one place where to
-open them and hands that to the browser through `/healthz` (see [Routes](/routes/)).
+open them and hands that to the browser through `/healthz` (see
+[How the server works](/routes/#healthz)).
 
 Every "ReplayWeb.page ↗" and "Web Capture ↗" hands the viewer a path on the viewer's own origin, never a URL of the store: `/wacz/`
 and the key, with each `/`-separated part of the key percent-encoded, as the value of `?source=`
