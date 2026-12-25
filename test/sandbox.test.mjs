@@ -914,9 +914,9 @@ test("一覧と 1 版のエンドポイントは宣言（params）を運ぶ —�
     { name: "query", kind: "variable", required: true, summary: "法令名の検索語", schema: { type: "string", minLength: 1 } },
   ]);
   assert.deepEqual(list.find((v) => v.id === "autoscroll").params, []);
-  // 一覧の行の欄は、身元と対象サイトと enabled と宣言と、アーカイブに残す物だけ（source・options・bytes は 1 版のエンドポイント）
+  // 一覧の行の欄は、身元と対象サイトと enabled と宣言と、アーカイブに残す物と分類だけ（source・options・bytes は 1 版のエンドポイント）
   for (const row of list) {
-    assert.deepEqual(Object.keys(row).sort(), ["archive", "enabled", "id", "params", "phase", "sha256", "sites", "version"]);
+    assert.deepEqual(Object.keys(row).sort(), ["archive", "category", "enabled", "id", "params", "phase", "sha256", "sites", "version"]);
   }
   assert.deepEqual(
     versionOf(versions, "egov-law-search", "1").body.params.map((p) => p.name),

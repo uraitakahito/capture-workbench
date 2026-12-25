@@ -328,6 +328,43 @@ test("行に scriptIds の無い capture-ledger では、前に使った物は�
   assert.deepEqual(recentOf([], RECENT_SCRIPTS, NEWS), { ids: [], available: true });
 });
 
+test("分類があれば、どこでも走る物を分類ごとの組に分ける —— 決まった順・知らない id は後ろ・分類なしは最後", () => {
+  const cats = [
+    { id: "z-example", sites: [], enabled: false, category: "example" },
+    { id: "a-new", sites: [], enabled: false, category: "brand-new" },
+    { id: "autoscroll", sites: [], enabled: true, category: "load" },
+    { id: "bare", sites: [], enabled: false, category: null },
+    { id: "autofetch", sites: [], enabled: false, category: "load" },
+    { ...SITE, category: "interact" },
+  ];
+  const other = seedHosts("https://other.test/");
+  assert.deepEqual(pickGroupsOf(cats, other, suggestedOf(cats, other)), [
+    { key: "category:load", ids: ["autoscroll", "autofetch"] },
+    { key: "category:example", ids: ["z-example"] },
+    { key: "category:brand-new", ids: ["a-new"] },
+    { key: "none", ids: ["bare"] },
+    // サイト用の物は分類に依らず、起点に合わなければここ（interact の組は作らない）
+    { key: "offSeed", ids: ["egov-law-search"] },
+  ]);
+});
+
+test("分類のある物がみな勧めに移っても、残りは分類の組（分類なし）のまま —— 畳み方は一覧の全部で決める", () => {
+  const two = [
+    { id: "autofetch", sites: [], enabled: false, category: "load" },
+    { id: "bare", sites: [], enabled: false, category: null },
+  ];
+  const hosts = seedHosts("https://news.test/");
+  assert.deepEqual(pickGroupsOf(two, hosts, suggestedOf(two, hosts, ["autofetch"])), [{ key: "none", ids: ["bare"] }]);
+});
+
+test("分類が 1 つも無い一覧（分類の欄の無い capture-ledger・/6 の catalog）は、今までどおり「どこでも走る」1 つ", () => {
+  const other = seedHosts("https://other.test/");
+  const bare = SCRIPTS.map((script) => ({ ...script, category: null }));
+  assert.deepEqual(pickGroupsOf(bare, other, []).map((group) => group.key), ["anywhere", "offSeed"]);
+  // 欄そのものが無い行も同じ
+  assert.deepEqual(pickGroupsOf(SCRIPTS, other, []).map((group) => group.key), ["anywhere", "offSeed"]);
+});
+
 test("勧めは先に起点に合うサイト用の物、続けて前に使った物。両方に当たればこのサイト用", () => {
   const egov = seedHosts("https://laws.e-gov.go.jp/");
   assert.deepEqual(suggestedOf(SCRIPTS, egov, ["autofetch", "egov-law-search"]), [

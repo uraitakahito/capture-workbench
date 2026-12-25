@@ -1723,6 +1723,26 @@ let catalogKey;
 const GROUP_TITLES = {
   anywhere: () => t("start.scripts.group.anywhere"),
   offSeed: () => t("start.scripts.group.offSeed"),
+  none: () => t("start.scripts.group.none"),
+};
+
+/**
+ * 分類の名（capture-scripts の catalog の `category` → 字）。辞書に無い id は id のまま出す（catalog に分類を足してから、ここに名を
+ * 足すまでの間も壊さない）。
+ */
+const CATEGORY_TITLES = {
+  load: () => t("start.category.load"),
+  interact: () => t("start.category.interact"),
+  example: () => t("start.category.example"),
+};
+
+/** 組の key（`start.js` の `pickGroupsOf`）の見出し。分類の組は `category:<id>`。 */
+const groupTitle = (key) => {
+  if (key.startsWith("category:")) {
+    const id = key.slice("category:".length);
+    return Object.hasOwn(CATEGORY_TITLES, id) ? CATEGORY_TITLES[id]() : id;
+  }
+  return GROUP_TITLES[key]();
 };
 
 /** 勧めの理由の印（`start.js` の `suggestedOf` の why → 字）。 */
@@ -1743,7 +1763,7 @@ const groupBox = (key) => {
     const details = document.createElement("details");
     details.className = "pick-group";
     const summary = document.createElement("summary");
-    const title = tag("span", GROUP_TITLES[key](), "pick-group-title");
+    const title = tag("span", groupTitle(key), "pick-group-title");
     const count = tag("small", "", "pick-group-count");
     summary.append(title, " ", count);
     const body = tag("div", "", "pick-group-body");
@@ -1795,9 +1815,12 @@ const removeFromRun = (script) => {
  * 引くので、毎回作り直すと、押そうとしているチェックが手の下で入れ替わる。置き場（勧めか組か）と付け外しは `syncPicks`。
  */
 const drawPicks = (scripts) => {
-  // 宣言した値（params）も鍵に入れる —— 版が同じでも宣言が変われば、値の欄を描き直す
+  // 宣言した値（params）と分類（category）も鍵に入れる —— 版が同じでも宣言や分類が変われば描き直す（分類は id の性質で、版を足さずに変わる）
   const key = scripts
-    .map((s) => `${s.id}@${String(s.version)}~${s.sites.join(" ")}~${String(s.enabled)}~${String(s.archive)}~${JSON.stringify(s.params ?? [])}`)
+    .map(
+      (s) =>
+        `${s.id}@${String(s.version)}~${s.sites.join(" ")}~${String(s.enabled)}~${String(s.archive)}~${String(s.category)}~${JSON.stringify(s.params ?? [])}`,
+    )
     .join(",");
   if (key === catalogKey) return;
   catalogKey = key;

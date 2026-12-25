@@ -532,7 +532,7 @@ pasted, read, fixed a little and run. Write the seed URLs one per line, choose *
 a window for reading a registered capture script, and, while **Follow links** is chosen, to **How to follow**
 (辿り方).
 
-![The left column of the new crawl view: the seed URL (e-Gov Law Search), the Capture scripts field (under 走る（番号の順）, autoscroll, and egov-law-search marked 起点で足した, each with a number picker, ↑↓ and ×; under この起点に勧める, egov-law-search marked このサイト用; under ほかから選ぶ, the closed group どこでも走る showing 2 本・うち 1 本を選んだ), and the field for the variable query that egov-law-search declares](../../assets/screens/start.webp)
+![The left column of the new crawl view: the seed URL (e-Gov Law Search), the Capture scripts field (under 走る（番号の順）, autoscroll, and egov-law-search marked 起点で足した, each with a number picker, ↑↓ and ×; under この起点に勧める, egov-law-search marked このサイト用; under ほかから選ぶ, the closed category group 読み込ませる showing 2 本・うち 1 本を選んだ), and the field for the variable query that egov-law-search declares](../../assets/screens/start.webp)
 
 ① seed URLs\
 ② Capture scripts: 走る（番号の順） (Runs), この起点に勧める (Suggested) and ほかから選ぶ (Choose from the rest)\
@@ -579,9 +579,14 @@ a window for reading a registered capture script, and, while **Follow links** is
   says 勧める物はありません (Nothing to suggest). A ledger too old to return `scriptIds` makes it say
   前に使った物は引けません（capture-ledger が古い版です） (Can't look up what was used before), and only the site capture
   scripts are suggested.
-- **Choose from the rest folds the others into groups.** The groups are どこでも走る (Run anywhere: no sites)
-  and ほかのサイト用（起点に合わない） (For other sites: not in the seeds), closed at first. Each heading gives the
-  count and, when some are chosen, `M chosen`. Ticking or unticking a box inside never moves a row, so the
+- **Choose from the rest folds the others into groups.** Capture scripts without sites are grouped by their
+  category (`category` in the `catalog.json` of [capture-scripts](https://github.com/uraitakahito/capture-scripts);
+  a field of the list from ledger v0.135.0): 読み込ませる (Load, `load`), 操作する (Interact, `interact`) and 見本
+  (Examples, `example`) in that order, a category the dictionary has no name for after them under its id, and
+  those without one last, under 分類なし (Uncategorized). With no categories at all (an older ledger, or a
+  `capture-scripts/6` catalog) there is one group, どこでも走る (Run anywhere), as before. Site capture scripts that
+  fit no seed go under ほかのサイト用（起点に合わない） (For other sites: not in the seeds), whatever their category. All
+  groups start closed; each heading gives the count and, when some are chosen, `M chosen`. Ticking or unticking a box inside never moves a row, so the
   next row does not slide under your pointer; rows only come and go in Runs. A capture script's box is in
   Suggested or in one group, never both.
 - **A site capture script can be ticked only when a seed is on its site.** A capture script with sites can be
