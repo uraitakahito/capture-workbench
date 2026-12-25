@@ -1,9 +1,9 @@
 ---
 title: 設定
-description: capture-ledger の dev:up の下なら .env は要らない。変えるのは「どの IdP でサインインするか」と「どこを見るか」だけ —— 環境変数の表と、読む順
+description: capture-ledger の dev:up で起動するなら .env は不要。変えるのは「どの IdP でサインインするか」と「どこを見るか」だけ —— 環境変数の表と、読む順
 ---
 
-## dev:up の下なら .env は要らない
+## dev:up で起動するなら .env は不要
 
 capture-ledger の `pnpm run dev:up` が workbench を起こすときは、サインインの 2 行（`WORKBENCH_OIDC_ISSUER` と `WORKBENCH_OIDC_CLIENT_ID`）を `dev:up` が渡し、残りは既定値で動きます。
 `.env.example` の行は全部コメントです。
