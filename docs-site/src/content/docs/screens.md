@@ -532,14 +532,17 @@ pasted, read, fixed a little and run. Write the seed URLs one per line, choose *
 a window for reading a registered capture script, and, while **Follow links** is chosen, to **How to follow**
 (辿り方).
 
-![The left column of the new crawl view: the seed URL (e-Gov Law Search), capture script rows (a run-order number, a checkbox, and ↑↓) including the row for your own script, the site capture script egov-law-search, and autofetch left unticked as 既定では走らない, the field for the variable query that egov-law-search declares, the User-Agent box with its button, the checkbox 乱数を記録する, this page only or follow links, and 始める](../../assets/screens/start.webp)
+![The left column of the new crawl view: the seed URL (e-Gov Law Search), the Capture scripts field (under 走る（番号の順）, autoscroll and egov-law-search marked 起点で足した, each with a number picker, ↑↓ and ×; under この起点に勧める, egov-law-search marked このサイト用; under ほかから選ぶ, the closed group どこでも走る showing 2 本・うち 1 本を選んだ), and the field for the variable query that egov-law-search declares](../../assets/screens/start.webp)
 
 ① seed URLs\
-② Capture scripts: the run-order numbers, the checkboxes and 読む (Read), and ↑↓\
-③ クロールごとの値 (Per-crawl values): the fields for the variables the ticked capture scripts declare\
-④ User-Agent: the box and the button that fills in the pattern without Headless\
-⑤ 乱数 (Random values): the checkbox 乱数を記録する (Record random values)\
-⑥ 始める (Start)
+② Capture scripts: 走る（番号の順） (Runs), この起点に勧める (Suggested) and ほかから選ぶ (Choose from the rest)\
+③ クロールごとの値 (Per-crawl values): the fields for the variables the ticked capture scripts declare
+
+![The rest of the left column of the new crawl view: the User-Agent box with its button, the checkbox 乱数を記録する, this page only or follow links, and 始める](../../assets/screens/start-more.webp)
+
+① User-Agent: the box and the button that fills in the pattern without Headless\
+② 乱数 (Random values): the checkbox 乱数を記録する (Record random values)\
+③ 始める (Start)
 
 ![The right column of the new crawl view: the tab このクロール専用の script, the name of the capture script, when it runs, and the script box](../../assets/screens/start-js.webp)
 
@@ -556,21 +559,33 @@ a window for reading a registered capture script, and, while **Follow links** is
   sends `scripts` in the order of the numbers (a script of your own set to **Before navigation**, 遷移の前, goes first);
   unticking all of them sends `[]`, which runs nothing. The workbench checks neither the URLs
   nor the capture script's name; the ledger says what is wrong with a 400, naming the ids it refused.
-- **The numbers show the order the capture scripts run in, and ↑↓ change it.** The ticked rows are numbered
-  and run in that order. They start in the order of `catalog.json` in
+- **The Capture scripts field has three parts, top to bottom: 走る（番号の順） (Runs), この起点に勧める (Suggested for these seeds) and ほかから選ぶ (Choose from the rest).**
+  **Runs** lists only what will run, in the order of the numbers. The number picker moves a row to any number,
+  ↑↓ swap it with its neighbour, and × removes it. Whatever you chose shows here, even when its box sits in a
+  folded group below. A site capture script the seeds brought in is marked 起点で足した (Added by the seeds).
+  Rows start in the order of `catalog.json` in
   [capture-scripts](https://github.com/uraitakahito/capture-scripts) (from ledger v0.75.0), so ticking
-  `autofetch` alone runs it after `autoscroll`. ↑↓ swap numbered rows. Unticking leaves the row where it is and only
-  takes away its number and arrows. Site capture scripts that fit no seed collect at the bottom. A script of
-  your own set to **After load** (読み込みの後) gets a row when you write it, first at the top, and moves
-  with the others; one set to **Before navigation** gets no row and always runs first. The
-  order you set survives re-fetching the list and starting a crawl; reloading the page resets it.
+  `autofetch` alone runs it after `autoscroll`. A script of your own set to **After load** (読み込みの後) gets a
+  row when you write it, first at the top, and moves with the others (it has no ×; emptying the TS box removes
+  it); one set to **Before navigation** gets no row and always runs first. The order you set survives
+  re-fetching the list and starting a crawl; reloading the page resets it. Adding, removing and moving are
+  read out, as in `Added autofetch v3 as number 3`.
+- **Suggested lists the site capture scripts that fit the seeds.** All of them, each marked このサイト用
+  (For this site). Suggesting ticks nothing (the ones in the default are ticked by the default, as before). With
+  nothing to suggest it says 勧める物はありません (Nothing to suggest).
+- **Choose from the rest folds the others into groups.** The groups are どこでも走る (Run anywhere: no sites)
+  and ほかのサイト用（起点に合わない） (For other sites: not in the seeds), closed at first. Each heading gives the
+  count and, when some are chosen, `M chosen`. Ticking or unticking a box inside never moves a row, so the
+  next row does not slide under your pointer; rows only come and go in Runs. A capture script's box is in
+  Suggested or in one group, never both.
 - **A site capture script can be ticked only when a seed is on its site.** A capture script with sites can be
   ticked only while one of the seeds is on one of those hosts. The seed's hostname must match
   exactly and its port is ignored (`laws.e-gov.go.jp` and `www.e-gov.go.jp` are different hosts).
-  Writing a seed ticks the site capture scripts that fit it; the others cannot be ticked and say why, as in
+  Writing a seed puts the site capture scripts that fit it under Suggested and ticks the ones in the default (marked 起点で足した); the others, in the group for other sites, cannot be ticked and say why, as in
   `No seed on laws.e-gov.go.jp` (起点に laws.e-gov.go.jp がありません). With no seed yet, they say
   `Write a seed to choose` (起点を書くと選べます). A box you unticked stays unticked when the seeds
-  change. The rule is the ledger's: naming a site capture script that fits no seed gets a 400 from it.
+  change. A site capture script you ticked stays in Runs when the seeds stop fitting it, as an unnumbered row
+  `Won't run: no seed on …` (走らない: 起点に … がありません), so nothing drops out silently; × removes it. The rule is the ledger's: naming a site capture script that fits no seed gets a 400 from it.
   The example is `egov-law-search` from capture-scripts (sites `laws.e-gov.go.jp`), which searches law titles
   within [e-Gov Law Search](https://laws.e-gov.go.jp/) for the word in the required variable `query`; seed
   `https://laws.e-gov.go.jp/` to choose it, as in the picture above.

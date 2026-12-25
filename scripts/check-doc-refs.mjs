@@ -240,9 +240,13 @@ const SHOTS = resolve(ROOT, SHOTS_REL);
 // crawl-signature 3.3 KB を足したので、全部で 416.1 KB。同じ「増えた分を KB に切り上げて上げる・1 枚の枠は上げない」に従った）。
 // 2026-12-25 に全部の枠を 417 → 418 KB（CAPTURE-33 でクロールの行の行き先に「1 つの WACZ ↓」を足したので、crawls が
 // 横に伸びて 26.6 → 27.6 KB、全部で 417.0 KB。同じ「増えた分を KB に切り上げて上げる・1 枚の枠は上げない」に従った）。
+// 2026-12-25 に全部の枠を 418 → 423 KB（t-pj3r で新しいクロールの Capture scripts の欄を「走る列・勧め・畳んだ組」にしたので、
+// 左の列の絵 start が 37.8 → 40.3 KB で 1 枚の枠を超えた。1 枚の枠は上げず、start（起点・Capture scripts・クロールごとの値、
+// 25.6 KB）と start-more（User-Agent から下、17.9 KB）の 2 枚に分けたので、全部で 422.6 KB。同じ「増えた分を KB に切り上げて
+// 上げる・1 枚の枠は上げない」に従った）。
 // 上の「全部で …」と 1 枚ごとの KB は、どれもその回の値で、後の撮り直しで変わる（枠を上げない撮り直しは、ここに書かない）。
 // 今の合計は、site:check が最後の行（「絵 N 枚で … KB」）に出す。
-const BUDGET = { one: 39 * 1024, all: 418 * 1024 };
+const BUDGET = { one: 39 * 1024, all: 423 * 1024 };
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const manifest = JSON.parse(readFileSync(join(SHOTS, "shots.json"), "utf8"));
 const isShot = (name) => Object.hasOwn(manifest.shots, name);

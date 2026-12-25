@@ -27,8 +27,14 @@ import {
   keepsKey,
   keyFor,
   liveOrder,
+  addedBySeed,
+  pickGroupsOf,
+  runListOf,
+  strandedIds,
+  suggestedOf,
   marksOf,
   movedOrder,
+  movedTo,
   moveRow,
   NOCHECK,
   onSeed,
@@ -38,7 +44,6 @@ import {
   removeRow,
   scriptsOf,
   seedHosts,
-  shownOrder,
   sizeOf,
   startAnswer,
   startBody,
@@ -226,15 +231,69 @@ const SCRIPTS = [{ id: "autoscroll", sites: [], enabled: true }, SITE, { id: "au
 const IDS = SCRIPTS.map((script) => script.id);
 const ORDER = [INLINE_ROW, ...IDS];
 
-test("行は走る順のまま、起点に合わないサイト用の行だけ下へまとめる", () => {
-  assert.deepEqual(shownOrder(ORDER, SCRIPTS, seedHosts("https://other-site.test/")), [
-    INLINE_ROW,
-    "autoscroll",
-    "autofetch",
-    "egov-law-search",
+test("番号で移すと、間の物は 1 つずつずれ、走らない行はその位置に残る", () => {
+  const order = [INLINE_ROW, "a", "x", "b", "c"];
+  const r = { ...run(["a", "b", "c"], LATER), order };
+  // 4 番目（c）を 1 番へ。x はチェックの外れた行で、位置を動かない
+  assert.deepEqual(movedTo(r, "c", 0), ["c", INLINE_ROW, "x", "a", "b"]);
+  // 1 番（このクロール専用の script）を最後へ
+  assert.deepEqual(movedTo(r, INLINE_ROW, 3), ["a", "b", "x", "c", INLINE_ROW]);
+  // 同じ位置なら同じ並び
+  assert.deepEqual(movedTo(r, "a", 1), order);
+});
+
+test("番号で移せるのは走る物だけ —— 外れた行と、書いていない「このクロール専用の script」は同じ順", () => {
+  const r = { ...run(["a"]), order: [INLINE_ROW, "a", "x"] };
+  assert.equal(movedTo(r, "x", 0), r.order);
+  assert.equal(movedTo(r, INLINE_ROW, 0), r.order);
+});
+
+test("走らないで残るのは、人が付けたのに起点に合わないサイト用の物だけ —— 既定で入るサイト用の物は残さない", () => {
+  const other = seedHosts("https://other-site.test/");
+  // 人が付け外ししていない egov-law-search（既定に入る）は、起点が合わなくても残らない
+  assert.deepEqual(strandedIds(SCRIPTS, other, new Map()), []);
+  // 人が付けた物は残る
+  assert.deepEqual(strandedIds(SCRIPTS, other, new Map([["egov-law-search", true]])), ["egov-law-search"]);
+  // 人が外した物・起点に合う物は残らない
+  assert.deepEqual(strandedIds(SCRIPTS, other, new Map([["egov-law-search", false]])), []);
+  assert.deepEqual(strandedIds(SCRIPTS, seedHosts("https://laws.e-gov.go.jp/"), new Map([["egov-law-search", true]])), []);
+});
+
+test("走る列は走る順のまま、走る物と走らない物を並べ、チェックの外れた行は出さない", () => {
+  const r = { order: ORDER, picked: ["autoscroll"], defaults: ["autoscroll"], inline: LATER };
+  assert.deepEqual(runListOf(r, ["egov-law-search"]), [INLINE_ROW, "autoscroll", "egov-law-search"]);
+  assert.deepEqual(runListOf(r, []), [INLINE_ROW, "autoscroll"]);
+});
+
+test("「起点で足した」は、既定に入り起点に合うサイト用の物で、人が付け外ししていない物だけ", () => {
+  const egov = seedHosts("https://laws.e-gov.go.jp/");
+  assert.equal(addedBySeed(SITE, egov, new Map()), true);
+  // 人が付けた・外した物、起点に合わない物、対象サイトの無い物、既定に入らない物には付けない
+  assert.equal(addedBySeed(SITE, egov, new Map([["egov-law-search", true]])), false);
+  assert.equal(addedBySeed(SITE, seedHosts("https://other-site.test/"), new Map()), false);
+  assert.equal(addedBySeed(SCRIPTS[0], egov, new Map()), false);
+  assert.equal(addedBySeed({ ...SITE, enabled: false }, egov, new Map()), false);
+});
+
+test("勧めるのは起点に合うサイト用の物を、数で切らずにみな —— 既定に入らない物も", () => {
+  const many = [SITE, { id: "egov-other", sites: ["laws.e-gov.go.jp"], enabled: false }, ...SCRIPTS.slice(0, 1)];
+  assert.deepEqual(suggestedOf(many, seedHosts("https://laws.e-gov.go.jp/")), [
+    { id: "egov-law-search", why: "site" },
+    { id: "egov-other", why: "site" },
   ]);
-  // 起点に合えば、走る順の位置に戻る
-  assert.deepEqual(shownOrder(ORDER, SCRIPTS, seedHosts("https://laws.e-gov.go.jp/")), ORDER);
+  assert.deepEqual(suggestedOf(many, seedHosts("https://other-site.test/")), []);
+});
+
+test("勧めなかった物を、どこでも走る物と起点に合わないサイト用の物に分け、1 本は 1 か所にだけ出す", () => {
+  const other = seedHosts("https://other-site.test/");
+  assert.deepEqual(pickGroupsOf(SCRIPTS, other, suggestedOf(SCRIPTS, other)), [
+    { key: "anywhere", ids: ["autoscroll", "autofetch"] },
+    { key: "offSeed", ids: ["egov-law-search"] },
+  ]);
+  // 起点に合えば egov-law-search は勧めに出て、組には出ない。空の組は除く
+  const egov = seedHosts("https://laws.e-gov.go.jp/");
+  assert.deepEqual(pickGroupsOf(SCRIPTS, egov, suggestedOf(SCRIPTS, egov)), [{ key: "anywhere", ids: ["autoscroll", "autofetch"] }]);
+  assert.deepEqual(pickGroupsOf([], egov, []), []);
 });
 
 test("対象サイトの無いスクリプトは、起点が無くても、どの起点でも既定", () => {
