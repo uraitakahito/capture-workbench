@@ -168,16 +168,38 @@ export const recentOf = (crawls, scripts, hosts, taken = []) => {
   return { ids, available: true };
 };
 
+/** 分類の並び（capture-scripts の catalog の `category`。名は workbench の辞書）。ここに無い id は、この後ろに現れた順で並ぶ。 */
+export const CATEGORY_ORDER = ["load", "interact", "example"];
+
+/** 分類の組の key（`category:<id>`）。分類の無い物の組は `none`。 */
+const categoryKey = (category) => (category === null || category === undefined ? "none" : `category:${category}`);
+
 /**
- * 勧めなかった capture scripts を、畳む組に分ける（`{ key, ids }`。空の組は除く。並びは capture-ledger の並び）。
- * `anywhere` は対象サイトの無い物、`offSeed` は起点に合わないサイト用の物（押せない行）。1 本は勧めか組のどちらか 1 か所にだけ出る。
+ * 勧めなかった capture scripts を、畳む組に分ける（`{ key, ids }`。空の組は除く。組の中の並びは capture-ledger の並び）。
+ * 1 本は勧めか組のどちらか 1 か所にだけ出る。
+ *
+ * - 対象サイトの無い物は、分類（`category`）ごとの組（`category:<id>`）。並びは `CATEGORY_ORDER`、知らない id はその後ろに現れた順、
+ *   最後に分類の無い物（`none`。「分類なし」）。**分類が 1 つも無ければ** —— 分類の欄の無い capture-ledger・`/6` の catalog —— 今までの
+ *   `anywhere`（「どこでも走る」）1 つにする。
+ * - 起点に合わないサイト用の物（押せない行）は `offSeed`。サイト用の物は分類に依らず、勧めかここに出る。
  */
 export const pickGroupsOf = (scripts, hosts, suggested) => {
   const taken = new Set(suggested.map((s) => s.id));
   const rest = scripts.filter((script) => !taken.has(script.id));
+  const anywhere = rest.filter((script) => script.sites.length === 0);
+  const offSeed = { key: "offSeed", ids: rest.filter((script) => script.sites.length > 0 && !onSeed(script, hosts)).map((script) => script.id) };
+  const categorized = anywhere.some((script) => script.category !== null && script.category !== undefined);
+  if (!categorized) {
+    return [{ key: "anywhere", ids: anywhere.map((script) => script.id) }, offSeed].filter((group) => group.ids.length > 0);
+  }
+  const seen = [...new Set(anywhere.map((script) => script.category ?? null))];
+  const known = CATEGORY_ORDER.filter((id) => seen.includes(id));
+  const unknown = seen.filter((id) => id !== null && !CATEGORY_ORDER.includes(id));
+  const keys = [...known, ...unknown].map(categoryKey);
+  if (seen.includes(null)) keys.push("none");
   return [
-    { key: "anywhere", ids: rest.filter((script) => script.sites.length === 0).map((script) => script.id) },
-    { key: "offSeed", ids: rest.filter((script) => script.sites.length > 0 && !onSeed(script, hosts)).map((script) => script.id) },
+    ...keys.map((key) => ({ key, ids: anywhere.filter((script) => categoryKey(script.category) === key).map((script) => script.id) })),
+    offSeed,
   ].filter((group) => group.ids.length > 0);
 };
 

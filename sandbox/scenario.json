@@ -4177,6 +4177,7 @@
       "version": 1,
       "phase": "behavior",
       "file": "catalog/autoscroll.ts",
+      "category": "load",
       "createdAt": "2026-10-14T12:26:38.656Z"
     },
     {
@@ -4184,6 +4185,7 @@
       "version": 2,
       "phase": "behavior",
       "file": "catalog/autoscroll.ts",
+      "category": "load",
       "createdAt": "2026-10-16T09:00:00.000Z",
       "options": {
         "maxSteps": 60
@@ -4194,6 +4196,7 @@
       "version": 1,
       "phase": "behavior",
       "file": "catalog/egov-law-search.ts",
+      "category": "interact",
       "sites": [
         "laws.e-gov.go.jp"
       ],
@@ -4216,6 +4219,7 @@
       "version": 1,
       "phase": "behavior",
       "file": "catalog/autofetch.ts",
+      "category": "load",
       "createdAt": "2026-10-14T12:26:38.668Z",
       "enabled": false
     }

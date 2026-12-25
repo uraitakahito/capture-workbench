@@ -1565,6 +1565,8 @@ export const catalogOf = (s, read = readBeside) =>
       params: v.params ?? [],
       // アーカイブに残す物 (capture-ledger v0.130.0)
       archive: v.archive ?? "source",
+      // 分類 (capture-ledger v0.135.0。catalog の category。t-pj3r)。id の性質で、無ければ null (分類なし)
+      category: v.category ?? null,
     };
   });
 
@@ -1596,7 +1598,7 @@ export const pickable = (versions) =>
  * 変数の欄をこれから描く）。source・options・bytes は一覧に無い（capture-ledger と同じ）。
  */
 export const scriptRows = (versions) =>
-  pickable(versions).map(({ id, version, phase, sha256, sites, enabled, params, archive }) => ({
+  pickable(versions).map(({ id, version, phase, sha256, sites, enabled, params, archive, category }) => ({
     id,
     version,
     phase,
@@ -1605,6 +1607,8 @@ export const scriptRows = (versions) =>
     enabled,
     params,
     archive,
+    // 分類 (capture-ledger v0.135.0。t-pj3r)。新しいクロールの画面が「ほかから選ぶ」をこれで畳む
+    category,
   }));
 
 /** 対象サイトの無いスクリプトはいつでも、サイト用の capture scripts は対象サイトのどれかが起点のホストにあるとき（capture-ledger の onSeed）。 */

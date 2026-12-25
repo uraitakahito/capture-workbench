@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "description": "ブラウザから capture-workbench に送る HTTP リクエスト。既定の接続先は http://127.0.0.1:7080 です。\nHost は起動したポートの 127.0.0.1 または localhost に限ります。\n\n中継先の仕様は capture-ledger v0.134.0 です。サーバーがセッションからアクセストークンを付与します。配備によって利用可能な操作が異なります。",
+    "description": "ブラウザから capture-workbench に送る HTTP リクエスト。既定の接続先は http://127.0.0.1:7080 です。\nHost は起動したポートの 127.0.0.1 または localhost に限ります。\n\n中継先の仕様は capture-ledger v0.135.0 です。サーバーがセッションからアクセストークンを付与します。配備によって利用可能な操作が異なります。",
     "title": "capture-workbench",
     "version": "1"
   },
@@ -1157,6 +1157,17 @@
             "description": "アーカイブに残る物。`source` はコードと名前、`digest` は別名と指紋だけ。",
             "type": "string"
           },
+          "category": {
+            "anyOf": [
+              {
+                "description": "分類の id（capture-scripts の catalog の `category`）。分類の無い物は null です。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -1188,6 +1199,7 @@
         },
         "required": [
           "archive",
+          "category",
           "enabled",
           "id",
           "params",
