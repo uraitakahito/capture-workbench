@@ -31,7 +31,7 @@ IdP（Identity Provider。サインインするサービス）の issuer と、�
 | `WORKBENCH_LEDGER_URL` | `http://127.0.0.1:7070` | capture-ledger の API |
 | `WORKBENCH_OIDC_ISSUER` | 無い | IdP の issuer（`iss`）。手元は capture-ledger の `.dev/idp.env` の `IDP_ISSUER` |
 | `WORKBENCH_OIDC_CLIENT_ID` | 無い | IdP での workbench の app client の ID。手元は同じファイルの `IDP_WORKBENCH_CLIENT_ID` |
-| `WORKBENCH_SESSION_FILE` | 無い | **dev だけ。**セッションを書いて、起こし直しの後に読み戻す file。`WORKBENCH_OIDC_ISSUER` が loopback（`127.0.0.1`・`localhost`・`[::1]`）の時だけ使う。手元は capture-ledger の `dev:up` が `.dev/workbench-sessions.env` を渡す |
+| `WORKBENCH_SESSION_FILE` | 無い | **dev だけ。**セッションを書いて、起こし直しの後に読み戻す file。`WORKBENCH_OIDC_ISSUER` が loopback（`127.0.0.1`・`localhost`・`[::1]`）の時だけ使う。**絶対の path** でなければ使わない（相対だと、この repo の中に token を書きうる）。手元は capture-ledger の `dev:up` が、capture-ledger の `.dev/workbench-sessions.env` を絶対の path で渡す |
 | `WORKBENCH_REPLAYWEB_PLAYER_URL` | `http://127.0.0.1:8899` | 「ReplayWeb.page ↗」の行き先（改変していない ReplayWeb.page を配る replayweb-player）。アーカイブの行と検索の当たりは WACZ 1 本を、クロールの行とページの行はクロールの合本を開く |
 | `WORKBENCH_CAPTURE_PLAYER_URL` | `http://127.0.0.1:8897` | 「Web Capture ↗」の行き先（ReplayWeb.page を改変した capture-player）。link の形は「ReplayWeb.page ↗」と同じで、origin だけが違う |
 | `WORKBENCH_WINDMILL_URL` | `http://127.0.0.1:8000` | クロールの行の「run ↗」の行き先 |
@@ -60,7 +60,7 @@ Floci の準備は capture-ledger の `pnpm run idp:bootstrap` がします。
   起こし直した後の最初の要求は、古い access token で 401 を受け、読み戻した refresh token で取り直して続きます。
   file の issuer か client が今の設定と違う（プールを作り直した）、サインインから 30 日を過ぎた行は読まず、サインインし直してもらいます。
   残すのは新しい方から 10 行で、権限は 0600 です。
-  issuer が loopback でなければ（本番の Cognito など）、変数があっても file を使わず、起動の行でそう言います。
+  issuer が loopback でなければ（本番の Cognito など）、または path が絶対でなければ、変数があっても file を使わず、起動の行でそう言います。
   file にはセッションの ID（cookie の値）と access token・refresh token が載ります。同じ OS の利用者は誰でも読め、どちらがあってもその人として workbench を使えるので、開かない・写さないでください。
   起動の行が、読み戻した数と捨てた数を言います（中身は出しません）。
 - **戻り先は、IdP に登録した物と一字一句同じでなければならない。**

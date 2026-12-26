@@ -8,9 +8,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 import {
   claimsOf,
@@ -438,4 +438,64 @@ test("loopback の issuer と file があれば置き場を作り、起動の行
   assert.equal(chosen.store?.initial.get("s1")?.accessToken, "secret-access");
   assert.equal(chosen.note, `session: file ${path}（dev・読んだ 1・捨てた 0）`);
   assert.doesNotMatch(chosen.note, /secret|s1/);
+});
+
+test("WORKBENCH_SESSION_FILE が絶対の path でなければ置き場を作らない（相対は workbench の根から解かれ、repo の中に token を書きうる）", () => {
+  const chosen = sessionStoreFor({ file: ".dev/workbench-sessions.env", issuer: LOCAL_ISSUER, clientId: "web-client", warn: quiet });
+  assert.equal(chosen.store, undefined);
+  assert.match(chosen.note, /絶対の path でない/);
+});
+
+test("refresh しても、行の時刻はサインインの時刻のまま（refresh token は入れ替わらないので、30 日の起点を動かさない）", async () => {
+  const path = freshFile();
+  const day = 24 * 60 * 60 * 1000;
+  let clock = Date.parse("2026-12-01T00:00:00Z");
+  const now = () => clock;
+  const idp = fakeIdp({
+    token: (params) =>
+      params.grant_type === "refresh_token"
+        ? { status: 200, body: { access_token: "access-2" } }
+        : { status: 200, body: { access_token: "access-1", refresh_token: "refresh-1" } },
+  });
+  const { auth } = withFile(path, { idp, now });
+  const session = await signIn(auth);
+  clock += 29 * day;
+  assert.equal(await auth.refresh(session), true);
+  clock += day + 1;
+  assert.equal(sessionFile(path, { issuer: ISSUER, clientId: "web-client", now, warn: quiet }).read().read, 0);
+});
+
+test("refresh の答えを待つ間にサインアウトしたら、セッションを戻さず、file にも書き戻さない", async () => {
+  const path = freshFile();
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  const base = fakeIdp();
+  const send = async (url, init = {}) => {
+    if (String(init.body ?? "").includes("grant_type=refresh_token")) {
+      await held;
+      return new Response(JSON.stringify({ access_token: "access-2" }));
+    }
+    return base.send(url, init);
+  };
+  const { auth } = withFile(path, { idp: { send, seen: base.seen } });
+  const session = await signIn(auth);
+  const refreshing = auth.refresh(session);
+  auth.logout(session);
+  release();
+  assert.equal(await refreshing, false);
+  assert.equal(auth.tokenOf(session), undefined);
+  assert.equal(rowsOf(path), 0);
+});
+
+test("書けなければ一時の file を残さない（token が載るので）", () => {
+  const dir = mkdtempSync(join(tmpdir(), "workbench-sessions-"));
+  const lines = [];
+  // path が folder を指す —— 一時の file は書けるが、rename が落ちる
+  sessionFile(dir, { issuer: ISSUER, clientId: "web-client", warn: (line) => lines.push(line) }).save(
+    new Map([["s1", { accessToken: "a", refreshToken: "r", at: Date.now() }]]),
+  );
+  assert.equal(lines.length, 1);
+  assert.deepEqual(readdirSync(dirname(dir)).filter((name) => name.startsWith(`${basename(dir)}.`)), []);
 });

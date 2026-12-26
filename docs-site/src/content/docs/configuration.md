@@ -34,7 +34,7 @@ workbench writes its sessions to the file that `WORKBENCH_SESSION_FILE` names; s
 | `WORKBENCH_LEDGER_URL` | `http://127.0.0.1:7070` | The ledger's API |
 | `WORKBENCH_OIDC_ISSUER` | none | The IdP's issuer (`iss`). Locally, `IDP_ISSUER` in capture-ledger's `.dev/idp.env` |
 | `WORKBENCH_OIDC_CLIENT_ID` | none | The workbench's app client ID at the IdP. Locally, `IDP_WORKBENCH_CLIENT_ID` in the same file |
-| `WORKBENCH_SESSION_FILE` | none | **Dev only.** The file the workbench writes its sessions to and reads back after a restart. Used only when `WORKBENCH_OIDC_ISSUER` is loopback (`127.0.0.1`, `localhost`, `[::1]`). Locally, capture-ledger's `dev:up` passes `.dev/workbench-sessions.env` |
+| `WORKBENCH_SESSION_FILE` | none | **Dev only.** The file the workbench writes its sessions to and reads back after a restart. Used only when `WORKBENCH_OIDC_ISSUER` is loopback (`127.0.0.1`, `localhost`, `[::1]`). Must be an **absolute path**; otherwise it is not used (a relative one could put tokens inside this repo). Locally, capture-ledger's `dev:up` passes capture-ledger's `.dev/workbench-sessions.env` as an absolute path |
 | `WORKBENCH_REPLAYWEB_PLAYER_URL` | `http://127.0.0.1:8899` | Where "ReplayWeb.page ↗" goes (replayweb-player, which serves ReplayWeb.page unmodified): one WACZ from an archive row or a search hit, and the crawl's bundle from a crawl row or a page row |
 | `WORKBENCH_CAPTURE_PLAYER_URL` | `http://127.0.0.1:8897` | Where "Web Capture ↗" goes (capture-player, a modified ReplayWeb.page). The link has the same shape as "ReplayWeb.page ↗"; only the origin differs |
 | `WORKBENCH_WINDMILL_URL` | `http://127.0.0.1:8000` | Where "run ↗" on a crawl row goes |
@@ -64,8 +64,8 @@ capture-ledger's `pnpm run idp:bootstrap` sets up. The sign-in routes are in
   carries on with a new one from the stored refresh token. Rows whose issuer or client differs from
   the current settings (the pool was made again) and rows signed in more than 30 days ago are not
   read, so you sign in again. It keeps the newest 10 rows, with mode 0600. When the issuer is not
-  loopback (Cognito in production, say), it does not use the file even if the variable is set, and
-  the startup line says so. The file holds session IDs (cookie values) and access and refresh
+  loopback (Cognito in production, say), or the path is not absolute, it does not use the file even
+  if the variable is set, and the startup line says so. The file holds session IDs (cookie values) and access and refresh
   tokens. Any process of the same OS user can read it, and either lets someone use the workbench as
   you, so do not open or copy it. The startup line says how many rows it read back and dropped
   (never their contents).

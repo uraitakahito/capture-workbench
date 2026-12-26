@@ -12,14 +12,15 @@
  *
  * app client は **public**（secret を持たない）で、code の横取りは PKCE が防ぐ。トークンはメモリの
  * セッションに置き、ブラウザには HttpOnly の cookie（セッションの ID）しか渡さない。
- * workbench を起こし直すとセッションは消え、次の要求でサインインの画面へ回る。
+ * workbench を起こし直すとセッションは消え（`WORKBENCH_SESSION_FILE` が無ければ）、次の要求でサインインの画面へ回る。
  *
  * **dev だけの例外: セッションを file にも置く**（`sessionStoreFor`。CAPTURE-604）。手元では 7080 を版上げのたびに
  * 起こし直すので、そのたびにサインインし直すことになっていた。`WORKBENCH_SESSION_FILE` があり、**IdP の issuer が
  * loopback の時だけ**、セッション（cookie の値と access token・refresh token）をその file に書き、起動の時に読み戻す
  * （読み戻した access token が切れていれば、今までどおり 401 で refresh token から取り直す）。file を作るのは
  * workbench だが、置き場を決めて渡すのは capture-ledger の `dev:up`（`.dev/` の下）で、repo には何も残らない。
- * issuer が loopback でない（本番の Cognito など）なら、変数があっても file を使わない。
+ * issuer が loopback でない（本番の Cognito など）なら、変数があっても file を使わない。path が絶対でなくても使わない
+ * （相対だと workbench の根から解かれ、この repo の中に token を書きうる）。
  *
  * ## サインアウトは IdP からも出る
  *
@@ -40,8 +41,8 @@
  * 無いので、辞書（`public/i18n/`）を使わずに「英語 / 日本語」と並べて書く。
  */
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute } from "node:path";
 
 import { isBackPath } from "../public/paths.js";
 
@@ -257,6 +258,8 @@ export const createAuth = ({ issuer, clientId, redirectUri, fetch: send = fetch,
       return false;
     }
     const tokens = await tokenRequest({ grant_type: "refresh_token", refresh_token: held.refreshToken });
+    // 取り直しを待つ間にサインアウトされていたら、戻さない（戻すと file にも書き戻り、起こし直しを越えて残る）
+    if (!sessions.has(session)) return false;
     if ("error" in tokens) {
       sessions.delete(session);
       changed();
@@ -390,12 +393,14 @@ export const sessionFile = (path, { issuer, clientId, now = Date.now, warn = (li
           `${ROW}${id}=${Buffer.from(JSON.stringify({ accessToken, refreshToken, at })).toString("base64url")}\n`,
         )
         .join("");
-    const temporary = `${path}.${String(process.pid)}.tmp`;
+    // 一時の名も .env で終える —— 在る間も、開かない決まりと Read の deny（`.dev/*.env`）が当たる
+    const temporary = `${path}.${String(process.pid)}.tmp.env`;
     try {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(temporary, text, { mode: 0o600 });
       renameSync(temporary, path);
     } catch (err) {
+      rmSync(temporary, { force: true });
       warn(`session の file に書けない（${String(err?.code ?? err)}）—— メモリで続ける: ${path}\n`);
     }
   };
@@ -406,7 +411,8 @@ export const sessionFile = (path, { issuer, clientId, now = Date.now, warn = (li
 /**
  * dev だけのセッションの置き場を決める。**dev だけに効く、を持つのはここ**（server.mjs はこれを呼ぶだけ）:
  * `file` が空なら置き場は無い。**issuer が loopback でなければ、`file` があっても置き場を作らない**（本番の Cognito では、
- * 誤って変数が渡ってもメモリだけ）。返す `note` は起動の行に足す字（中身は載せず、数だけ）。
+ * 誤って変数が渡ってもメモリだけ）。`file` が絶対の path でなくても作らない（相対は workbench の根から解かれ、
+ * この repo の中に token を書きうる。capture-ledger の `dev:up` は絶対の path を渡す）。返す `note` は起動の行に足す字（中身は載せず、数だけ）。
  *
  * @param {{ file: string, issuer: string, clientId: string, now?: () => number, warn?: (line: string) => void }} options
  * @returns {{ store: { initial: Map<string, Session>, save: (sessions: Map<string, Session>) => void } | undefined, note: string }}
@@ -417,6 +423,12 @@ export const sessionStoreFor = ({ file, issuer, clientId, now, warn }) => {
     return {
       store: undefined,
       note: "session: メモリだけ（WORKBENCH_SESSION_FILE があるが、issuer が loopback でないので file を使わない）",
+    };
+  }
+  if (!isAbsolute(file)) {
+    return {
+      store: undefined,
+      note: "session: メモリだけ（WORKBENCH_SESSION_FILE が絶対の path でないので file を使わない）",
     };
   }
   const { read, save } = sessionFile(file, { issuer, clientId, now, warn });
