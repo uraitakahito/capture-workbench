@@ -29,8 +29,9 @@ replayweb-player・capture-player と Windmill へは、画面の行からリン
 
 - **秘密を持たない。**
   IdP での app client は public で、secret を持ちません。
-  サインインで得たトークンはサーバのメモリにだけ置き、ブラウザが持つのはセッションの cookie だけです。
-  `.env` に書くのは「どの IdP か」と「どこを見るか」だけで、鍵にもトークンにも置き場がありません。
+  サインインで得たトークンはサーバのメモリに置き、ブラウザが持つのはセッションの cookie だけです。
+  `.env` に書くのは「どの IdP か」と「どこを見るか」だけで、repo には鍵にもトークンにも置き場がありません。
+  例外は dev だけで、`WORKBENCH_SESSION_FILE` があり issuer が loopback の時、起こし直しでサインインが切れないよう、セッションをその file（手元は capture-ledger の `.dev/` の下）にも書きます（[設定](/configuration/#サインイン)）。
 - **手元のサインインは、アクセス制御にならない。**
   Floci の管理の API は既定の鍵を通すので、Floci に届くものは利用者を作り、その利用者としてサインインできます。
   ここのサインインは便利さのためのもので、セキュリティを担うものではないので、workbench は loopback の外に出しません（[設定](/configuration/#サインイン)）。

@@ -2,6 +2,10 @@ node_modules/
 .env
 .env.local
 
+# dev のセッションの file の置き場（WORKBENCH_SESSION_FILE。CAPTURE-604）。workbench は絶対の path でなければ
+# 使わないが、手で起こして誤ってこの repo の中を指しても、cookie の値と token を commit しないように
+/.dev/
+
 # **root に lockfile は置かない。** workbench は npm の依存を持たないので、守るものが無い
 # (package.json の `//dependencies`)。それでも `pnpm run dev` を打つと pnpm が
 # 空の lockfile を作るので、間違って commit しないよう無視する。

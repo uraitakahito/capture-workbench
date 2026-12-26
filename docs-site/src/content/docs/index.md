@@ -34,8 +34,11 @@ the daemon of [wacz-validator](https://github.com/uraitakahito/wacz-validator) (
 ## Security approach
 
 - **It holds no secrets.** Its app client at the IdP is public, with no secret. The tokens from
-  your sign-in live only in the server's memory, and the browser holds only a session cookie.
-  `.env` only says which IdP and where to look; there is nowhere to put a key or a token.
+  your sign-in live in the server's memory, and the browser holds only a session cookie. `.env`
+  only says which IdP and where to look; the repo has nowhere to put a key or a token. The one
+  exception is dev: with `WORKBENCH_SESSION_FILE` set and a loopback issuer, the workbench also
+  writes its sessions to that file (locally under capture-ledger's `.dev/`), so a restart does not
+  sign you out ([Configuration](/configuration/#signing-in)).
 - **Locally, the sign-in is not access control.** Floci's admin API accepts its default key, so
   anything that reaches it can make a user and sign in as that user. The sign-in here is a
   convenience, not a security measure, and the workbench stays on loopback

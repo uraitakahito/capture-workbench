@@ -5,7 +5,7 @@ description: capture-ledger の dev:up で起動するなら .env は不要。�
 
 ## dev:up で起動するなら .env は不要
 
-capture-ledger の `pnpm run dev:up` が workbench を起こすときは、サインインの 2 行（`WORKBENCH_OIDC_ISSUER` と `WORKBENCH_OIDC_CLIENT_ID`）を `dev:up` が渡し、残りは既定値で動きます。
+capture-ledger の `pnpm run dev:up` が workbench を起こすときは、サインインの 2 行（`WORKBENCH_OIDC_ISSUER` と `WORKBENCH_OIDC_CLIENT_ID`）と、セッションの file の場所（`WORKBENCH_SESSION_FILE`）を `dev:up` が渡し、残りは既定値で動きます。
 `.env.example` の行は全部コメントです。
 写すのは、手で起こすときか、「どこを見るか」を変えるときだけです。
 
@@ -21,7 +21,7 @@ IdP（Identity Provider。サインインするサービス）の issuer と、�
 `dev:up` は capture-ledger の `.dev/idp.env`（`IDP_ISSUER` と `IDP_WORKBENCH_CLIENT_ID`）から読んで渡します。
 手で起こすなら、その 2 つの値を `.env` に写します。
 ほかの宛先は loopback の決め打ちで足ります。
-秘密は 1 つもありません。
+`.env` に書く値に秘密は 1 つもありません（dev の `WORKBENCH_SESSION_FILE` が指す file には、workbench がセッションを書きます。下の「サインイン」）。
 
 ## 環境変数
 
@@ -31,6 +31,7 @@ IdP（Identity Provider。サインインするサービス）の issuer と、�
 | `WORKBENCH_LEDGER_URL` | `http://127.0.0.1:7070` | capture-ledger の API |
 | `WORKBENCH_OIDC_ISSUER` | 無い | IdP の issuer（`iss`）。手元は capture-ledger の `.dev/idp.env` の `IDP_ISSUER` |
 | `WORKBENCH_OIDC_CLIENT_ID` | 無い | IdP での workbench の app client の ID。手元は同じファイルの `IDP_WORKBENCH_CLIENT_ID` |
+| `WORKBENCH_SESSION_FILE` | 無い | **dev だけ。**セッションを書いて、起こし直しの後に読み戻す file。`WORKBENCH_OIDC_ISSUER` が loopback（`127.0.0.1`・`localhost`・`[::1]`）の時だけ使う。**絶対の path** でなければ使わない（相対だと、この repo の中に token を書きうる）。手元は capture-ledger の `dev:up` が、capture-ledger の `.dev/workbench-sessions.env` を絶対の path で渡す |
 | `WORKBENCH_REPLAYWEB_PLAYER_URL` | `http://127.0.0.1:8899` | 「ReplayWeb.page ↗」の行き先（改変していない ReplayWeb.page を配る replayweb-player）。アーカイブの行と検索の当たりは WACZ 1 本を、クロールの行とページの行はクロールの合本を開く |
 | `WORKBENCH_CAPTURE_PLAYER_URL` | `http://127.0.0.1:8897` | 「Web Capture ↗」の行き先（ReplayWeb.page を改変した capture-player）。link の形は「ReplayWeb.page ↗」と同じで、origin だけが違う |
 | `WORKBENCH_WINDMILL_URL` | `http://127.0.0.1:8000` | クロールの行の「run ↗」の行き先 |
@@ -51,9 +52,17 @@ Floci の準備は capture-ledger の `pnpm run idp:bootstrap` がします。
 - **app client は public。**
   secret を持ちません。
   よそに code を拾われても、PKCE がトークンに替えさせません。
-- **トークンは、サーバのメモリにだけ在る。**
+- **トークンは、サーバのメモリに在る（dev だけ file にも）。**
   ブラウザが受け取るのは、セッションの ID を入れた HttpOnly の cookie（`workbench_session`）だけです。
-  workbench を起こし直すとセッションは全部消え、次の要求でサインインの画面へ回ります。
+  `WORKBENCH_SESSION_FILE` が無ければ、workbench を起こし直すとセッションは全部消え、次の要求でサインインの画面へ回ります。
+- **dev だけ、セッションを file に残す。**
+  `WORKBENCH_SESSION_FILE` があり、issuer が loopback の時だけ、workbench はセッションをその file に書き、起動の時に読み戻します（CAPTURE-604）。
+  起こし直した後の最初の要求は、古い access token で 401 を受け、読み戻した refresh token で取り直して続きます。
+  file の issuer か client が今の設定と違う（プールを作り直した）、サインインから 30 日を過ぎた行は読まず、サインインし直してもらいます。
+  残すのは新しい方から 10 行で、権限は 0600 です。
+  issuer が loopback でなければ（本番の Cognito など）、または path が絶対でなければ、変数があっても file を使わず、起動の行でそう言います。
+  file にはセッションの ID（cookie の値）と access token・refresh token が載ります。同じ OS の利用者は誰でも読め、どちらがあってもその人として workbench を使えるので、開かない・写さないでください。
+  起動の行が、読み戻した数と捨てた数を言います（中身は出しません）。
 - **戻り先は、IdP に登録した物と一字一句同じでなければならない。**
   戻り先は `http://127.0.0.1:<WORKBENCH_PORT>/callback` です。
   `idp:bootstrap` が登録するのは 7080 の物なので、ほかのポートでは Floci のサインインから戻ってきません。

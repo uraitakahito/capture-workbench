@@ -6,7 +6,8 @@ description: Under capture-ledger's dev:up no .env is needed. What you can chang
 ## No .env needed under dev:up
 
 When capture-ledger's `pnpm run dev:up` starts the workbench, it passes the two sign-in lines
-(`WORKBENCH_OIDC_ISSUER` and `WORKBENCH_OIDC_CLIENT_ID`), and everything else has a default. Every
+(`WORKBENCH_OIDC_ISSUER` and `WORKBENCH_OIDC_CLIENT_ID`) and where to keep sessions
+(`WORKBENCH_SESSION_FILE`), and everything else has a default. Every
 line in `.env.example` is a comment. Copy it only when you start the workbench by hand, or want to
 change where to look.
 
@@ -22,7 +23,8 @@ Locally the IdP is [Floci](https://github.com/floci-io/floci) (a Cognito emulato
 is part of the issuer, which changes whenever the pool is made again. So neither has a default:
 `dev:up` reads them from capture-ledger's `.dev/idp.env` (`IDP_ISSUER` and
 `IDP_WORKBENCH_CLIENT_ID`). Starting by hand, copy those two values into `.env`. The other
-destinations are fixed loopback addresses. There are no secrets.
+destinations are fixed loopback addresses. No value you write in `.env` is a secret (in dev, the
+workbench writes its sessions to the file that `WORKBENCH_SESSION_FILE` names; see Signing in below).
 
 ## Environment variables
 
@@ -32,6 +34,7 @@ destinations are fixed loopback addresses. There are no secrets.
 | `WORKBENCH_LEDGER_URL` | `http://127.0.0.1:7070` | The ledger's API |
 | `WORKBENCH_OIDC_ISSUER` | none | The IdP's issuer (`iss`). Locally, `IDP_ISSUER` in capture-ledger's `.dev/idp.env` |
 | `WORKBENCH_OIDC_CLIENT_ID` | none | The workbench's app client ID at the IdP. Locally, `IDP_WORKBENCH_CLIENT_ID` in the same file |
+| `WORKBENCH_SESSION_FILE` | none | **Dev only.** The file the workbench writes its sessions to and reads back after a restart. Used only when `WORKBENCH_OIDC_ISSUER` is loopback (`127.0.0.1`, `localhost`, `[::1]`). Must be an **absolute path**; otherwise it is not used (a relative one could put tokens inside this repo). Locally, capture-ledger's `dev:up` passes capture-ledger's `.dev/workbench-sessions.env` as an absolute path |
 | `WORKBENCH_REPLAYWEB_PLAYER_URL` | `http://127.0.0.1:8899` | Where "ReplayWeb.page ↗" goes (replayweb-player, which serves ReplayWeb.page unmodified): one WACZ from an archive row or a search hit, and the crawl's bundle from a crawl row or a page row |
 | `WORKBENCH_CAPTURE_PLAYER_URL` | `http://127.0.0.1:8897` | Where "Web Capture ↗" goes (capture-player, a modified ReplayWeb.page). The link has the same shape as "ReplayWeb.page ↗"; only the origin differs |
 | `WORKBENCH_WINDMILL_URL` | `http://127.0.0.1:8000` | Where "run ↗" on a crawl row goes |
@@ -52,9 +55,20 @@ capture-ledger's `pnpm run idp:bootstrap` sets up. The sign-in routes are in
 
 - **The app client is public.** It has no secret; PKCE keeps a code that someone else catches from
   being turned into a token.
-- **Tokens live only in the server's memory.** The browser gets an HttpOnly cookie
-  (`workbench_session`) that holds a session ID. Restarting the workbench drops every session, and
-  the next request goes to sign in again.
+- **Tokens live in the server's memory (and, in dev only, in a file).** The browser gets an
+  HttpOnly cookie (`workbench_session`) that holds a session ID. Without `WORKBENCH_SESSION_FILE`,
+  restarting the workbench drops every session, and the next request goes to sign in again.
+- **In dev only, sessions survive a restart.** When `WORKBENCH_SESSION_FILE` is set and the issuer
+  is loopback, the workbench writes its sessions to that file and reads them back when it starts
+  (CAPTURE-604). After a restart the first request gets a 401 with the old access token and
+  carries on with a new one from the stored refresh token. Rows whose issuer or client differs from
+  the current settings (the pool was made again) and rows signed in more than 30 days ago are not
+  read, so you sign in again. It keeps the newest 10 rows, with mode 0600. When the issuer is not
+  loopback (Cognito in production, say), or the path is not absolute, it does not use the file even
+  if the variable is set, and the startup line says so. The file holds session IDs (cookie values) and access and refresh
+  tokens. Any process of the same OS user can read it, and either lets someone use the workbench as
+  you, so do not open or copy it. The startup line says how many rows it read back and dropped
+  (never their contents).
 - **The callback must match the IdP's registration exactly.** It is
   `http://127.0.0.1:<WORKBENCH_PORT>/callback`. `idp:bootstrap` registers the one on 7080, so on
   another port the sign-in against Floci does not come back.
