@@ -64,6 +64,8 @@ export const robotsLinesOf = (row) =>
     groupLine: at.groupLine ?? null,
     agents: at.agents ?? null,
     token: at.token ?? null,
+    // その行を読んだ本文の sha256（v0.137.0 から。全文を開くのに使う）。本文の無い読みと、それより前の capture-ledger では null
+    bodySha256: at.bodySha256 ?? null,
     pages: at.pages,
     sample: at.samples?.[0] ?? "",
   }));
@@ -77,8 +79,15 @@ export const fetchesOf = (robotsFetches) =>
   (Array.isArray(robotsFetches) ? robotsFetches : []).map((read) => ({
     depth: read.depth,
     hostname: read.hostname,
+    origin: read.origin ?? "",
     outcome: read.outcome,
     httpStatus: read.httpStatus ?? null,
+    fetchedAt: read.fetchedAt ?? null,
+    token: read.token ?? null,
+    // 撮った時の本文（v0.137.0 から・段 2）。本文を残せなかった読みと、それより前の capture-ledger では null
+    bodySha256: read.bodySha256 ?? null,
+    bodyBytes: read.bodyBytes ?? null,
+    truncated: read.truncated ?? null,
   }));
 
 /**

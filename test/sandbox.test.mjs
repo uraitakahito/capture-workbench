@@ -97,6 +97,7 @@ import {
   versionOf,
   versionsOf,
   withRunFields,
+  robotsTxtOf,
 } from "../sandbox/fake-ledger.mjs";
 import { marksOf as historyMarksOf, pickPair } from "../public/history.js";
 import { warcRecord, zipEntry } from "./wacz-entry.mjs";
@@ -1476,7 +1477,7 @@ const LEDGER_ROBOTS_OVERRIDDEN_KEYS = ["exemptionId", "hostname", "pages", "fail
 /** `robots` の 1 行の欄。`limited` は v0.117.0 から、`lines` は v0.136.0 から。 */
 const LEDGER_ROBOTS_KEYS = ["hostname", "pages", "limited", "samples", "lines"].sort();
 /** `lines` の 1 つの欄（capture-ledger v0.136.0。CAPTURE-475）。 */
-const LEDGER_ROBOTS_LINE_KEYS = ["line", "rule", "groupLine", "agents", "token", "pages", "samples"].sort();
+const LEDGER_ROBOTS_LINE_KEYS = ["line", "rule", "groupLine", "agents", "token", "bodySha256", "pages", "samples"].sort();
 
 test("例外で外した見本のクロールは、ページの robotsExemptionId と判断の robotsOverridden が同じ例外を指す", () => {
   const c = scenario.crawls.find((x) => x.crawlId.startsWith("5b0c0004"));
@@ -1513,6 +1514,19 @@ test("例外で外した見本のクロールは、ページの robotsExemptionI
   assert.equal(pages.filter((p) => p.robotsMatch !== null).length, 3);
   // 段とホストごとの読みは、読めなかったホストを 1 つ持つ（赤い行を見る場）
   assert.deepEqual(decisionsOf(c).robotsFetches.map((r) => r.outcome), ["fetched", "fetched", "server-error"]);
+  // 撮った時の本文（v0.137.0）: 取れた読みと当たった行は同じ本文を指し、代役はその本文だけを返す。行の番号は本文の行に在る
+  const sha = decisionsOf(c).robotsFetches[0].bodySha256;
+  assert.match(sha, /^[0-9a-f]{64}$/);
+  const body = robotsTxtOf(c, sha);
+  assert.equal(typeof body, "string");
+  for (const row of [...robots, ...overridden]) {
+    for (const at of row.lines) {
+      assert.equal(at.bodySha256, sha);
+      assert.ok(body.split(/\r\n|\r|\n/)[at.line - 1] === at.rule, `${String(at.line)} ${at.rule}`);
+    }
+  }
+  assert.equal(robotsTxtOf(c, "0".repeat(64)), undefined);
+  assert.equal(robotsTxtOf(scenario.crawls.find((x) => x.crawlId.startsWith("5b0c0007")), sha), undefined);
 });
 
 // ── ページのエンドポイント（capture-ledger v0.69.0 の GET /api/crawls/:id/pages と …/pages/:page/log の形。CAPTURE-18）────────

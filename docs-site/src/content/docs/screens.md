@@ -244,6 +244,20 @@ the crawl's bundle.
 ① the lines of robots.txt that disallowed the pages (number and text; the group's `User-agent` lines and the name matched)\
 ② robots.txt を読んだ結果 (What reading robots.txt got), per level and host
 
+From capture-ledger v0.137.0, a line has **Open robots.txt** (robots.txt を開く), and a fetched row of what reading got
+has **Full text** (全文): they open the body of robots.txt as captured — the text the crawl judged with, kept even if
+the site changes its robots.txt later. The first line says which robots.txt, on which level, when it was fetched,
+the HTTP status and the name matched (and, for a body over 500 KiB, that it was cut); opened from a line, it leaves
+the level out, since a row of what was dropped spans levels. Lines are numbered as in the
+record; the line that disallowed is marked in red and the `User-agent` lines of its group in blue, and the box
+scrolls to it. A fetched row without a body (one from before that version, or whose body could not be kept) says
+**No body** (本文なし).
+
+![The body of robots.txt as captured, opened from a line: the first line with the URL, level, time, HTTP status and the name matched, then the numbered lines with line 3 marked](../../assets/screens/crawl-robots-txt.webp)
+
+① which robots.txt, when and how it was read\
+② the line that disallowed the URL
+
 ![The pages table of an opened crawl: four pages with their URL (the picture as captured or a "no picture" box on the left, the URL in two lines on the right), outcome (ReplayWeb.page ↗ / Web Capture ↗ after the captured ones) and warn and error counts, and the log of the page that timed out, opened, with lines from a capture script, an exception in the captured page and BrowserHive's timeout](../../assets/screens/crawl-pages.webp)
 
 ① the outcome (the ledger's state and reason), with ReplayWeb.page ↗ / Web Capture ↗ for a page in the crawl's bundle\

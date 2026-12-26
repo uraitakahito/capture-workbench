@@ -406,6 +406,14 @@ test("relay は状態と content-type と本文の字を返す（ほかの見出
   assert.equal(reply.bytes().toString("utf8"), '{"archives":[]}');
 });
 
+test("relay は capture-ledger が付けた nosniff も運ぶ（撮った時の robots.txt の本文のエンドポイント。CAPTURE-475）", async () => {
+  const reply = replyCatcher();
+  const done = finished(reply);
+  await relay(reply, new Response("User-agent: *\n", { status: 200, headers: { "content-type": "text/plain; charset=utf-8", "x-content-type-options": "nosniff" } }));
+  await done;
+  assert.deepEqual(reply.head, { status: 200, headers: { "content-type": "text/plain; charset=utf-8", "x-content-type-options": "nosniff" } });
+});
+
 test("index.html を配る所の決め: 画面の path には index.html、サインインしていなければ戻り先を付けて回す", () => {
   const crawl = "5b0c0003-6a1e-4000-8000-000000000003";
   const ask = (url, { method = "GET", configured = true, signedIn = false } = {}) =>

@@ -552,6 +552,52 @@ tr.detail .drops .robots-line .small {
 }
 
 /*
+ * 撮った時の robots.txt の全文（CAPTURE-475 の段 2）。行の番号を振り、当たった行（赤）と組の User-agent の行（青）に印。箱の中で
+ * 流し、開いた時に当たった行まで送る。字は相手のサイトの物で長い行もあるので、折り返さずに横へ流す
+ */
+tr.detail .robots-txt {
+  margin: 4px 0 6px;
+  max-width: 100%;
+}
+
+tr.detail .robots-txt .robots-body {
+  /* 当たった行の offsetTop を、この箱から数えるため */
+  position: relative;
+  max-height: 24em;
+  overflow: auto;
+  margin: 2px 0 0;
+  padding: 4px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  border: 1px solid var(--line);
+  background: var(--ground);
+}
+
+tr.detail .robots-txt .robots-row {
+  display: block;
+  padding: 0 8px;
+  white-space: pre;
+}
+
+tr.detail .robots-txt .robots-row .n {
+  display: inline-block;
+  min-width: 3.5em;
+  margin-right: 0.8em;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+}
+
+tr.detail .robots-txt .robots-row.group {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+tr.detail .robots-txt .robots-row.hit {
+  background: color-mix(in srgb, var(--bad) 22%, transparent);
+  font-weight: bold;
+}
+
+/*
  * ページの表（URL・結末・warn と error・ログ）も中身の幅に（.vals・.drops と同じく、table の既定の 100%・720px を
  * 継がない）。URL と結末は長いので、幅に上限を付けて折り返す。上限は中の span に付ける —— 表のセルの max-width は
  * CSS 2.1 で未定義で（Chrome は効かせるが、上の td.wide のように幅 100% の表では余りの幅の配分に負ける）、頼らない

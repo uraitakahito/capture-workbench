@@ -182,6 +182,13 @@ capture-ledger がクロールの合本を書いていれば、隣の「ReplayWe
 ① ページを断った robots.txt の行（番号と字。組の `User-agent` の行と照らした名）\
 ② robots.txt を読んだ結果（段とホストごと）
 
+capture-ledger v0.137.0 から、当たった行には「robots.txt を開く」、読んだ結果の取れた行には「全文」が付きます。どちらも、撮った時の robots.txt の本文（クロールが判定に使った字。相手が後で書き替えても残る）を開きます。頭の 1 行は、どの robots.txt を、どの段で、いつ取ったか・HTTP の状態・照らした名です（500 KiB を超えて切った本文は、そのことも）。当たった行から開いた時は、段を出しません（落とした物の行は段を跨ぐため）。行の番号は記録と同じで、断った行を赤、その組の `User-agent` の行を青で示し、開いた時に断った行まで送ります。本文の無い取れた行（その版より前か、本文を残せなかった）は「本文なし」と出ます。
+
+![当たった行から開いた、撮った時の robots.txt の全文。頭の 1 行に URL・段・時刻・HTTP の状態・照らした名、その下に番号を振った行で、3 行目に印](../../../assets/screens/crawl-robots-txt.webp)
+
+① どの robots.txt を、いつ・どう読んだか\
+② その URL を断った行
+
 ![クロールの画面の開いた行の「ページ」の表。4 ページの URL（左に撮った時の絵か「絵なし」の箱、右に 2 行の URL）・結末（撮れたページには ReplayWeb.page ↗・Web Capture ↗）・warn と error の数が並び、時間切れのページのログを開いて、capture scripts の行・取り込みのページの例外・BrowserHive の時間切れの行が出ている](../../../assets/screens/crawl-pages.webp)
 
 ① 結末（capture-ledger の state と理由。合本に入ったページには ReplayWeb.page ↗・Web Capture ↗）\

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { dropsOf, fetchesOf, inspectHref, overriddenOf, robotsLinesOf, ruleTallies } from "../public/decisions.js";
-import { robotsFetchText, robotsLineText, robotsMatchNote } from "../public/robots.js";
+import { robotsFetchText, robotsLineText, robotsMatchNote, robotsTxtHead, robotsTxtLines, robotsTxtPath } from "../public/robots.js";
 import { count } from "../public/format.js";
 import { setLang, t } from "../public/i18n.js";
 
@@ -157,14 +157,14 @@ test("robots.txt の束は、当たった行ごとの数を lines に持つ（�
     },
   ];
   assert.deepEqual(dropsOf([], robots)[0]?.lines, [
-    { ...HIDDEN_LINE, pages: 1, sample: `${FIXTURES}/links/hidden` },
-    { line: -1, rule: null, groupLine: null, agents: null, token: "*", pages: 2, sample: "https://web-fixtures.capture-ledger:8080/x" },
-    { line: null, rule: null, groupLine: null, agents: null, token: null, pages: 1, sample: "" },
+    { ...HIDDEN_LINE, bodySha256: null, pages: 1, sample: `${FIXTURES}/links/hidden` },
+    { line: -1, rule: null, groupLine: null, agents: null, token: "*", bodySha256: null, pages: 2, sample: "https://web-fixtures.capture-ledger:8080/x" },
+    { line: null, rule: null, groupLine: null, agents: null, token: null, bodySha256: null, pages: 1, sample: "" },
   ]);
   // 外して撮った物も同じ形
   assert.deepEqual(
     overriddenOf([{ exemptionId: "7", hostname: "h", pages: 1, failed: 1, samples: ["u"], lines: [{ ...HIDDEN_LINE, pages: 2, samples: ["u"] }] }])[0]?.lines,
-    [{ ...HIDDEN_LINE, pages: 2, sample: "u" }],
+    [{ ...HIDDEN_LINE, bodySha256: null, pages: 2, sample: "u" }],
   );
   // 欄の無い束（v0.136.0 より前）は空
   assert.deepEqual(robotsLinesOf({ hostname: "h", pages: 1, samples: [] }), []);
@@ -209,8 +209,63 @@ test("読んだ結果は、段とホストの並びのまま。欄の無い答�
     { depth: 1, hostname: "down.test", origin: "https://down.test", outcome: "unreachable", httpStatus: null, fetchedAt: "2026-12-26T10:00:01.000Z", userAgent: "UA", token: "*" },
   ];
   assert.deepEqual(fetchesOf(robotsFetches), [
-    { depth: 0, hostname: "web-fixtures.capture-ledger", outcome: "fetched", httpStatus: 200 },
-    { depth: 1, hostname: "down.test", outcome: "unreachable", httpStatus: null },
+    {
+      depth: 0,
+      hostname: "web-fixtures.capture-ledger",
+      origin: FIXTURES,
+      outcome: "fetched",
+      httpStatus: 200,
+      fetchedAt: "2026-12-26T10:00:00.000Z",
+      token: "*",
+      // v0.137.0 より前の答えには本文の欄が無い
+      bodySha256: null,
+      bodyBytes: null,
+      truncated: null,
+    },
+    {
+      depth: 1,
+      hostname: "down.test",
+      origin: "https://down.test",
+      outcome: "unreachable",
+      httpStatus: null,
+      fetchedAt: "2026-12-26T10:00:01.000Z",
+      token: "*",
+      bodySha256: null,
+      bodyBytes: null,
+      truncated: null,
+    },
   ]);
   assert.deepEqual(fetchesOf(undefined), []);
+});
+
+// ── 撮った時の robots.txt の全文（CAPTURE-475 の段 2。capture-ledger v0.137.0 の形）────────────────
+
+const BODY = "# fixtures\r\nUser-agent: a\nCrawl-delay: 3\nUser-agent: *\nDisallow: /links/hidden\nDisallow: /exempt/\n";
+
+test("全文の行: robots-parser と同じ分け方で、当たった行と組の User-agent の行に印（間の Crawl-delay とコメントには付けない）", () => {
+  const match = { line: 5, groupLine: 2, agents: "User-agent: a\nUser-agent: *" };
+  assert.deepEqual(robotsTxtLines(BODY, match), [
+    { n: 1, text: "# fixtures", kind: undefined },
+    { n: 2, text: "User-agent: a", kind: "group" },
+    { n: 3, text: "Crawl-delay: 3", kind: undefined },
+    { n: 4, text: "User-agent: *", kind: "group" },
+    { n: 5, text: "Disallow: /links/hidden", kind: "hit" },
+    { n: 6, text: "Disallow: /exempt/", kind: undefined },
+  ]);
+  // 全文を開いた時（当たった行が無い）は印を付けない。終わりの改行の後の空の行は出さない
+  assert.ok(robotsTxtLines(BODY, undefined).every((line) => line.kind === undefined));
+  assert.equal(robotsTxtLines(BODY, undefined).length, 6);
+  assert.deepEqual(robotsTxtLines("", undefined), [{ n: 1, text: "", kind: undefined }]);
+});
+
+test("全文の頭の 1 行と、本文のエンドポイント", () => {
+  const read = { depth: 1, origin: FIXTURES, fetchedAt: "2026-12-26T10:00:00.000Z", httpStatus: 200, token: "*", truncated: false, bodyBytes: 72 };
+  const head = robotsTxtHead(read);
+  assert.ok(head.startsWith(`${FIXTURES}/robots.txt — 段 1・`), head);
+  assert.ok(head.endsWith("に取った・HTTP 200・照らした名 *"), head);
+  assert.ok(robotsTxtHead({ ...read, truncated: true, bodyBytes: 700_000 }).endsWith("・500 KiB で切った（元は 700,000 バイト）"));
+  // 当たった行から開いた時は段を出さない（束は段を跨ぐ）
+  const anyLevel = robotsTxtHead(read, false);
+  assert.ok(anyLevel.startsWith(`${FIXTURES}/robots.txt — `) && !anyLevel.includes("段"), anyLevel);
+  assert.equal(robotsTxtPath("5b0c0004-x", "a".repeat(64)), `/api/crawls/5b0c0004-x/robots-txt/${"a".repeat(64)}`);
 });

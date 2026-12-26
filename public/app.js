@@ -72,7 +72,7 @@ import {
   withNocheck,
 } from "/start.js";
 import { dropsOf, fetchesOf, inspectHref, overriddenOf, ruleTallies } from "/decisions.js";
-import { robotsFetchText, robotsLineText } from "/robots.js";
+import { robotsFetchText, robotsLineText, robotsTxtHead, robotsTxtLines, robotsTxtPath } from "/robots.js";
 import { keepLang, loginHref, pathFromHash, renamedPath, screenTarget } from "/paths.js";
 import { crawlsHref, parseCrawlsHref } from "/crawls.js";
 import {
@@ -380,6 +380,18 @@ const api = async (path) => {
   return body;
 };
 
+/**
+ * 字で答えるエンドポイント（撮った時の robots.txt の本文。`text/plain`）。読めなければ、JSON の答えなら capture-ledger の句を、
+ * そうでなければ状態を投げる。サインインが切れていれば、ほかの頼みと同じく戻す。
+ */
+const text = async (path) => {
+  const res = await ask(path);
+  if (res.ok) return res.text();
+  const body = await res.json().catch(() => ({}));
+  signInAgain(res, body);
+  throw new Error(errorText(body) ?? `${path} → ${String(res.status)}`);
+};
+
 const post = async (path) => {
   const res = await ask(path, { method: "POST" });
   const body = await res.json();
@@ -413,7 +425,105 @@ const cell = (text, className) => tag("td", text, className);
  * 添える（`lifted` の束は別の字で。外した束の行ごとの数は撮れなかった物も数え、束の「N 本」（撮れた数）と和が合わないため）。
  * 行の無い束（欄の無い古い capture-ledger）は undefined（行を足さない）。
  */
-const robotsLinesRow = (lines, span, lifted = false) => {
+/**
+ * 撮った時の robots.txt の全文（CAPTURE-475 の段 2。capture-ledger v0.137.0 から）。開いた箱は、どの表のどの行から開いたか
+ * （`place`。表の種類・ホスト名・行か段）で覚え、箱は行ごとに作る —— 同じ本文の同じ行を指す行は、段ごと・表ごとにいくつも在る。
+ * 分け合うのは引いた本文だけで、`${crawlId} ${sha256}` で 1 度だけ引く（引けなければ覚えず、次に開いた時に引き直す）。開いた行の
+ * 表は引くたびに作り直すので、箱の要素と流した位置を覚えて戻す（ページのログの箱と同じ）。字は相手のサイトの物なので、
+ * `textContent` で入れる。
+ */
+const robotsTexts = new Map();
+const robotsOpen = new Map();
+
+const robotsTextOf = (crawlId, sha256) => {
+  const key = `${crawlId} ${sha256}`;
+  let state = robotsTexts.get(key);
+  if (state === undefined) {
+    state = { answer: undefined, boxes: new Set() };
+    robotsTexts.set(key, state);
+    text(robotsTxtPath(crawlId, sha256)).then(
+      (body) => {
+        state.answer = body;
+      },
+      (err) => {
+        state.answer = asError(err);
+      },
+    ).finally(() => {
+      for (const draw of state.boxes) draw();
+      // 引けなかった本文は覚えない。描いた箱は「読めません」のまま、閉じて開き直せば引き直す
+      if (state.answer instanceof Error) robotsTexts.delete(key);
+    });
+  }
+  return state;
+};
+
+/** 開いた箱の鍵。`place` は、どの表のどの行から開いたか。 */
+const robotsBoxKey = (crawlId, sha256, place) => `${crawlId} ${sha256} ${place}`;
+
+/**
+ * 全文の箱（頭の 1 行と、行の番号を振った本文）。当たった行と組の行に印を付け、開いた時に当たった行まで送る。作り直した表へ
+ * 動かした箱は、流した位置を戻す（要素を動かすと、流した位置は 0 に戻る）。
+ */
+const robotsTextBox = (crawlId, sha256, place, read, match) => {
+  const key = robotsBoxKey(crawlId, sha256, place);
+  const open = robotsOpen.get(key);
+  if (open !== undefined) {
+    requestAnimationFrame(() => {
+      const pre = open.box.querySelector(".robots-body");
+      if (pre !== null && open.scrollTop !== undefined) pre.scrollTop = open.scrollTop;
+    });
+    return open.box;
+  }
+  const box = tag("div", "", "robots-txt");
+  const state = robotsTextOf(crawlId, sha256);
+  const draw = () => {
+    if (state.answer === undefined) {
+      box.replaceChildren(tag("p", t("robots.text.loading"), "muted small"));
+      return;
+    }
+    if (state.answer instanceof Error) {
+      box.replaceChildren(tag("p", t("robots.text.unreadable", { said: state.answer.message }), "state bad"));
+      return;
+    }
+    const pre = tag("pre", "", "robots-body mono");
+    let hit;
+    for (const line of robotsTxtLines(state.answer, match)) {
+      const row = tag("span", "", line.kind === undefined ? "robots-row" : `robots-row ${line.kind}`);
+      row.append(tag("span", String(line.n), "n"), tag("span", line.text));
+      if (line.kind === "hit") {
+        row.title = t("robots.text.hit");
+        hit = row;
+      }
+      pre.append(row);
+    }
+    box.replaceChildren(
+      ...(read === undefined ? [] : [tag("p", robotsTxtHead(read, match === undefined), "muted small")]),
+      pre,
+    );
+    // 流した位置を覚える（作り直した表へ動かした後に戻す）
+    pre.addEventListener("scroll", () => {
+      const at = robotsOpen.get(key);
+      if (at !== undefined) at.scrollTop = pre.scrollTop;
+    });
+    // 当たった行を箱の中ほどへ（窓ごと流さない）。描いた後、置かれてから。位置は箱（position: relative）からの物
+    if (hit !== undefined) requestAnimationFrame(() => (pre.scrollTop = hit.offsetTop - pre.clientHeight / 2));
+  };
+  robotsOpen.set(key, { box, scrollTop: undefined });
+  state.boxes.add(draw);
+  draw();
+  return box;
+};
+
+/** 全文を開く・閉じる。閉じれば箱を忘れる（開き直せば作り直す。本文は引いてあれば引き直さない）。 */
+const toggleRobotsText = (crawlId, sha256, place) => {
+  const key = robotsBoxKey(crawlId, sha256, place);
+  if (robotsOpen.has(key)) robotsOpen.delete(key);
+  else robotsOpen.set(key, undefined);
+  redrawDetail(crawlId);
+};
+const robotsTextIsOpen = (crawlId, sha256, place) => robotsOpen.has(robotsBoxKey(crawlId, sha256, place));
+
+const robotsLinesRow = (lines, span, lifted = false, crawlId = undefined, reads = [], where = "") => {
   if (lines.length === 0) return undefined;
   const tr = document.createElement("tr");
   tr.className = "robots-lines-row";
@@ -424,9 +534,25 @@ const robotsLinesRow = (lines, span, lifted = false) => {
     const { head, note } = robotsLineText(at);
     const item = tag("div", "", "robots-line");
     item.append(tag("span", head, "mono"));
+    // 撮った時の全文（v0.137.0 から）。当たった行の在る束だけ、その行を読んだ本文から開く
+    const sha256 = at.bodySha256;
+    const openable = crawlId !== undefined && typeof sha256 === "string" && typeof at.line === "number" && at.line > 0;
+    // どの表のどの束のどの行から開いたか（同じ本文の同じ行を指す行は、ほかの束・表にも在る）
+    const place = `${where} ${String(at.line)}`;
+    const opened = openable && robotsTextIsOpen(crawlId, sha256, place);
     const count = lifted ? t("crawls.decided.liftedUrls", { n: at.pages }) : t("crawls.decided.urls", { n: at.pages });
     if (lines.length > 1) item.append(" ", tag("span", count, "num mono muted"));
+    if (openable) {
+      item.append(
+        " ",
+        button(opened ? t("robots.text.close") : t("robots.text.open"), () => toggleRobotsText(crawlId, sha256, place)),
+      );
+    }
     if (note !== "") item.append(tag("div", note, "muted small"));
+    // 頭の 1 行は、この束のホストの、同じ本文の読みから（束は段を跨ぐので、段は出さない）
+    const hostname = where.split(" ").at(-1);
+    const read = reads.find((r) => r.bodySha256 === sha256 && r.hostname === hostname);
+    if (opened) item.append(robotsTextBox(crawlId, sha256, place, read, at));
     td.append(item);
   }
   tr.append(td);
@@ -996,6 +1122,8 @@ const decisionsOf = (one) => {
     }
     box.append(list);
   }
+  // 段とホストの読み。全文の頭の 1 行（いつ・どの名乗りで取ったか）を、本文の sha256 で引くのにも使う
+  const reads = fetchesOf(decided.robotsFetches);
   const drops = dropsOf(decided.decisions, decided.robots);
   if (drops.length > 0) {
     box.append(tag("p", t("crawls.decided.dropped")));
@@ -1020,7 +1148,7 @@ const decisionsOf = (one) => {
       );
       table.append(row);
       // 当たった行は、束の行のすぐ下に（capture-ledger v0.136.0 から。古い capture-ledger では行が無い）
-      const lines = robotsLinesRow(d.lines ?? [], row.cells.length);
+      const lines = robotsLinesRow(d.lines ?? [], row.cells.length, false, one.crawlId, reads, `drop ${d.hostname}`);
       if (lines !== undefined) table.append(lines);
     }
     box.append(table);
@@ -1042,13 +1170,13 @@ const decisionsOf = (one) => {
         cell(o.sample, "mono muted"),
       );
       table.append(row);
-      const lines = robotsLinesRow(o.lines, row.cells.length, true);
+      const lines = robotsLinesRow(o.lines, row.cells.length, true, one.crawlId, reads, `lift ${o.exemptionId} ${o.hostname}`);
       if (lines !== undefined) table.append(lines);
     }
     box.append(table);
   }
   // robots.txt を読んだ結果（CAPTURE-475）。見送りの無いホストも在る —— 読めずに全部撮ったホストは、ここにしか出ない
-  const fetches = fetchesOf(decided.robotsFetches);
+  const fetches = reads;
   if (fetches.length > 0) {
     box.append(tag("p", t("crawls.decided.robotsFetches")));
     const table = document.createElement("table");
@@ -1056,13 +1184,35 @@ const decisionsOf = (one) => {
     for (const read of fetches) {
       const { said, treatment, kind } = robotsFetchText(read);
       const row = document.createElement("tr");
+      // 撮った時の全文（v0.137.0 から）。取れたのに本文の無い読み（残せなかった・それより前）は、そう言う
+      const sha256 = read.bodySha256;
+      // 読んだ結果の行ごとに（同じ本文を段 0 と段 1 で読んだ行は、別々に開く）
+      const place = `read ${String(read.depth)} ${read.hostname}`;
+      const opened = typeof sha256 === "string" && robotsTextIsOpen(one.crawlId, sha256, place);
+      const full = document.createElement("td");
+      if (typeof sha256 === "string") {
+        full.append(
+          button(opened ? t("robots.text.fullClose") : t("robots.text.full"), () => toggleRobotsText(one.crawlId, sha256, place)),
+        );
+      } else if (read.outcome === "fetched" && read.bodySha256 === null && fetches.some((r) => r.bodySha256 !== null)) {
+        full.append(tag("span", t("robots.text.noBody"), "muted"));
+      }
       row.append(
         cell(t("crawls.decided.depth", { n: read.depth })),
         cell(read.hostname, "mono"),
         cell(said, kind === undefined ? undefined : `state ${kind}`),
         cell(treatment, "muted"),
+        full,
       );
       table.append(row);
+      if (opened) {
+        const below = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = row.cells.length;
+        td.append(robotsTextBox(one.crawlId, sha256, place, read, undefined));
+        below.append(td);
+        table.append(below);
+      }
     }
     box.append(table);
   }

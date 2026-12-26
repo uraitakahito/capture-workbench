@@ -275,6 +275,34 @@ const SHOTS = [
     ],
   },
   {
+    // 撮った時の robots.txt の全文（CAPTURE-475 の段 2）。robots の見本のクロール（5b0c0004）を開き、3 行目（/admin/）の
+    // 「robots.txt を開く ▾」を押して、全文の箱だけを撮る
+    name: "crawl-robots-txt",
+    path: "/crawls",
+    box: "#crawls tr.detail .robots-txt",
+    maxWidth: COLUMN,
+    until: "#crawls tr.detail .robots-txt .robots-row.hit",
+    prepare: async (page) => {
+      await page.evaluate(() => {
+        [...document.querySelectorAll("#crawls tr.head")]
+          .find((tr) => tr.textContent.includes("5b0c0004"))
+          .click();
+      });
+      await page.waitForFunction(() => document.querySelector("#crawls tr.detail .robots-line button") !== null);
+      await page.evaluate(() => {
+        [...document.querySelectorAll("#crawls tr.detail .robots-line")]
+          .find((line) => line.textContent.includes("/admin/"))
+          .querySelector("button")
+          .click();
+      });
+    },
+    ready: () => document.querySelector("#crawls tr.detail .robots-txt .robots-row.hit") !== null,
+    marks: [
+      { n: 1, at: "#crawls tr.detail .robots-txt p" },
+      { n: 2, at: "#crawls tr.detail .robots-txt .robots-row.hit" },
+    ],
+  },
+  {
     // 合本の署名の 1 行（CAPTURE-78）。いまの版に署名の在る行（5b0c0009）の詳しい所の頭を、署名の行の下端で切る。
     // 前の版までの行（5b0c0003）は capture-ledger の理由の文が長く、本文の幅で切れる
     name: "crawl-signature",
