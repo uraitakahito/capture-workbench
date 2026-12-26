@@ -29,7 +29,8 @@ const refs = new Map(
           ref,
           ref + "^{}",
         ],
-        { encoding: "utf8" },
+        // github.com が答えを止めた時も、子を止めて投げ、取り直しに戻す
+        { encoding: "utf8", timeout: 30000 },
       ),
     )
   )
@@ -39,11 +40,12 @@ const refs = new Map(
 );
 const commit = refs.get(ref + "^{}") ?? refs.get(ref);
 assert.match(commit, /^[0-9a-f]{40}$/);
-const response = await fetchRetrying(
+const { response, body } = await fetchRetrying(
   "https://raw.githubusercontent.com/" + repository + "/" + commit + "/" + path,
+  (r) => r.arrayBuffer(),
 );
 assert(response.ok, "HTTP " + response.status);
-const bytes = new Uint8Array(await response.arrayBuffer());
+const bytes = new Uint8Array(body);
 const spec = JSON.parse(new TextDecoder().decode(bytes));
 assert.equal(spec.openapi, "3.1.0");
 assert(spec.paths["/api/me"].get);

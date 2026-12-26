@@ -8,9 +8,9 @@ const root = "https://uraitakahito.github.io/capture-ledger/";
 const published = root + "api-reference/capture-ledger.openapi.json";
 const source = process.argv[2];
 const get = async (url) => {
-  const response = await fetchRetrying(url);
+  const { response, body } = await fetchRetrying(url, (r) => r.text());
   if (!response.ok) throw new Error(url + " HTTP " + response.status);
-  return response.text();
+  return body;
 };
 const pinned = loadLedger();
 const spec = JSON.parse(readFileSync("generated/openapi.json"));

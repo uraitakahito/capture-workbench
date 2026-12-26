@@ -26,13 +26,15 @@ export async function retrying(task, { attempts = 4, delay = 2000 } = {}) {
   }
 }
 
-// 5xx・429・繋がらない・30 秒の時間切れは取り直す。4xx は取り直さずに返す（確かめるのは呼んだ側）。
-export const fetchRetrying = (url, options) =>
+// 取って本文を read で読むまでを 1 回とし、5xx・429・繋がらない・本文の途中の切れ・
+// 30 秒の時間切れ（本文を読む間も数える）は取り直す。4xx は取り直さずに本文と返す
+// （response.ok を確かめるのは呼んだ側）。
+export const fetchRetrying = (url, read, options) =>
   retrying(async () => {
     const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
     if (response.status >= 500 || response.status === 429)
       throw new Error(url + " HTTP " + response.status);
-    return response;
+    return { response, body: await read(response) };
   }, options);
 export const source = () =>
   JSON.parse(readFileSync(new URL("source.json", directory), "utf8"));
