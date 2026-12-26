@@ -240,6 +240,7 @@
   "crawls.decided.dropRule": "規則 {rule}",
   "crawls.decided.overridden": "robots.txt を例外で外して撮った物（例外・ホスト名ごと）",
   "crawls.decided.overriddenFailed": "撮れなかった {n, number}",
+  "crawls.decided.liftedUrls": "外した {n, number} 本（撮れなかった物も）",
   "crawls.decided.limited": "うち上限で止まった {n, number}",
   "crawls.decided.robotsFetches": "robots.txt を読んだ結果（段・ホストごと）",
   "crawls.decided.depth": "段 {n, number}",

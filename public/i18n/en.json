@@ -240,6 +240,7 @@
   "crawls.decided.dropRule": "Rule {rule}",
   "crawls.decided.overridden": "What was captured with robots.txt lifted by an exemption (per exemption and host name)",
   "crawls.decided.overriddenFailed": "{n, number} failed",
+  "crawls.decided.liftedUrls": "{n, plural, one {{n, number} URL lifted} other {{n, number} URLs lifted}} (failed ones too)",
   "crawls.decided.limited": "{n, number} of them stopped by the limit",
   "crawls.decided.robotsFetches": "What reading robots.txt got (per level and host)",
   "crawls.decided.depth": "Level {n, number}",

@@ -410,9 +410,10 @@ const cell = (text, className) => tag("td", text, className);
 /**
  * robots.txt の当たった行（CAPTURE-475）。束の行のすぐ下に、全部の欄をまたぐ 1 行で出す（欄を足すと表が本文の幅を越え、例の
  * URL が押し出される）。行ごとに、番号と字（mono）と、組の頭の行と照らした名（小さく）。行が 2 つ以上なら、行ごとの本数も
- * 添える。行の無い束（欄の無い古い capture-ledger）は undefined（行を足さない）。
+ * 添える（`lifted` の束は別の字で。外した束の行ごとの数は撮れなかった物も数え、束の「N 本」（撮れた数）と和が合わないため）。
+ * 行の無い束（欄の無い古い capture-ledger）は undefined（行を足さない）。
  */
-const robotsLinesRow = (lines, span) => {
+const robotsLinesRow = (lines, span, lifted = false) => {
   if (lines.length === 0) return undefined;
   const tr = document.createElement("tr");
   tr.className = "robots-lines-row";
@@ -423,7 +424,8 @@ const robotsLinesRow = (lines, span) => {
     const { head, note } = robotsLineText(at);
     const item = tag("div", "", "robots-line");
     item.append(tag("span", head, "mono"));
-    if (lines.length > 1) item.append(" ", tag("span", t("crawls.decided.urls", { n: at.pages }), "num mono muted"));
+    const count = lifted ? t("crawls.decided.liftedUrls", { n: at.pages }) : t("crawls.decided.urls", { n: at.pages });
+    if (lines.length > 1) item.append(" ", tag("span", count, "num mono muted"));
     if (note !== "") item.append(tag("div", note, "muted small"));
     td.append(item);
   }
@@ -1040,7 +1042,7 @@ const decisionsOf = (one) => {
         cell(o.sample, "mono muted"),
       );
       table.append(row);
-      const lines = robotsLinesRow(o.lines, row.cells.length);
+      const lines = robotsLinesRow(o.lines, row.cells.length, true);
       if (lines !== undefined) table.append(lines);
     }
     box.append(table);

@@ -97,6 +97,11 @@ test("robots.txt で落とした行は、例外の上限で止まった数（lim
   assert.deepEqual(dropsOf([], robots(undefined)), [plain]);
 });
 
+test("外した束の行ごとの数は、撮れなかった物も数える字（束の「N 本」と分ける）", () => {
+  assert.equal(t("crawls.decided.liftedUrls", { n: 3 }), "外した 3 本（撮れなかった物も）");
+  assert.equal(inEnglish(() => t("crawls.decided.liftedUrls", { n: 1 })), "1 URL lifted (failed ones too)");
+});
+
 test("開いた行の字: 「うち上限で止まった N」と「撮れなかった N」", () => {
   assert.equal(t("crawls.decided.limited", { n: 1204 }), "うち上限で止まった 1,204");
   assert.equal(t("crawls.decided.overriddenFailed", { n: 2 }), "撮れなかった 2");
