@@ -2,15 +2,15 @@
 // 手元では node scripts/check-ledger-links.mjs ../capture-ledger/generated/openapi.json でも検査できる。
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { loadLedger, relayOperations } from "./ledger-openapi.mjs";
+import { fetchRetrying, loadLedger, relayOperations } from "./ledger-openapi.mjs";
 
 const root = "https://uraitakahito.github.io/capture-ledger/";
 const published = root + "api-reference/capture-ledger.openapi.json";
 const source = process.argv[2];
 const get = async (url) => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  const { response, body } = await fetchRetrying(url, (r) => r.text());
   if (!response.ok) throw new Error(url + " HTTP " + response.status);
-  return response.text();
+  return body;
 };
 const pinned = loadLedger();
 const spec = JSON.parse(readFileSync("generated/openapi.json"));
