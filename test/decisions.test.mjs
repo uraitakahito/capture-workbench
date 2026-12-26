@@ -264,5 +264,8 @@ test("全文の頭の 1 行と、本文のエンドポイント", () => {
   assert.ok(head.startsWith(`${FIXTURES}/robots.txt — 段 1・`), head);
   assert.ok(head.endsWith("に取った・HTTP 200・照らした名 *"), head);
   assert.ok(robotsTxtHead({ ...read, truncated: true, bodyBytes: 700_000 }).endsWith("・500 KiB で切った（元は 700,000 バイト）"));
+  // 当たった行から開いた時は段を出さない（束は段を跨ぐ）
+  const anyLevel = robotsTxtHead(read, false);
+  assert.ok(anyLevel.startsWith(`${FIXTURES}/robots.txt — `) && !anyLevel.includes("段"), anyLevel);
   assert.equal(robotsTxtPath("5b0c0004-x", "a".repeat(64)), `/api/crawls/5b0c0004-x/robots-txt/${"a".repeat(64)}`);
 });

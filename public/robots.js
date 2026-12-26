@@ -88,16 +88,18 @@ export const robotsTxtLines = (text, match) => {
 
 /**
  * 全文の頭の 1 行: どの robots.txt を、いつ・どの名乗りで取り・何で照らしたか（段とホストの読み `robotsFetches` の 1 つ）。
- * 500 KiB で切った本文には、切った事と元の大きさを添える。
+ * 500 KiB で切った本文には、切った事と元の大きさを添える。`withDepth` が偽なら段を出さない —— 当たった行の束は段を跨ぐので、
+ * 行がどの段の読みかは 1 つに決まらない（時刻は、同じ本文を読んだ最初の段の物）。
  */
-export const robotsTxtHead = (read) => {
-  const head = t("robots.text.head", {
+export const robotsTxtHead = (read, withDepth = true) => {
+  const values = {
     url: `${String(read.origin ?? "")}/robots.txt`,
     depth: read.depth,
     at: read.fetchedAt ? dateTime(new Date(read.fetchedAt)) : "",
     status: read.httpStatus ?? "",
     token: String(read.token ?? ""),
-  });
+  };
+  const head = withDepth ? t("robots.text.head", values) : t("robots.text.headAnyLevel", values);
   return read.truncated === true
     ? t("robots.text.withTruncated", { head, truncated: t("robots.text.truncated", { bytes: read.bodyBytes ?? 0 }) })
     : head;

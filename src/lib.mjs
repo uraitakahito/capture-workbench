@@ -224,12 +224,16 @@ export const pass = async (reply, upstream) => {
 };
 
 /**
- * capture-ledger の答えを、状態と content-type と本文の字のまま返す。**字として読む**（`res.text()`）ので、
+ * capture-ledger の答えを、状態と content-type（と nosniff）と本文の字のまま返す。**字として読む**（`res.text()`）ので、
  * バイト列（絵）はこれで通さない —— UTF-8 として読めないバイトが置き換わり、絵が壊れる（`relayFor`）。
  */
 export const relay = async (reply, res) => {
+  // capture-ledger が付けた nosniff は運ぶ（撮った時の robots.txt の本文のように、相手のサイトの字を text/plain で返すエンドポイントがある。
+  // URL をじかに開いた時に、ブラウザに型を推させない）
+  const nosniff = res.headers.get("x-content-type-options");
   reply.writeHead(res.status, {
     "content-type": res.headers.get("content-type") ?? "application/json; charset=utf-8",
+    ...(nosniff === null ? {} : { "x-content-type-options": nosniff }),
   });
   reply.end(await res.text());
 };

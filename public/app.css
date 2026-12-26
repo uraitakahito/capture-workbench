@@ -561,6 +561,8 @@ tr.detail .robots-txt {
 }
 
 tr.detail .robots-txt .robots-body {
+  /* 当たった行の offsetTop を、この箱から数えるため */
+  position: relative;
   max-height: 24em;
   overflow: auto;
   margin: 2px 0 0;

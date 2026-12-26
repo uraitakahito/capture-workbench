@@ -265,6 +265,7 @@
   "robots.text.loading": "Reading robots.txt…",
   "robots.text.unreadable": "Cannot read robots.txt: {said}",
   "robots.text.head": "{url} — level {depth, number}, fetched {at}, HTTP {status}, matched as {token}",
+  "robots.text.headAnyLevel": "{url} — fetched {at}, HTTP {status}, matched as {token}",
   "robots.text.truncated": "cut at 500 KiB (was {bytes, number} bytes)",
   "robots.text.withTruncated": "{head}, {truncated}",
   "robots.text.noBody": "No body",

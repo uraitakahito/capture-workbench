@@ -265,6 +265,7 @@
   "robots.text.loading": "robots.txt を読んでいます…",
   "robots.text.unreadable": "robots.txt を読めません: {said}",
   "robots.text.head": "{url} — 段 {depth, number}・{at} に取った・HTTP {status}・照らした名 {token}",
+  "robots.text.headAnyLevel": "{url} — {at} に取った・HTTP {status}・照らした名 {token}",
   "robots.text.truncated": "500 KiB で切った（元は {bytes, number} バイト）",
   "robots.text.withTruncated": "{head}・{truncated}",
   "robots.text.noBody": "本文なし",

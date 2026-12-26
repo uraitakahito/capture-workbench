@@ -247,7 +247,8 @@ the crawl's bundle.
 From capture-ledger v0.137.0, a line has **Open robots.txt** (robots.txt を開く), and a fetched row of what reading got
 has **Full text** (全文): they open the body of robots.txt as captured — the text the crawl judged with, kept even if
 the site changes its robots.txt later. The first line says which robots.txt, on which level, when it was fetched,
-the HTTP status and the name matched (and, for a body over 500 KiB, that it was cut). Lines are numbered as in the
+the HTTP status and the name matched (and, for a body over 500 KiB, that it was cut); opened from a line, it leaves
+the level out, since a row of what was dropped spans levels. Lines are numbered as in the
 record; the line that disallowed is marked in red and the `User-agent` lines of its group in blue, and the box
 scrolls to it. A fetched row without a body (one from before that version, or whose body could not be kept) says
 **No body** (本文なし).
