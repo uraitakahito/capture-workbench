@@ -98,5 +98,7 @@ export const robotsTxtHead = (read) => {
     status: read.httpStatus ?? "",
     token: String(read.token ?? ""),
   });
-  return read.truncated === true ? `${head}・${t("robots.text.truncated", { bytes: read.bodyBytes ?? 0 })}` : head;
+  return read.truncated === true
+    ? t("robots.text.withTruncated", { head, truncated: t("robots.text.truncated", { bytes: read.bodyBytes ?? 0 }) })
+    : head;
 };

@@ -266,6 +266,7 @@
   "robots.text.unreadable": "robots.txt を読めません: {said}",
   "robots.text.head": "{url} — 段 {depth, number}・{at} に取った・HTTP {status}・照らした名 {token}",
   "robots.text.truncated": "500 KiB で切った（元は {bytes, number} バイト）",
+  "robots.text.withTruncated": "{head}・{truncated}",
   "robots.text.noBody": "本文なし",
   "robots.text.hit": "この URL はこの行で断られた",
   "crawls.decided.inspect": "Windmill で調べる: <a>{path}</a>（crawl = {crawl}）",

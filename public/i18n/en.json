@@ -266,6 +266,7 @@
   "robots.text.unreadable": "Cannot read robots.txt: {said}",
   "robots.text.head": "{url} — level {depth, number}, fetched {at}, HTTP {status}, matched as {token}",
   "robots.text.truncated": "cut at 500 KiB (was {bytes, number} bytes)",
+  "robots.text.withTruncated": "{head}, {truncated}",
   "robots.text.noBody": "No body",
   "robots.text.hit": "The URL was disallowed by this line",
   "crawls.decided.inspect": "Inspect in Windmill: <a>{path}</a> (crawl = {crawl})",

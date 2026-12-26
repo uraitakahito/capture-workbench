@@ -456,8 +456,8 @@
             "https://sandbox.test/private/notes"
           ],
           "lines": [
-            { "line": 2, "rule": "Disallow: /private/", "groupLine": 1, "agents": "User-agent: *", "token": "*", "pages": 1, "samples": ["https://sandbox.test/private/notes"] },
-            { "line": 3, "rule": "Disallow: /admin/", "groupLine": 1, "agents": "User-agent: *", "token": "*", "pages": 1, "samples": ["https://sandbox.test/admin/"] }
+            { "line": 2, "rule": "Disallow: /private/", "groupLine": 1, "agents": "User-agent: *", "token": "*", "bodySha256": "505885d3aaa8883a77bc9cc8e5a4e745c790f98086a1d6a821073773a89a188f", "pages": 1, "samples": ["https://sandbox.test/private/notes"] },
+            { "line": 3, "rule": "Disallow: /admin/", "groupLine": 1, "agents": "User-agent: *", "token": "*", "bodySha256": "505885d3aaa8883a77bc9cc8e5a4e745c790f98086a1d6a821073773a89a188f", "pages": 1, "samples": ["https://sandbox.test/admin/"] }
           ]
         }
       ],
@@ -470,15 +470,16 @@
             "https://sandbox.test/private/report"
           ],
           "lines": [
-            { "line": 2, "rule": "Disallow: /private/", "groupLine": 1, "agents": "User-agent: *", "token": "*", "pages": 1, "samples": ["https://sandbox.test/private/report"] }
+            { "line": 2, "rule": "Disallow: /private/", "groupLine": 1, "agents": "User-agent: *", "token": "*", "bodySha256": "505885d3aaa8883a77bc9cc8e5a4e745c790f98086a1d6a821073773a89a188f", "pages": 1, "samples": ["https://sandbox.test/private/report"] }
           ]
         }
       ],
       "robotsFetches": [
-        { "depth": 0, "hostname": "sandbox.test", "origin": "https://sandbox.test", "outcome": "fetched", "httpStatus": 200, "fetchedAt": "2026-10-12T08:14:00.000Z", "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36", "token": "*" },
-        { "depth": 1, "hostname": "sandbox.test", "origin": "https://sandbox.test", "outcome": "fetched", "httpStatus": 200, "fetchedAt": "2026-10-12T08:15:00.000Z", "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36", "token": "*" },
+        { "depth": 0, "hostname": "sandbox.test", "origin": "https://sandbox.test", "outcome": "fetched", "httpStatus": 200, "fetchedAt": "2026-10-12T08:14:00.000Z", "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36", "token": "*", "bodySha256": "505885d3aaa8883a77bc9cc8e5a4e745c790f98086a1d6a821073773a89a188f", "bodyBytes": 52, "truncated": false },
+        { "depth": 1, "hostname": "sandbox.test", "origin": "https://sandbox.test", "outcome": "fetched", "httpStatus": 200, "fetchedAt": "2026-10-12T08:15:00.000Z", "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36", "token": "*", "bodySha256": "505885d3aaa8883a77bc9cc8e5a4e745c790f98086a1d6a821073773a89a188f", "bodyBytes": 52, "truncated": false },
         { "depth": 1, "hostname": "cdn.sandbox.test", "origin": "https://cdn.sandbox.test", "outcome": "server-error", "httpStatus": 503, "fetchedAt": "2026-10-12T08:15:01.000Z", "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36", "token": "*" }
       ],
+      "robotsTxt": { "505885d3aaa8883a77bc9cc8e5a4e745c790f98086a1d6a821073773a89a188f": "User-agent: *\nDisallow: /private/\nDisallow: /admin/\n" },
       "pages": [
         {
           "id": "1401",
@@ -500,7 +501,7 @@
           "archiveId": "a5b0c140-1402-4000-8000-000000001402",
           "capturedAt": "2026-10-12T08:16:00.000Z",
           "robotsExemptionId": "1",
-          "robotsMatch": { "line": 2, "rule": "Disallow: /private/", "groupLine": 1, "agents": "User-agent: *", "token": "*" }
+          "robotsMatch": { "line": 2, "rule": "Disallow: /private/", "groupLine": 1, "agents": "User-agent: *", "token": "*", "bodySha256": "505885d3aaa8883a77bc9cc8e5a4e745c790f98086a1d6a821073773a89a188f" }
         },
         {
           "id": "1403",
@@ -508,7 +509,7 @@
           "depth": 1,
           "state": "skipped",
           "reason": "robots-exemption-limit",
-          "robotsMatch": { "line": 2, "rule": "Disallow: /private/", "groupLine": 1, "agents": "User-agent: *", "token": "*" }
+          "robotsMatch": { "line": 2, "rule": "Disallow: /private/", "groupLine": 1, "agents": "User-agent: *", "token": "*", "bodySha256": "505885d3aaa8883a77bc9cc8e5a4e745c790f98086a1d6a821073773a89a188f" }
         },
         {
           "id": "1404",
@@ -516,7 +517,7 @@
           "depth": 1,
           "state": "skipped",
           "reason": "robots",
-          "robotsMatch": { "line": 3, "rule": "Disallow: /admin/", "groupLine": 1, "agents": "User-agent: *", "token": "*" }
+          "robotsMatch": { "line": 3, "rule": "Disallow: /admin/", "groupLine": 1, "agents": "User-agent: *", "token": "*", "bodySha256": "505885d3aaa8883a77bc9cc8e5a4e745c790f98086a1d6a821073773a89a188f" }
         }
       ]
     },

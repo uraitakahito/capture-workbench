@@ -389,6 +389,13 @@ export const decisionsOf = (c, rules = c.rules ?? DEFAULT_RULES) => ({
   robotsFetches: c.robotsFetches ?? [],
 });
 
+/**
+ * 撮った時の robots.txt の本文 (capture-ledger v0.137.0 の `GET /api/crawls/:id/robots-txt/:sha256`)。台本の行の `robotsTxt`
+ * (sha256 → 本文) から、そのクロールの読み (`robotsFetches`) が指す本文だけを返す。ほかは undefined (404)。
+ */
+export const robotsTxtOf = (c, sha256) =>
+  (c?.robotsFetches ?? []).some((read) => read.bodySha256 === sha256) ? c.robotsTxt?.[sha256] : undefined;
+
 /** `pages[].out` の鍵 (capture-ledger の src/crawl/links-read.ts の `KEY`)。 */
 const OUT_KEY = {
   followed: "followed",
@@ -2565,6 +2572,18 @@ const handle = (req, res, raw) => {
     const mine = submitted.find((row) => row.crawlId === decided[1]);
     const c = mine ?? s.crawls.find((x) => x.crawlId === decided[1]);
     send(res, c === undefined ? 404 : 200, c === undefined ? { error: "not found" } : decisionsOf(mine === undefined ? c : { crawlId: mine.crawlId }, c.rules));
+    return;
+  }
+  // 撮った時の robots.txt の本文 (capture-ledger v0.137.0。CAPTURE-475 の段 2)。そのクロールの読みが指す本文だけを text/plain で
+  const robotsTxtAsked = /^\/api\/crawls\/([^/]+)\/robots-txt\/([0-9a-f]{64})$/.exec(pathname);
+  if (req.method === "GET" && robotsTxtAsked !== null) {
+    const body = robotsTxtOf(s.crawls.find((x) => x.crawlId === robotsTxtAsked[1]), robotsTxtAsked[2]);
+    if (body === undefined) {
+      send(res, 404, { error: "not found" });
+      return;
+    }
+    res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "x-content-type-options": "nosniff" });
+    res.end(body);
     return;
   }
   // 失敗の時点の絵 (CAPTURE-270 の第 4 部)。受けた行は何も撮っていないので 404
