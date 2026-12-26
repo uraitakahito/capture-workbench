@@ -514,14 +514,14 @@ const robotsLinesRow = (lines, span, lifted = false, crawlId = undefined, reads 
     const sha256 = at.bodySha256;
     const openable = crawlId !== undefined && typeof sha256 === "string" && typeof at.line === "number" && at.line > 0;
     const opened = openable && robotsTextIsOpen(crawlId, sha256, at.line);
+    const count = lifted ? t("crawls.decided.liftedUrls", { n: at.pages }) : t("crawls.decided.urls", { n: at.pages });
+    if (lines.length > 1) item.append(" ", tag("span", count, "num mono muted"));
     if (openable) {
       item.append(
         " ",
         button(opened ? t("robots.text.close") : t("robots.text.open"), () => toggleRobotsText(crawlId, sha256, at.line)),
       );
     }
-    const count = lifted ? t("crawls.decided.liftedUrls", { n: at.pages }) : t("crawls.decided.urls", { n: at.pages });
-    if (lines.length > 1) item.append(" ", tag("span", count, "num mono muted"));
     if (note !== "") item.append(tag("div", note, "muted small"));
     if (opened) item.append(robotsTextBox(crawlId, sha256, reads.find((read) => read.bodySha256 === sha256), at));
     td.append(item);
