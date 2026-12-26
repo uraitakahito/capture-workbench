@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { directory, digest, loadLedger, source } from "./ledger-openapi.mjs";
+import {
+  directory,
+  digest,
+  fetchRetrying,
+  loadLedger,
+  retrying,
+  source,
+} from "./ledger-openapi.mjs";
 
 const repository = "uraitakahito/capture-ledger";
 const path = "generated/openapi.json";
@@ -11,16 +18,20 @@ const version = arg && !check ? arg : source().version;
 assert.match(version, /^v\d+\.\d+\.\d+$/);
 const ref = "refs/tags/" + version;
 const refs = new Map(
-  execFileSync(
-    "git",
-    [
-      "ls-remote",
-      "--tags",
-      "https://github.com/" + repository + ".git",
-      ref,
-      ref + "^{}",
-    ],
-    { encoding: "utf8" },
+  (
+    await retrying(() =>
+      execFileSync(
+        "git",
+        [
+          "ls-remote",
+          "--tags",
+          "https://github.com/" + repository + ".git",
+          ref,
+          ref + "^{}",
+        ],
+        { encoding: "utf8" },
+      ),
+    )
   )
     .trim()
     .split("\n")
@@ -28,9 +39,8 @@ const refs = new Map(
 );
 const commit = refs.get(ref + "^{}") ?? refs.get(ref);
 assert.match(commit, /^[0-9a-f]{40}$/);
-const response = await fetch(
+const response = await fetchRetrying(
   "https://raw.githubusercontent.com/" + repository + "/" + commit + "/" + path,
-  { signal: AbortSignal.timeout(30000) },
 );
 assert(response.ok, "HTTP " + response.status);
 const bytes = new Uint8Array(await response.arrayBuffer());
