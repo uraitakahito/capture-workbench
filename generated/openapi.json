@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "description": "ブラウザから capture-workbench に送る HTTP リクエスト。既定の接続先は http://127.0.0.1:7080 です。\nHost は起動したポートの 127.0.0.1 または localhost に限ります。\n\n中継先の仕様は capture-ledger v0.135.0 です。サーバーがセッションからアクセストークンを付与します。配備によって利用可能な操作が異なります。",
+    "description": "ブラウザから capture-workbench に送る HTTP リクエスト。既定の接続先は http://127.0.0.1:7080 です。\nHost は起動したポートの 127.0.0.1 または localhost に限ります。\n\n中継先の仕様は capture-ledger v0.136.0 です。サーバーがセッションからアクセストークンを付与します。配備によって利用可能な操作が異なります。",
     "title": "capture-workbench",
     "version": "1"
   },
@@ -3264,6 +3264,13 @@
             },
             "type": "array"
           },
+          "robotsFetches": {
+            "description": "段とホストごとに robots.txt を読んだ結果。この版より前のクロールは空。",
+            "items": {
+              "$ref": "#/components/schemas/LedgerGetCrawlDecisionsRobotsFetchesItem"
+            },
+            "type": "array"
+          },
           "robotsOverridden": {
             "items": {
               "$ref": "#/components/schemas/LedgerGetCrawlDecisionsRobotsOverriddenItem"
@@ -3281,6 +3288,7 @@
           "crawlId",
           "decisions",
           "robots",
+          "robotsFetches",
           "robotsOverridden",
           "rules"
         ],
@@ -3332,6 +3340,13 @@
             "format": "double",
             "type": "number"
           },
+          "lines": {
+            "description": "当たった行ごとの数。pages の和は束の pages と同じ。",
+            "items": {
+              "$ref": "#/components/schemas/LedgerGetCrawlDecisionsRobotsLinesItem"
+            },
+            "type": "array"
+          },
           "pages": {
             "format": "double",
             "type": "number"
@@ -3346,10 +3361,154 @@
         "required": [
           "hostname",
           "limited",
+          "lines",
           "pages",
           "samples"
         ],
         "type": "object"
+      },
+      "LedgerGetCrawlDecisionsRobotsLinesItem": {
+        "description": "robots.txt の当たった行 1 つと、その行で見送ったか外したページの数。line の null はこの版より前の記録、-1 は当たった行が無い。どちらも rule・groupLine・agents は null。",
+        "properties": {
+          "agents": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groupLine": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "line": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pages": {
+            "format": "double",
+            "type": "number"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "samples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "agents",
+          "groupLine",
+          "line",
+          "pages",
+          "rule",
+          "samples",
+          "token"
+        ],
+        "type": "object"
+      },
+      "LedgerGetCrawlDecisionsRobotsFetchesItem": {
+        "description": "段とホストごとに robots.txt を読んだ結果。missing は 4xx (RFC 9309 では制限なし)、server-error は 5xx、unreachable は届かない (時間切れ・接続の失敗)、not-read は respect_robots が偽で読まなかった。",
+        "properties": {
+          "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "fetchedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "httpStatus": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "origin": {
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/LedgerCrawlRobotsOutcome"
+          },
+          "token": {
+            "type": "string"
+          },
+          "userAgent": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "depth",
+          "fetchedAt",
+          "hostname",
+          "httpStatus",
+          "origin",
+          "outcome",
+          "token",
+          "userAgent"
+        ],
+        "type": "object"
+      },
+      "LedgerCrawlRobotsOutcome": {
+        "enum": [
+          "fetched",
+          "missing",
+          "server-error",
+          "unreachable",
+          "not-read"
+        ],
+        "type": "string"
       },
       "LedgerGetCrawlDecisionsRobotsOverriddenItem": {
         "properties": {
@@ -3362,6 +3521,13 @@
           },
           "hostname": {
             "type": "string"
+          },
+          "lines": {
+            "description": "外した行ごとの数。pages と failed の和は、行の pages の和と同じ。",
+            "items": {
+              "$ref": "#/components/schemas/LedgerGetCrawlDecisionsRobotsLinesItem"
+            },
+            "type": "array"
           },
           "pages": {
             "format": "double",
@@ -3378,6 +3544,7 @@
           "exemptionId",
           "failed",
           "hostname",
+          "lines",
           "pages",
           "samples"
         ],
@@ -4064,6 +4231,17 @@
               }
             ]
           },
+          "robotsMatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerRobotsMatch",
+                "description": "robots.txt で見送ったか、例外の行で外したページの当たった行。この版より前の記録と、robots.txt と関わらないページは null。"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "screenshot": {
             "anyOf": [
               {
@@ -4100,6 +4278,7 @@
           "logCounts",
           "reason",
           "robotsExemptionId",
+          "robotsMatch",
           "screenshot",
           "state",
           "taskId",
@@ -4136,6 +4315,69 @@
           "error",
           "info",
           "warn"
+        ],
+        "type": "object"
+      },
+      "LedgerRobotsMatch": {
+        "description": "robots.txt の当たった行。line が -1 なら、断られたが当たった行が無い (robots.txt と scheme の違う URL) ので、rule・groupLine・agents は null。",
+        "properties": {
+          "agents": {
+            "anyOf": [
+              {
+                "description": "組の User-agent の行の字。2 行以上は改行で継ぐ。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groupLine": {
+            "anyOf": [
+              {
+                "description": "組の頭の User-agent の行の番号。",
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "line": {
+            "description": "当たった行の番号 (1 から数えた物理の行)。-1 は当たった行が無い。",
+            "format": "double",
+            "type": "number"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "description": "その行の字。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "token": {
+            "anyOf": [
+              {
+                "description": "照らした名 (BrowserHive か *)。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "agents",
+          "groupLine",
+          "line",
+          "rule",
+          "token"
         ],
         "type": "object"
       },
@@ -4790,6 +5032,17 @@
               }
             ]
           },
+          "robotsMatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerRobotsMatch",
+                "description": "robots.txt で見送ったか、例外の行で外したページの当たった行。この版より前の記録と、robots.txt と関わらないページは null。"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "screenshot": {
             "anyOf": [
               {
@@ -4837,6 +5090,7 @@
           "logCounts",
           "reason",
           "robotsExemptionId",
+          "robotsMatch",
           "screenshot",
           "state",
           "submittedAt",
