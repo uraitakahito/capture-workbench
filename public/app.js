@@ -71,7 +71,8 @@ import {
   variablesOf,
   withNocheck,
 } from "/start.js";
-import { dropsOf, inspectHref, overriddenOf, ruleTallies } from "/decisions.js";
+import { dropsOf, fetchesOf, inspectHref, overriddenOf, ruleTallies } from "/decisions.js";
+import { robotsFetchText, robotsLineText } from "/robots.js";
 import { keepLang, loginHref, pathFromHash, renamedPath, screenTarget } from "/paths.js";
 import { crawlsHref, parseCrawlsHref } from "/crawls.js";
 import {
@@ -405,6 +406,32 @@ const tag = (name, text, className) => {
 };
 
 const cell = (text, className) => tag("td", text, className);
+
+/**
+ * robots.txt の当たった行（CAPTURE-475）。束の行のすぐ下に、全部の欄をまたぐ 1 行で出す（欄を足すと表が本文の幅を越え、例の
+ * URL が押し出される）。行ごとに、番号と字（mono）と、組の頭の行と照らした名（小さく）。行が 2 つ以上なら、行ごとの本数も
+ * 添える（`lifted` の束は別の字で。外した束の行ごとの数は撮れなかった物も数え、束の「N 本」（撮れた数）と和が合わないため）。
+ * 行の無い束（欄の無い古い capture-ledger）は undefined（行を足さない）。
+ */
+const robotsLinesRow = (lines, span, lifted = false) => {
+  if (lines.length === 0) return undefined;
+  const tr = document.createElement("tr");
+  tr.className = "robots-lines-row";
+  const td = document.createElement("td");
+  td.className = "robots-lines";
+  td.colSpan = span;
+  for (const at of lines) {
+    const { head, note } = robotsLineText(at);
+    const item = tag("div", "", "robots-line");
+    item.append(tag("span", head, "mono"));
+    const count = lifted ? t("crawls.decided.liftedUrls", { n: at.pages }) : t("crawls.decided.urls", { n: at.pages });
+    if (lines.length > 1) item.append(" ", tag("span", count, "num mono muted"));
+    if (note !== "") item.append(tag("div", note, "muted small"));
+    td.append(item);
+  }
+  tr.append(td);
+  return tr;
+};
 
 /**
  * URL の 2 行の箱（CAPTURE-404）。上の行を普通の字、下の行を小さく。分け方は `linesOf` で、既定は上に path と query・
@@ -992,6 +1019,9 @@ const decisionsOf = (one) => {
         cell(d.sample, "mono muted"),
       );
       table.append(row);
+      // 当たった行は、束の行のすぐ下に（capture-ledger v0.136.0 から。古い capture-ledger では行が無い）
+      const lines = robotsLinesRow(d.lines ?? [], row.cells.length);
+      if (lines !== undefined) table.append(lines);
     }
     box.append(table);
   }
@@ -1010,6 +1040,27 @@ const decisionsOf = (one) => {
         cell(t("crawls.decided.urls", { n: o.pages }), "num mono"),
         ...(failed ? [cell(o.failed > 0 ? t("crawls.decided.overriddenFailed", { n: o.failed }) : "", "state warn")] : []),
         cell(o.sample, "mono muted"),
+      );
+      table.append(row);
+      const lines = robotsLinesRow(o.lines, row.cells.length, true);
+      if (lines !== undefined) table.append(lines);
+    }
+    box.append(table);
+  }
+  // robots.txt を読んだ結果（CAPTURE-475）。見送りの無いホストも在る —— 読めずに全部撮ったホストは、ここにしか出ない
+  const fetches = fetchesOf(decided.robotsFetches);
+  if (fetches.length > 0) {
+    box.append(tag("p", t("crawls.decided.robotsFetches")));
+    const table = document.createElement("table");
+    table.className = "drops robots-fetches";
+    for (const read of fetches) {
+      const { said, treatment, kind } = robotsFetchText(read);
+      const row = document.createElement("tr");
+      row.append(
+        cell(t("crawls.decided.depth", { n: read.depth })),
+        cell(read.hostname, "mono"),
+        cell(said, kind === undefined ? undefined : `state ${kind}`),
+        cell(treatment, "muted"),
       );
       table.append(row);
     }

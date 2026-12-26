@@ -225,10 +225,24 @@ the crawl's bundle.
   dropped, per exemption and host name (the ledger's `robotsOverridden`, from v0.117.0; nothing is shown
   when there are none). The count is the pages captured; pages the crawl went to capture but failed are
   shown apart as **N failed** (撮れなかった N) and are not part of that count. The exemption's number goes
-  to its row in the exemptions view. A crawl
+  to its row in the exemptions view. From capture-ledger v0.136.0 (CAPTURE-475), under each robots.txt row and each
+  exemption row come the lines of robots.txt that disallowed its pages (① below): the line's number and text, then,
+  small, the `User-agent` lines heading its group and the name matched; with two or more lines, each shows its count.
+  **No matching line** (当たった行なし) is a URL whose scheme differs from the robots.txt that was read, and
+  **Not recorded** (記録なし) a page from before that version. After them comes **What reading robots.txt got**
+  (robots.txt を読んだ結果), per level and host (②): fetched (with the HTTP status), not there (a 4xx: no rules, as
+  RFC 9309 says), could not be read (a 5xx) or unreachable — both captured as if there were no rules, in red — or not
+  read (`respect_robots` off). Hosts with nothing dropped are listed too, so a host captured because its robots.txt
+  could not be read shows here and nowhere else. In the pages table, a skipped or exempted page's outcome ends with
+  its line. A crawl
   that looked at no links says so in one line instead of listing rules that all show 0. Last is a
   link, **Inspect in Windmill** (Windmill で調べる), to the script `f/waggle/inspect_crawl` in Windmill
   with this crawl's id already filled in (Windmill keeps a run's arguments in the URL's hash).
+
+![What the rules decided for a crawl with robots.txt rows: the lines that disallowed under the robots.txt row and the exemption row, and what reading robots.txt got per level and host, one host unreadable with HTTP 503](../../assets/screens/crawl-robots.webp)
+
+① the lines of robots.txt that disallowed the pages (number and text; the group's `User-agent` lines and the name matched)\
+② robots.txt を読んだ結果 (What reading robots.txt got), per level and host
 
 ![The pages table of an opened crawl: four pages with their URL (the picture as captured or a "no picture" box on the left, the URL in two lines on the right), outcome (ReplayWeb.page ↗ / Web Capture ↗ after the captured ones) and warn and error counts, and the log of the page that timed out, opened, with lines from a capture script, an exception in the captured page and BrowserHive's timeout](../../assets/screens/crawl-pages.webp)
 

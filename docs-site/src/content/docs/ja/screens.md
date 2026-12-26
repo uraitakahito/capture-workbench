@@ -172,8 +172,15 @@ capture-ledger がクロールの合本を書いていれば、隣の「ReplayWe
   次に落とした物を、ホスト名ごとに。規則で落とした物・どの規則にも当たらなかった物・robots.txt のために取らなかったページです。
   robots.txt の行には、そのうち例外の行の上限で止まった数が在れば「うち上限で止まった N」を添えます（capture-ledger の `limited`。v0.117.0 から。数は robots.txt の行の数に含まれます）。
   robots.txt が断っていたが、[robots.txt の例外](#robotstxt-の例外)の行で外して撮ったページは、落とした物とは別に、例外とホスト名ごとに並べます（capture-ledger の `robotsOverridden`。v0.117.0 から。無ければ出しません）。数は撮れたページの数で、外して撮りに行ったが撮れなかったページが在れば「撮れなかった N」を分けて出します（撮れた数には入りません）。例外の番号は、例外の画面のその行へ行きます。
+  capture-ledger v0.136.0 から（CAPTURE-475）、robots.txt の行と例外の行の下に、ページを断った robots.txt の行を出します（下の絵の ①）。行の番号と字、その下に小さく、組の頭の `User-agent` の行と照らした名です。行が 2 つ以上なら、行ごとの本数も添えます。「当たった行なし」は、読んだ robots.txt と scheme の違う URL、「記録なし」は、その版より前のページです。
+  その後に「robots.txt を読んだ結果」を、段とホストごとに出します（②）。取れた（HTTP の状態）・無かった（4xx。RFC 9309 のとおり制限なし）・読めなかった（5xx）か届かなかった（どちらも制限なしとして撮った。赤い字）・読まなかった（`respect_robots` が偽）です。落とした物の無いホストも並ぶので、robots.txt を読めずに撮ったホストは、ここにだけ出ます。ページの表の結末も、見送ったか外したページは後ろに当たった行を添えます。
   リンクを 1 本も見ていないクロールは、全部の規則に 0 を並べず、そう 1 行で言います。
   最後が「Windmill で調べる」のリンクで、Windmill の `f/waggle/inspect_crawl` を、このクロールの id を入れた状態で開きます（Windmill は run の引数を URL の hash に持ちます）。
+
+![robots.txt の行の在るクロールの、規則が何を決めたか。robots.txt の行と例外の行の下にページを断った行、その下に段とホストごとに robots.txt を読んだ結果（1 つのホストは HTTP 503 で読めなかった）](../../../assets/screens/crawl-robots.webp)
+
+① ページを断った robots.txt の行（番号と字。組の `User-agent` の行と照らした名）\
+② robots.txt を読んだ結果（段とホストごと）
 
 ![クロールの画面の開いた行の「ページ」の表。4 ページの URL（左に撮った時の絵か「絵なし」の箱、右に 2 行の URL）・結末（撮れたページには ReplayWeb.page ↗・Web Capture ↗）・warn と error の数が並び、時間切れのページのログを開いて、capture scripts の行・取り込みのページの例外・BrowserHive の時間切れの行が出ている](../../../assets/screens/crawl-pages.webp)
 

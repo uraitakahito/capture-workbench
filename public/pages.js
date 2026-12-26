@@ -7,6 +7,7 @@
  */
 import { count } from "./format.js";
 import { t } from "./i18n.js";
+import { robotsMatchNote } from "./robots.js";
 
 /** ページの一覧のエンドポイント。`after` は前の答えの `next`（省けば頭から）。件数は capture-ledger の既定に任せる。 */
 export const pagesPath = (crawlId, after) =>
@@ -43,10 +44,13 @@ export const moreOf = (list) =>
  * capture-ledger で、増えても workbench を直さずに済む。
  */
 export const outcomeOf = (page, crawlState) => {
-  const said =
+  const stated =
     page.reason === null || page.reason === undefined
       ? String(page.state)
       : `${String(page.state)}: ${page.reason}`;
+  // robots.txt で見送ったか外したページは、当たった行を後ろに（`robotsMatch`。capture-ledger v0.136.0 から・CAPTURE-475）
+  const line = robotsMatchNote(page);
+  const said = line === undefined ? stated : `${stated} ${line}`;
   // capture-ledger は報告の来なかったページを pending のまま残す（結末が分からない。capture-ledger の POST /api/crawls/:id/failed の
   // 注記）。終わったクロールでそのまま出すと、落ちたクロールのページが「待っている」ように読める。capture-ledger の語は残す
   return page.state === "pending" && crawlState !== undefined && crawlState !== "running"

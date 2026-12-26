@@ -25,7 +25,8 @@ export const ruleTallies = (rules, decisions) => {
  * ホスト名ごとに（段を跨いで足し、例は最初の 1 本）。辿った物と撮るだけの物は入れない。
  *
  * robots.txt の行は、そのうち例外の行の上限で止まった数（`limited`。capture-ledger v0.117.0 から。`pages` に含まれる）が
- * 1 以上のときだけ、`limited` を持つ（0 と、欄の無い古い capture-ledger では持たない）。
+ * 1 以上のときだけ、`limited` を持つ（0 と、欄の無い古い capture-ledger では持たない）。当たった行（`lines`。capture-ledger
+ * v0.136.0 から・CAPTURE-475）は `robotsLinesOf` の形で持つ（欄の無い古い capture-ledger では空）。
  */
 export const dropsOf = (decisions, robots) => {
   const rows = new Map();
@@ -47,9 +48,38 @@ export const dropsOf = (decisions, robots) => {
       links: row.pages,
       sample: row.samples[0] ?? "",
       ...(row.limited > 0 && { limited: row.limited }),
+      lines: robotsLinesOf(row),
     })),
   ];
 };
+
+/**
+ * robots.txt の束の、当たった行ごとの数（答えの `lines`。capture-ledger v0.136.0 から・CAPTURE-475）。並びは capture-ledger の
+ * まま（行の番号の順で、番号の空は最後）、例は最初の 1 本。欄の無い答え（それより前の capture-ledger）は空。
+ */
+export const robotsLinesOf = (row) =>
+  (Array.isArray(row?.lines) ? row.lines : []).map((at) => ({
+    line: at.line ?? null,
+    rule: at.rule ?? null,
+    groupLine: at.groupLine ?? null,
+    agents: at.agents ?? null,
+    token: at.token ?? null,
+    pages: at.pages,
+    sample: at.samples?.[0] ?? "",
+  }));
+
+/**
+ * 段とホストごとに robots.txt を読んだ結果（答えの `robotsFetches`。capture-ledger v0.136.0 から・CAPTURE-475）。並びは
+ * capture-ledger のまま（段・ホストの順）。見送りの無いホストも入る —— 読めずに全部撮ったホストは、ここにしか出ない。
+ * 欄の無い答え（それより前の capture-ledger）は空。
+ */
+export const fetchesOf = (robotsFetches) =>
+  (Array.isArray(robotsFetches) ? robotsFetches : []).map((read) => ({
+    depth: read.depth,
+    hostname: read.hostname,
+    outcome: read.outcome,
+    httpStatus: read.httpStatus ?? null,
+  }));
 
 /**
  * robots.txt が断ったが、例外の行で外して撮ったページ（答えの `robotsOverridden`。capture-ledger v0.117.0 から。
@@ -66,6 +96,7 @@ export const overriddenOf = (robotsOverridden) =>
     pages: row.pages,
     failed: typeof row.failed === "number" ? row.failed : 0,
     sample: row.samples?.[0] ?? "",
+    lines: robotsLinesOf(row),
   }));
 
 /**

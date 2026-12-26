@@ -254,6 +254,27 @@ const SHOTS = [
     ],
   },
   {
+    // robots.txt の当たった行と、読んだ結果（CAPTURE-475）。robots の見本のクロール（5b0c0004）を開き、「規則が何を決めたか」の
+    // 箱だけを撮る（開いた行の絵 crawl-detail は大きくしない —— 1 枚の枠に余りが無い）
+    name: "crawl-robots",
+    path: "/crawls",
+    box: "#crawls tr.detail .decided",
+    maxWidth: COLUMN,
+    until: "#crawls tr.detail .decided .robots-fetches",
+    prepare: async (page) => {
+      await page.evaluate(() => {
+        [...document.querySelectorAll("#crawls tr.head")]
+          .find((tr) => tr.textContent.includes("5b0c0004"))
+          .click();
+      });
+    },
+    ready: () => document.querySelector("#crawls tr.detail .decided .robots-fetches tr") !== null,
+    marks: [
+      { n: 1, at: "#crawls tr.detail .decided td.robots-lines" },
+      { n: 2, at: "#crawls tr.detail .decided .robots-fetches" },
+    ],
+  },
+  {
     // 合本の署名の 1 行（CAPTURE-78）。いまの版に署名の在る行（5b0c0009）の詳しい所の頭を、署名の行の下端で切る。
     // 前の版までの行（5b0c0003）は capture-ledger の理由の文が長く、本文の幅で切れる
     name: "crawl-signature",

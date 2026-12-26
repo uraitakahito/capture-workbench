@@ -1455,8 +1455,8 @@ test("確かめのエンドポイントは、行ごとの読めた種類と覆�
 test("判断のエンドポイントは、台本の行の規則・判断・robots を返す（受けた行は空）", () => {
   const c = scenario.crawls.find((x) => x.crawlId.startsWith("5b0c0007"));
   const answer = decisionsOf(c);
-  // robotsOverridden は capture-ledger v0.117.0 から（t-6bc6）
-  assert.deepEqual(Object.keys(answer), ["crawlId", "rules", "decisions", "robots", "robotsOverridden"]);
+  // robotsOverridden は capture-ledger v0.117.0 から（t-6bc6）、robotsFetches は v0.136.0 から（CAPTURE-475）
+  assert.deepEqual(Object.keys(answer), ["crawlId", "rules", "decisions", "robots", "robotsOverridden", "robotsFetches"]);
   assert.ok(answer.decisions.length > 0 && answer.robots.length > 0, "画面の絵に出す行がある");
   // 台本の規則は capture-ledger が断らない並びであること（覆われた行を絵に載せない）
   const seeds = c.seeds.map((seed) => new URL(seed).href);
@@ -1467,13 +1467,16 @@ test("判断のエンドポイントは、台本の行の規則・判断・robot
     decisions: [],
     robots: [],
     robotsOverridden: [],
+    robotsFetches: [],
   });
 });
 
-/** capture-ledger v0.117.0 の `robotsOverridden` の 1 行の欄（t-6bc6）。 */
-const LEDGER_ROBOTS_OVERRIDDEN_KEYS = ["exemptionId", "hostname", "pages", "failed", "samples"].sort();
-/** `robots` の 1 行の欄。`limited` は v0.117.0 から。 */
-const LEDGER_ROBOTS_KEYS = ["hostname", "pages", "limited", "samples"].sort();
+/** capture-ledger v0.117.0 の `robotsOverridden` の 1 行の欄（t-6bc6）。`lines` は v0.136.0 から（CAPTURE-475）。 */
+const LEDGER_ROBOTS_OVERRIDDEN_KEYS = ["exemptionId", "hostname", "pages", "failed", "samples", "lines"].sort();
+/** `robots` の 1 行の欄。`limited` は v0.117.0 から、`lines` は v0.136.0 から。 */
+const LEDGER_ROBOTS_KEYS = ["hostname", "pages", "limited", "samples", "lines"].sort();
+/** `lines` の 1 つの欄（capture-ledger v0.136.0。CAPTURE-475）。 */
+const LEDGER_ROBOTS_LINE_KEYS = ["line", "rule", "groupLine", "agents", "token", "pages", "samples"].sort();
 
 test("例外で外した見本のクロールは、ページの robotsExemptionId と判断の robotsOverridden が同じ例外を指す", () => {
   const c = scenario.crawls.find((x) => x.crawlId.startsWith("5b0c0004"));
@@ -1496,6 +1499,20 @@ test("例外で外した見本のクロールは、ページの robotsExemptionI
   }
   // 型に当たったが上限で止まったページと、robots.txt で撮らなかったページも 1 つずつ持つ（結末の字を見る場）
   assert.deepEqual(pages.filter((page) => page.state === "skipped").map((page) => page.reason).sort(), ["robots", "robots-exemption-limit"]);
+  // 当たった行（v0.136.0）: 束の lines の和は、robots では束の pages、robotsOverridden では pages + failed。ページの robotsMatch の
+  // 番号は、その束の lines に在る
+  for (const row of [...robots, ...overridden]) {
+    for (const at of row.lines) assert.deepEqual(Object.keys(at).sort(), LEDGER_ROBOTS_LINE_KEYS);
+  }
+  for (const row of robots) assert.equal(row.lines.reduce((n, at) => n + at.pages, 0), row.pages);
+  for (const row of overridden) assert.equal(row.lines.reduce((n, at) => n + at.pages, 0), row.pages + row.failed);
+  for (const page of pages.filter((p) => p.robotsMatch !== null)) {
+    const rows = page.robotsExemptionId === null ? robots : overridden;
+    assert.ok(rows.some((row) => row.lines.some((at) => at.line === page.robotsMatch.line)), page.id);
+  }
+  assert.equal(pages.filter((p) => p.robotsMatch !== null).length, 3);
+  // 段とホストごとの読みは、読めなかったホストを 1 つ持つ（赤い行を見る場）
+  assert.deepEqual(decisionsOf(c).robotsFetches.map((r) => r.outcome), ["fetched", "fetched", "server-error"]);
 });
 
 // ── ページのエンドポイント（capture-ledger v0.69.0 の GET /api/crawls/:id/pages と …/pages/:page/log の形。CAPTURE-18）────────
@@ -1516,6 +1533,8 @@ const LEDGER_PAGE_KEYS = [
   "screenshot",
   // robots.txt を外した例外の行の番号 (capture-ledger v0.117.0 の pageOf。t-6bc6)
   "robotsExemptionId",
+  // robots.txt の当たった行 (capture-ledger v0.136.0 の pageOf。CAPTURE-475)
+  "robotsMatch",
 ].sort();
 /** ページの行の logCounts の欄（BrowserHive の答えの log.counts と dropped）。 */
 const LOG_COUNTS_KEYS = ["debug", "info", "warn", "error", "dropped"].sort();

@@ -535,6 +535,23 @@ tr.detail .drops td {
 }
 
 /*
+ * robots.txt の当たった行（CAPTURE-475）。束の行の下の、全部の欄をまたぐ 1 行。字下げして束の行の続きと読ませ、組の頭の行と
+ * 照らした名は小さく下に。行の字は相手のサイトの物で長いことがあるので折り返す
+ */
+tr.detail .drops td.robots-lines {
+  padding: 0 0 4px 1.5em;
+  overflow-wrap: anywhere;
+}
+
+tr.detail .drops .robots-line + .robots-line {
+  margin-top: 2px;
+}
+
+tr.detail .drops .robots-line .small {
+  font-size: 11px;
+}
+
+/*
  * ページの表（URL・結末・warn と error・ログ）も中身の幅に（.vals・.drops と同じく、table の既定の 100%・720px を
  * 継がない）。URL と結末は長いので、幅に上限を付けて折り返す。上限は中の span に付ける —— 表のセルの max-width は
  * CSS 2.1 で未定義で（Chrome は効かせるが、上の td.wide のように幅 100% の表では余りの幅の配分に負ける）、頼らない
