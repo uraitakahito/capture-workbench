@@ -54,7 +54,7 @@ authorization code with PKCE (Proof Key for Code Exchange). The code is in `src/
   `WORKBENCH_OIDC_ISSUER` and `WORKBENCH_OIDC_CLIENT_ID` it answers a 503 that names them.
 - `GET /callback` is where the IdP sends you back. **It checks the `state`**, and each one works
   once: a callback another page made, one that took too long, or a second use is a 400. It turns the
-  code into tokens at the IdP's token endpoint, keeps them in a session in memory, sets the cookie
+  code into tokens at the IdP's token endpoint, keeps them in a session in memory (and, in dev with `WORKBENCH_SESSION_FILE`, in the file), sets the cookie
   `workbench_session` (HttpOnly, SameSite=Lax) and redirects to the remembered view (`/` without one).
 - `GET /logout` drops the session and the cookie, then redirects to **the IdP's logout endpoint**
   (`…/logout?client_id=…&logout_uri=http://127.0.0.1:<WORKBENCH_PORT>/login`). The IdP drops its own
@@ -65,7 +65,7 @@ authorization code with PKCE (Proof Key for Code Exchange). The code is in `src/
   (`…/oauth2/authorize`, the Cognito shape). Without a sign-in configuration, when the discovery
   cannot be reached, or when the shape differs, it redirects to `/` as before and writes the reason
   to standard error. Signing out of the IdP does not revoke the tokens already issued (they stay
-  valid until they expire; the workbench drops them from memory and never gave them to the browser).
+  valid until they expire; the workbench drops them from memory, and from the file if there is one, and never gave them to the browser).
 - Without a session (when the sign-in is configured), a view's path redirects to `/login?back=<that
   path>`, and `/` answers a small page that turns an old `/#…` address into a path and goes to
   `/login?back=…` (the server cannot see the part after `#`).

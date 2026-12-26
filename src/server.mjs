@@ -9,8 +9,10 @@
  * 人は IdP（手元は capture-ledger の compose の Floci）のサインインの画面を
  * 通り、workbench は戻ってきた code を access token に替えてメモリのセッションに持つ（`auth.mjs`）。
  * app client は public（secret を持たない）で、code の横取りは PKCE が防ぐ。`.env` に書くのは
- * IdP の `iss` と app client の ID だけで、鍵もトークンも置き場が無い ——
+ * IdP の `iss` と app client の ID だけで、repo には鍵もトークンも置き場が無い ——
  * **漏れる物が無いので、漏らさない工夫も要らない。**
+ * 例外は dev だけ: `WORKBENCH_SESSION_FILE` があり issuer が loopback の時、セッションをその file にも置く
+ * （capture-ledger の `dev:up` が `.dev/` の下を渡す。起こし直しでサインインが切れないように。`auth.mjs` の `sessionStoreFor`）。
  *
  * ## なぜ中継するのか
  *
@@ -46,7 +48,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { cookieValue, createAuth, SESSION_COOKIE, sessionCookie, whoOf } from "./auth.mjs";
+import { cookieValue, createAuth, SESSION_COOKIE, sessionCookie, sessionStoreFor, whoOf } from "./auth.mjs";
 
 import {
   contentType,
@@ -101,7 +103,18 @@ const WORKSPACE = optional("WORKBENCH_WINDMILL_WORKSPACE", "crawler");
 const AUTHZDESK = optional("WORKBENCH_AUTHZDESK_URL", "http://127.0.0.1:8805");
 /** WACZ を検証する daemon。**鍵を持たない** —— capture-ledger が署名した URL だけを読む。 */
 const VALIDATOR = optional("WORKBENCH_VALIDATOR_URL", "http://127.0.0.1:7180");
-const auth = createAuth({ issuer: OIDC_ISSUER, clientId: OIDC_CLIENT_ID, redirectUri: REDIRECT_URI });
+/**
+ * dev だけのセッションの file。capture-ledger の `dev:up` が `.dev/workbench-sessions.env` を渡す。issuer が loopback で
+ * なければ、あっても使わない（`auth.mjs` の `sessionStoreFor`）。
+ */
+const SESSION_FILE = optional("WORKBENCH_SESSION_FILE", "");
+const sessionStore = sessionStoreFor({ file: SESSION_FILE, issuer: OIDC_ISSUER, clientId: OIDC_CLIENT_ID });
+const auth = createAuth({
+  issuer: OIDC_ISSUER,
+  clientId: OIDC_CLIENT_ID,
+  redirectUri: REDIRECT_URI,
+  store: sessionStore.store,
+});
 
 /** サインインしていない（セッションが無い・取り直せない）。画面はこれを見てサインインへ回る。 */
 class NotSignedIn extends Told {}
@@ -462,6 +475,7 @@ server.listen(PORT, "127.0.0.1", () => {
     `workbench http://127.0.0.1:${String(PORT)}/  capture-ledger: ${LEDGER}  ` +
       (auth.configured
         ? `名乗り: ${OIDC_ISSUER} のサインイン (client ${OIDC_CLIENT_ID})\n`
-        : "名乗りの設定が無い —— WORKBENCH_OIDC_ISSUER と WORKBENCH_OIDC_CLIENT_ID を書く\n"),
+        : "名乗りの設定が無い —— WORKBENCH_OIDC_ISSUER と WORKBENCH_OIDC_CLIENT_ID を書く\n") +
+      `${sessionStore.note}\n`,
   );
 });

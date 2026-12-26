@@ -49,13 +49,13 @@ workbench は開いたときにこれを読み、誰としてサインインし�
 - `GET /callback` は、IdP が戻す先です。
   **`state` を照らし、1 つの `state` は 1 度だけ通す。**
   よそのページが作った戻り・時間が掛かりすぎた戻り・2 度目は 400 です。
-  code を IdP の token endpoint でトークンに替え、メモリのセッションに持ち、cookie `workbench_session`（HttpOnly・SameSite=Lax）を付けて、覚えた画面（無ければ `/`）へ回します。
+  code を IdP の token endpoint でトークンに替え、メモリのセッションに持ち（dev で `WORKBENCH_SESSION_FILE` があれば file にも書き）、cookie `workbench_session`（HttpOnly・SameSite=Lax）を付けて、覚えた画面（無ければ `/`）へ回します。
 - `GET /logout` は、セッションと cookie を消して、**IdP の logout のエンドポイント**（`…/logout?client_id=…&logout_uri=http://127.0.0.1:<WORKBENCH_PORT>/login`）へ回します。
   IdP は自分のサインイン（ブラウザの cookie）を消して `/login` へ戻すので、サインインのフォームに着きます —— 別の利用者でサインインし直せます。
   workbench のセッションだけを消すと、IdP のサインインが残り、フォームを出さずに同じ利用者で戻ってきます。
   IdP の logout のエンドポイントは discovery に載っていないので、authorize のエンドポイント（`…/oauth2/authorize`）から作ります（Cognito の形）。
   サインインの設定が無い・discovery に届かない・その形でないときは、前のとおり `/` へ回し、訳を標準エラーに書きます。
-  IdP から出ても、出ているトークンは取り消されません（期限まで有効。workbench はメモリから捨て、ブラウザには渡していません）。
+  IdP から出ても、出ているトークンは取り消されません（期限まで有効。workbench はメモリから捨て（file にあれば、その行も消し）、ブラウザには渡していません）。
 - セッションが無いとき（サインインの設定が在るとき）、画面の path は `/login?back=<その path>` へ回します。
   `/` は、古い `/#…` のアドレスを path に替えて `/login?back=…` へ回す小さなページを返します（server は `#` の後ろを見られない）。
 
