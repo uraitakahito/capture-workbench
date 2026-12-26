@@ -454,6 +454,10 @@
           "limited": 1,
           "samples": [
             "https://sandbox.test/private/notes"
+          ],
+          "lines": [
+            { "line": 2, "rule": "Disallow: /private/", "groupLine": 1, "agents": "User-agent: *", "token": "*", "pages": 1, "samples": ["https://sandbox.test/private/notes"] },
+            { "line": 3, "rule": "Disallow: /admin/", "groupLine": 1, "agents": "User-agent: *", "token": "*", "pages": 1, "samples": ["https://sandbox.test/admin/"] }
           ]
         }
       ],
@@ -464,8 +468,16 @@
           "pages": 1,
           "samples": [
             "https://sandbox.test/private/report"
+          ],
+          "lines": [
+            { "line": 2, "rule": "Disallow: /private/", "groupLine": 1, "agents": "User-agent: *", "token": "*", "pages": 1, "samples": ["https://sandbox.test/private/report"] }
           ]
         }
+      ],
+      "robotsFetches": [
+        { "depth": 0, "hostname": "sandbox.test", "origin": "https://sandbox.test", "outcome": "fetched", "httpStatus": 200, "fetchedAt": "2026-10-12T08:14:00.000Z", "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36", "token": "*" },
+        { "depth": 1, "hostname": "sandbox.test", "origin": "https://sandbox.test", "outcome": "fetched", "httpStatus": 200, "fetchedAt": "2026-10-12T08:15:00.000Z", "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36", "token": "*" },
+        { "depth": 1, "hostname": "cdn.sandbox.test", "origin": "https://cdn.sandbox.test", "outcome": "server-error", "httpStatus": 503, "fetchedAt": "2026-10-12T08:15:01.000Z", "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36", "token": "*" }
       ],
       "pages": [
         {
@@ -487,21 +499,24 @@
           "taskId": "019a5b0c-1402-7000-8000-000000001402",
           "archiveId": "a5b0c140-1402-4000-8000-000000001402",
           "capturedAt": "2026-10-12T08:16:00.000Z",
-          "robotsExemptionId": "1"
+          "robotsExemptionId": "1",
+          "robotsMatch": { "line": 2, "rule": "Disallow: /private/", "groupLine": 1, "agents": "User-agent: *", "token": "*" }
         },
         {
           "id": "1403",
           "url": "https://sandbox.test/private/notes",
           "depth": 1,
           "state": "skipped",
-          "reason": "robots-exemption-limit"
+          "reason": "robots-exemption-limit",
+          "robotsMatch": { "line": 2, "rule": "Disallow: /private/", "groupLine": 1, "agents": "User-agent: *", "token": "*" }
         },
         {
           "id": "1404",
           "url": "https://sandbox.test/admin/",
           "depth": 1,
           "state": "skipped",
-          "reason": "robots"
+          "reason": "robots",
+          "robotsMatch": { "line": 3, "rule": "Disallow: /admin/", "groupLine": 1, "agents": "User-agent: *", "token": "*" }
         }
       ]
     },

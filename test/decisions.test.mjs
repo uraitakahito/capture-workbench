@@ -5,7 +5,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { dropsOf, inspectHref, overriddenOf, ruleTallies } from "../public/decisions.js";
+import { dropsOf, fetchesOf, inspectHref, overriddenOf, robotsLinesOf, ruleTallies } from "../public/decisions.js";
+import { robotsFetchText, robotsLineText, robotsMatchNote } from "../public/robots.js";
 import { count } from "../public/format.js";
 import { setLang, t } from "../public/i18n.js";
 
@@ -60,7 +61,7 @@ test("落とした物は、規則とホスト名ごとに段を跨いで足し�
   assert.deepEqual(dropsOf(DECIDED, robots), [
     { why: 1, hostname: "skipped.invalid", links: 3, sample: "http://skipped.invalid/page" },
     { why: 0, hostname: "nowhere.invalid", links: 1, sample: "http://nowhere.invalid/" },
-    { why: "robots", hostname: "capture-fixtures.capture-ledger", links: 1, sample: "http://capture-fixtures.capture-ledger:8080/links/hidden" },
+    { why: "robots", hostname: "capture-fixtures.capture-ledger", links: 1, sample: "http://capture-fixtures.capture-ledger:8080/links/hidden", lines: [] },
   ]);
 });
 
@@ -73,22 +74,22 @@ test("robots.txt を例外で外して撮った物は、例外とホスト名ご
   ];
   // pages は撮れた数、failed は外して撮りに行き撮れなかった数（pages に足さない）
   assert.deepEqual(overriddenOf(robotsOverridden), [
-    { exemptionId: "12", hostname: "site.test", pages: 3, failed: 2, sample: "https://site.test/private/a" },
-    { exemptionId: "12", hostname: "www.site.test", pages: 1, failed: 0, sample: "" },
-    { exemptionId: "15", hostname: "site.test", pages: 2, failed: 0, sample: "https://site.test/members/" },
+    { exemptionId: "12", hostname: "site.test", pages: 3, failed: 2, sample: "https://site.test/private/a", lines: [] },
+    { exemptionId: "12", hostname: "www.site.test", pages: 1, failed: 0, sample: "", lines: [] },
+    { exemptionId: "15", hostname: "site.test", pages: 2, failed: 0, sample: "https://site.test/members/", lines: [] },
   ]);
   // 欄の無い答え（capture-ledger v0.117.0 より前）と空の並びは、何も出さない
   assert.deepEqual(overriddenOf(undefined), []);
   assert.deepEqual(overriddenOf([]), []);
   // 落とした物は、外して撮った物を数えない（robots の行だけ）
   assert.deepEqual(dropsOf([], [{ hostname: "site.test", pages: 1, samples: ["https://site.test/admin/"] }]), [
-    { why: "robots", hostname: "site.test", links: 1, sample: "https://site.test/admin/" },
+    { why: "robots", hostname: "site.test", links: 1, sample: "https://site.test/admin/", lines: [] },
   ]);
 });
 
 test("robots.txt で落とした行は、例外の上限で止まった数（limited）が 1 以上のときだけ、それを持つ", () => {
   const robots = (limited) => [{ hostname: "site.test", pages: 3, ...(limited === undefined ? {} : { limited }), samples: ["https://site.test/admin/"] }];
-  const plain = { why: "robots", hostname: "site.test", links: 3, sample: "https://site.test/admin/" };
+  const plain = { why: "robots", hostname: "site.test", links: 3, sample: "https://site.test/admin/", lines: [] };
   // limited は pages に含まれる（数は足さない）
   assert.deepEqual(dropsOf([], robots(2)), [{ ...plain, limited: 2 }]);
   assert.deepEqual(dropsOf([], robots(0)), [plain]);
@@ -130,4 +131,81 @@ test("走らせたものの行: 登録済みは版と phase、そのクロール
   assert.equal(inEnglish(() => inline(1589)), "your script · behavior · 1,589 bytes");
   assert.equal(t("crawls.detail.registered", { version: 2, phase: "preload" }), "登録 v2・preload");
   assert.equal(inEnglish(() => t("crawls.detail.registered", { version: 2, phase: "preload" })), "registered v2 · preload");
+});
+
+// ── robots.txt の当たった行と、読んだ結果（CAPTURE-475。capture-ledger v0.136.0 の形）────────────────
+
+const FIXTURES = "http://web-fixtures.capture-ledger:8080";
+const HIDDEN_LINE = { line: 3, rule: "Disallow: /links/hidden", groupLine: 1, agents: "User-agent: *", token: "*" };
+
+test("robots.txt の束は、当たった行ごとの数を lines に持つ（並びは capture-ledger のまま、例は最初の 1 本）", () => {
+  const robots = [
+    {
+      hostname: "web-fixtures.capture-ledger",
+      pages: 4,
+      samples: [`${FIXTURES}/links/hidden`],
+      lines: [
+        { ...HIDDEN_LINE, pages: 1, samples: [`${FIXTURES}/links/hidden`] },
+        { line: -1, rule: null, groupLine: null, agents: null, token: "*", pages: 2, samples: ["https://web-fixtures.capture-ledger:8080/x"] },
+        { line: null, rule: null, groupLine: null, agents: null, token: null, pages: 1, samples: [] },
+      ],
+    },
+  ];
+  assert.deepEqual(dropsOf([], robots)[0]?.lines, [
+    { ...HIDDEN_LINE, pages: 1, sample: `${FIXTURES}/links/hidden` },
+    { line: -1, rule: null, groupLine: null, agents: null, token: "*", pages: 2, sample: "https://web-fixtures.capture-ledger:8080/x" },
+    { line: null, rule: null, groupLine: null, agents: null, token: null, pages: 1, sample: "" },
+  ]);
+  // 外して撮った物も同じ形
+  assert.deepEqual(
+    overriddenOf([{ exemptionId: "7", hostname: "h", pages: 1, failed: 1, samples: ["u"], lines: [{ ...HIDDEN_LINE, pages: 2, samples: ["u"] }] }])[0]?.lines,
+    [{ ...HIDDEN_LINE, pages: 2, sample: "u" }],
+  );
+  // 欄の無い束（v0.136.0 より前）は空
+  assert.deepEqual(robotsLinesOf({ hostname: "h", pages: 1, samples: [] }), []);
+});
+
+test("当たった行の字: 番号と字、組の頭の行と照らした名。-1 と記録の無い行は組を持たない", () => {
+  assert.deepEqual(robotsLineText(HIDDEN_LINE), {
+    head: "3 行目 Disallow: /links/hidden",
+    note: "組 1 行目 User-agent: *・照らした名 *",
+  });
+  // 組の User-agent の行が 2 行以上なら、 / で継ぐ
+  assert.equal(robotsLineText({ ...HIDDEN_LINE, agents: "User-agent: a\nUser-agent: b" }).note, "組 1 行目 User-agent: a / User-agent: b・照らした名 *");
+  assert.deepEqual(robotsLineText({ line: -1, token: "*" }), { head: "当たった行なし（robots.txt と scheme の違う URL）", note: "" });
+  assert.deepEqual(robotsLineText({ line: null }), { head: "記録なし（この版より前）", note: "" });
+  assert.deepEqual(inEnglish(() => robotsLineText({ ...HIDDEN_LINE, line: 1204 })), {
+    head: "line 1,204: Disallow: /links/hidden",
+    note: "group at line 1: User-agent: * · matched as *",
+  });
+});
+
+test("ページの結末に添える字は、当たった行の番号と字だけ。robotsMatch の無いページは undefined", () => {
+  assert.equal(robotsMatchNote({ robotsMatch: HIDDEN_LINE }), "（3 行目 Disallow: /links/hidden）");
+  assert.equal(robotsMatchNote({ robotsMatch: null }), undefined);
+  assert.equal(robotsMatchNote({}), undefined);
+});
+
+test("robots.txt を読んだ結果の字と扱い。読めずに全部撮った時は bad、読まなかった時は warn", () => {
+  const read = (outcome, httpStatus) => robotsFetchText({ outcome, httpStatus });
+  assert.deepEqual(read("fetched", 200), { said: "取れた（200）", treatment: "規則のとおり", kind: undefined });
+  assert.deepEqual(read("missing", 404), { said: "無かった（HTTP 404）", treatment: "制限なし（RFC 9309 のとおり）", kind: undefined });
+  assert.deepEqual(read("server-error", 503), { said: "読めなかった（HTTP 503）", treatment: "制限なしとして撮った", kind: "bad" });
+  assert.deepEqual(read("unreachable", null), { said: "届かなかった（時間切れ・接続の失敗）", treatment: "制限なしとして撮った", kind: "bad" });
+  assert.deepEqual(read("not-read", null), { said: "読まなかった（設定）", treatment: "robots.txt を見ずに撮った", kind: "warn" });
+  // 知らない結果は capture-ledger の字のまま
+  assert.deepEqual(read("later", null), { said: "later", treatment: "", kind: undefined });
+  assert.equal(inEnglish(() => read("server-error", 503).said), "Could not be read (HTTP 503)");
+});
+
+test("読んだ結果は、段とホストの並びのまま。欄の無い答え（v0.136.0 より前）は空", () => {
+  const robotsFetches = [
+    { depth: 0, hostname: "web-fixtures.capture-ledger", origin: FIXTURES, outcome: "fetched", httpStatus: 200, fetchedAt: "2026-12-26T10:00:00.000Z", userAgent: "UA", token: "*" },
+    { depth: 1, hostname: "down.test", origin: "https://down.test", outcome: "unreachable", httpStatus: null, fetchedAt: "2026-12-26T10:00:01.000Z", userAgent: "UA", token: "*" },
+  ];
+  assert.deepEqual(fetchesOf(robotsFetches), [
+    { depth: 0, hostname: "web-fixtures.capture-ledger", outcome: "fetched", httpStatus: 200 },
+    { depth: 1, hostname: "down.test", outcome: "unreachable", httpStatus: null },
+  ]);
+  assert.deepEqual(fetchesOf(undefined), []);
 });

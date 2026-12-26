@@ -374,16 +374,19 @@ export const crawlDetail = (c, scripts = c.scripts ?? [], rules = c.rules ?? DEF
  * /api/crawls/:id/decisions。欄は capture-ledger v0.62.0 の src/api/crawls.ts と同じで、v0.117.0 から `robotsOverridden`。
  * `robots` の行の `limited` と `robotsOverridden` の行の `failed` も v0.117.0 から (台本が省けば 0)。
  * 台本の行は `decisions`・`robots`・`robotsOverridden` を持てる (無ければ空)。受けた行は何も辿っていないので空。
+ * v0.136.0 から (CAPTURE-475) `robots` と `robotsOverridden` の行は当たった行ごとの数 `lines` を、答えは段とホストごとに
+ * robots.txt を読んだ結果 `robotsFetches` を持つ (台本が書かなければ空)。
  */
 export const decisionsOf = (c, rules = c.rules ?? DEFAULT_RULES) => ({
   crawlId: c.crawlId,
   rules,
   decisions: c.decisions ?? [],
   // `limited` は、そのうち例外の行の上限で止まった数 (v0.117.0。`pages` に含まれる)。台本が書かなければ 0
-  robots: (c.robots ?? []).map((row) => ({ ...row, limited: row.limited ?? 0 })),
+  robots: (c.robots ?? []).map((row) => ({ ...row, limited: row.limited ?? 0, lines: row.lines ?? [] })),
   // robots.txt が断ったが、例外の行で外したページ (capture-ledger v0.117.0。t-6bc6)。例外とホスト名ごと。無ければ空。
   // `pages` は撮れた数、`failed` は外して撮りに行き、撮れなかった数 (`pages` に入らない)。台本が書かなければ 0
-  robotsOverridden: (c.robotsOverridden ?? []).map((row) => ({ ...row, failed: row.failed ?? 0 })),
+  robotsOverridden: (c.robotsOverridden ?? []).map((row) => ({ ...row, failed: row.failed ?? 0, lines: row.lines ?? [] })),
+  robotsFetches: c.robotsFetches ?? [],
 });
 
 /** `pages[].out` の鍵 (capture-ledger の src/crawl/links-read.ts の `KEY`)。 */
@@ -551,6 +554,8 @@ export const pageRow = (p) => ({
   screenshot: p.screenshot ?? null,
   // robots.txt が断っていて、例外の行で外したページの、行の番号 (capture-ledger v0.117.0。t-6bc6)。外していなければ null
   robotsExemptionId: p.robotsExemptionId ?? null,
+  // robots.txt の当たった行 (capture-ledger v0.136.0。CAPTURE-475)。robots.txt と関わらないページは null
+  robotsMatch: p.robotsMatch ?? null,
 });
 
 /** ページの id の綴り (capture-ledger の src/api/crawls.ts の `PAGE_ID`。v0.69.0 から。bigserial を 18 桁までの字で持つ)。 */

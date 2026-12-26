@@ -244,9 +244,12 @@ const SHOTS = resolve(ROOT, SHOTS_REL);
 // 左の列の絵 start が 37.8 → 40.3 KB で 1 枚の枠を超えた。1 枚の枠は上げず、start（起点・Capture scripts・クロールごとの値、
 // 25.6 KB）と start-more（User-Agent から下、17.9 KB）の 2 枚に分けたので、全部で 422.6 KB。同じ「増えた分を KB に切り上げて
 // 上げる・1 枚の枠は上げない」に従った）。
+// 2026-12-26 に全部の枠を 423 → 443 KB（CAPTURE-475 で robots.txt の当たった行と読んだ結果の絵 crawl-robots 19.4 KB を
+// 1 枚足したとき。開いた行の絵 crawl-detail は 1 枚の枠に余りが無いので大きくせず、別の絵にした。同じ「増えた分を KB に
+// 切り上げて上げる・1 枚の枠は上げない」に従った）。
 // 上の「全部で …」と 1 枚ごとの KB は、どれもその回の値で、後の撮り直しで変わる（枠を上げない撮り直しは、ここに書かない）。
 // 今の合計は、site:check が最後の行（「絵 N 枚で … KB」）に出す。
-const BUDGET = { one: 39 * 1024, all: 423 * 1024 };
+const BUDGET = { one: 39 * 1024, all: 443 * 1024 };
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const manifest = JSON.parse(readFileSync(join(SHOTS, "shots.json"), "utf8"));
 const isShot = (name) => Object.hasOwn(manifest.shots, name);

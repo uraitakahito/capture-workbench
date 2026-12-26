@@ -2,7 +2,7 @@
   "//": "npm run docs:shots の生成物。手で直さない —— source を直して緑にすると、絵は古いまま残る",
   "chrome": "152.0.7977.54",
   "dpr": 1,
-  "source": "42c8497fe11065e8ea16f2666d13dc762f00570fd7610b15696c0613cb0020bc",
+  "source": "70ed8d209a330c90834c032101b209c0b572dc0371eee8aa743c9d7b5e5626ff",
   "shots": {
     "tabs": {
       "width": 822,
@@ -32,6 +32,10 @@
     "crawl-detail": {
       "width": 632,
       "height": 554
+    },
+    "crawl-robots": {
+      "width": 632,
+      "height": 380
     },
     "crawl-signature": {
       "width": 632,
