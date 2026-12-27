@@ -131,7 +131,7 @@ WACZ（撮ったページを 1 つの ZIP にまとめたアーカイブ）を�
 - **どのエンドポイントも同じ 2 段。**
   capture-ledger の `POST /api/archives/:id/url` で署名をもらい、その URL を daemon に渡します（順番の意味は [WACZ の検証と中身](/wacz/)）。
 - **`:id` は UUID の形（8-4-4-4-12 の、16 進の小文字）だけを読みます**（CAPTURE-611。`src/wacz.mjs` の `parseWaczRoute`。capture-deck と同じ形）。
-  合わない形は WACZ のエンドポイントとして読まず、capture-ledger へも daemon へも送りません（画面の path として扱い、404 になります）。
+  合わない形は capture-ledger へも daemon へも送らず、capture-deck と同じく 404 の `{"error":"not found"}` で答えます。
   id を `%` から解いて署名の頼みに組むと、`%2e%2e` が `..` になり、fetch が畳んで capture-ledger のほかのエンドポイントへ届くためです。画面が渡す id は、いつも capture-ledger の答えの id です。
 - **workbench が呼ぶのは GET、daemon へは POST。**
   `<img src>` も GET なので、画像の実体も GET で呼べるようにしてあります。
@@ -174,6 +174,7 @@ capture-ledger が自分で書いた断りは、capture-ledger の本文のま�
 | 502 | capture-ledger か daemon に届かない | `{"error":"ledger unreachable","params":{"url":"…","cause":"…"}}` か `validator unreachable`。直すコマンドは、辞書の文が言う |
 | 502 | IdP に届かない、または IdP の discovery が失敗した | `{"error":"Cannot reach … / … に届かない (…)。…"}`。英語と日本語を並べ、直し方の 1 文つき |
 | 503 | `WORKBENCH_OIDC_ISSUER` と `WORKBENCH_OIDC_CLIENT_ID` の無い `/login` | `Sign-in is not configured: …` と `サインインの設定が無い —— …`（text） |
+| 404 | `/wacz/` の下で、WACZ のエンドポイントの形に合わない（id が UUID の形でない・知らない op。[上記](#waczid--wacz-の中身を読む)）。capture-ledger へも daemon へも行かない | `{"error":"not found"}`（capture-deck と同じ） |
 | 404 | `public/` に無いファイル、または配らない拡張子 | `not found` |
 
 答えを流している途中で上流が切れたら、頭はもう書けないので、接続を閉じます。

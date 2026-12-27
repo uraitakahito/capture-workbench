@@ -169,9 +169,8 @@ change `OPS`, `paramsFor` and this table.
   `POST /api/archives/:id/url`, then hand that URL to the daemon (why in that order is in
   [WACZ validation and contents](/wacz/)).
 - **`:id` is read only in the shape of a UUID** (8-4-4-4-12, lowercase hex; CAPTURE-611;
-  `parseWaczRoute` in `src/wacz.mjs`, the same shape as capture-deck). Any other shape is not read
-  as a WACZ route and goes to neither the ledger nor the daemon (it is treated as a screen path and
-  gets a 404). Decoding the id from `%` and putting it in the signature request would turn `%2e%2e`
+  `parseWaczRoute` in `src/wacz.mjs`, the same shape as capture-deck). Any other shape goes to neither
+  the ledger nor the daemon, and gets a 404 `{"error":"not found"}`, as in capture-deck. Decoding the id from `%` and putting it in the signature request would turn `%2e%2e`
   into `..`, which fetch folds, reaching another of the ledger's endpoints. The id the page passes
   is always one the ledger answered with.
 - **The workbench calls GET; the daemon gets POST.** `<img src>` is a GET too, so the image itself
@@ -223,6 +222,7 @@ written in English and Japanese side by side, separated by ` / ` or on two lines
 | 502 | the ledger or the daemon cannot be reached | `{"error":"ledger unreachable","params":{"url":"…","cause":"…"}}` or `validator unreachable`; the dictionary's sentence names the command that fixes it |
 | 502 | the IdP cannot be reached, or its discovery failed | `{"error":"Cannot reach … / … に届かない (…)。…"}`, in English and Japanese, with one sentence on how to fix it |
 | 503 | `/login` without `WORKBENCH_OIDC_ISSUER` and `WORKBENCH_OIDC_CLIENT_ID` | `Sign-in is not configured: …` and `サインインの設定が無い —— …` (text) |
+| 404 | under `/wacz/`, a shape that is not a WACZ route (an id not shaped as a UUID, or an unknown op; [above](#waczid--routes-into-a-wacz)); goes to neither the ledger nor the daemon | `{"error":"not found"}` (as in capture-deck) |
 | 404 | a file that is not in `public/`, or an extension that is not served | `not found` |
 
 If the upstream breaks off while the answer is being streamed, the headers have already been

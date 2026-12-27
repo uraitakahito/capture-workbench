@@ -349,6 +349,13 @@ const server = createServer((request, reply) => {
     });
     return;
   }
+  // `/wacz/` の下で WACZ の道に合わない形（id が UUID の形でない・知らない op。CAPTURE-611）は、画面の file を探しに行かず
+  // ここで 404 の JSON で答える。本文は capture-deck と同じ（`crates/server/src/wacz.rs` の `read`）で、model の ArchiveNotFound の形。
+  // 句は capture-ledger の句（`ledger.error.not found`）と同じなので、`ERROR_PHRASES` には足さない（2 つの一覧は重ねない）
+  if (url.startsWith("/wacz/")) {
+    sendJson(reply, 404, { error: "not found" });
+    return;
+  }
 
   /**
    * 書き込みのエンドポイント（`lib.mjs` の `isWriteRoute`）。**中身は検査しない** —— クロールを始める頼みも、直し方を訊く頼みも、宣言を訊く頼みも、

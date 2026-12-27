@@ -142,6 +142,9 @@ test("中継の行き先の絞り", async (t) => {
     ]) {
       const refused = await ask(url, url.includes("/validate") ? "POST" : "GET");
       assert.equal(refused.status, 404, url);
+      // 画面の file を探しに行かず、capture-deck と同じ JSON で答える（model の ArchiveNotFound の形）
+      assert.match(refused.headers["content-type"], /^application\/json/u, url);
+      assert.deepEqual(JSON.parse(refused.body), { error: "not found" }, url);
     }
     assert.deepEqual(ledger.asked, []);
   });
