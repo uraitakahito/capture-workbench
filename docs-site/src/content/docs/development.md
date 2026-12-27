@@ -242,7 +242,7 @@ in `sandbox/sandbox.env`). The workbench reads only `sandbox/sandbox.env`, never
 containers fit together is written at the top of `docker-compose.yml`.
 
 What it shows is decided by the scenario (`sandbox/scenario.json`) and the sample WACZ files (the
-archive files [Web Capture](https://uraitakahito.github.io/capture-ledger/#web-capture) produces, in `sandbox/samples/`). Five of the samples are copied from a corpus
+archive files Web Capture produces, in `sandbox/samples/`). Five of the samples are copied from a corpus
 whose validation results are known, and the rest are BrowserHive captures, there for the trace view (`trace-timeline.wacz`, and the stage-screenshot samples `with-screenshots.wacz` and `without-screenshots-*.wacz`); where they come from, and the result each corpus sample should get, is
 in `sandbox/samples/SOURCE.md`.
 

@@ -4,7 +4,7 @@ description: The web app you open locally while developing Web Capture — one r
 ---
 
 capture-workbench is the web app you open locally while developing
-[Web Capture](https://uraitakahito.github.io/capture-ledger/#web-capture) (the set of repositories
+Web Capture (the set of repositories
 that captures web pages into archives you can check later).
 
 A crawl is started by [capture-ledger](https://github.com/uraitakahito/capture-ledger) (the ledger
