@@ -79,7 +79,7 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
   query は印字できる ASCII だけ（`#` と `\` は通さない）で、全体で 8 KiB までです。
   fetch は URL の `..` を畳む（`%2e` も `.` と読み、`\` を `/` と読む）ので、絞らないと `/api/crawls/../../healthz` が、トークンを付けたまま capture-ledger の `/healthz` へ届きます。
   形は capture-deck の中継（`is_read_target`）と同じです。
-  画面が組む形でも当たることがあります: 住所から取った id が ASCII の外（`/capture-scripts/%E6%97%A5…`）なら、画面はそれを `%` にして引くので 400 になり、画面は「読み取りの行き先の形が違う」と出します。新しいクロールの画面の規則の確かめ（起点と規則をみな query に載せる）は、8 KiB を超えると 400 になり、確かめの印が出ません。
+  画面が組む形でも当たることがあります: 住所から取った id が ASCII の外（`/capture-scripts/%E6%97%A5…`）なら、画面はそれを `%` にして引くので 400 になり、画面は「読み取りの行き先の形が違う」と出します。新しいクロールの画面の規則の確かめ（起点と規則をみな query に載せる）は、8 KiB を超えると送らず、表の下に長さと上限を赤で出します（CAPTURE-611。上限は画面と server が `public/paths.js` の `MAX_READ_TARGET` を読む）。
 - **頼みの言語は運びます。ブラウザのほかの見出しは運びません。**
   頼みの `Accept-Language` が、ちょうど `ja` か `en`（ページが付ける、画面の言語）のときだけ、capture-ledger へ運びます。
   言語を見る版の capture-ledger（v0.119.0 から）は、自分で書く文（1 枚も撮れなかったクロールの `error`）を、その言語で返します。その前の版は見出しを読まず、保存された字を返します。
@@ -130,6 +130,9 @@ WACZ（撮ったページを 1 つの ZIP にまとめたアーカイブ）を�
 
 - **どのエンドポイントも同じ 2 段。**
   capture-ledger の `POST /api/archives/:id/url` で署名をもらい、その URL を daemon に渡します（順番の意味は [WACZ の検証と中身](/wacz/)）。
+- **`:id` は UUID の形（8-4-4-4-12 の、16 進の小文字）だけを読みます**（CAPTURE-611。`src/wacz.mjs` の `parseWaczRoute`。capture-deck と同じ形）。
+  合わない形は capture-ledger へも daemon へも送らず、capture-deck と同じく 404 の `{"error":"not found"}` で答えます。
+  id を `%` から解いて署名の頼みに組むと、`%2e%2e` が `..` になり、fetch が畳んで capture-ledger のほかのエンドポイントへ届くためです。画面が渡す id は、いつも capture-ledger の答えの id です。
 - **workbench が呼ぶのは GET、daemon へは POST。**
   `<img src>` も GET なので、画像の実体も GET で呼べるようにしてあります。
   検証だけは workbench からも POST です（押したときだけ走らせる）。
@@ -171,6 +174,7 @@ capture-ledger が自分で書いた断りは、capture-ledger の本文のま�
 | 502 | capture-ledger か daemon に届かない | `{"error":"ledger unreachable","params":{"url":"…","cause":"…"}}` か `validator unreachable`。直すコマンドは、辞書の文が言う |
 | 502 | IdP に届かない、または IdP の discovery が失敗した | `{"error":"Cannot reach … / … に届かない (…)。…"}`。英語と日本語を並べ、直し方の 1 文つき |
 | 503 | `WORKBENCH_OIDC_ISSUER` と `WORKBENCH_OIDC_CLIENT_ID` の無い `/login` | `Sign-in is not configured: …` と `サインインの設定が無い —— …`（text） |
+| 404 | `/wacz/` の下で、WACZ のエンドポイントの形に合わない（id が UUID の形でない・知らない op。[上記](#waczid--wacz-の中身を読む)）。capture-ledger へも daemon へも行かない | `{"error":"not found"}`（capture-deck と同じ） |
 | 404 | `public/` に無いファイル、または配らない拡張子 | `not found` |
 
 答えを流している途中で上流が切れたら、頭はもう書けないので、接続を閉じます。

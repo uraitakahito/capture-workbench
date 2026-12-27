@@ -63,7 +63,7 @@ test("実際のサーバーの応答と認証用の見出しを照合する", as
   }
   for (const op of OPS) {
     const method = op === "validate" ? "POST" : "GET";
-    const reply = await request("/wacz/example/"+op, method);
+    const reply = await request("/wacz/5b0c0003-6a1e-4000-8000-000000000003/"+op, method); // id は UUID の形だけを読む（CAPTURE-611）
     assert.equal(reply.status,op === "validate" ? 401 : 400);
     assert(spec.paths["/wacz/{id}/"+op][method.toLowerCase()].responses[reply.status]);
   }

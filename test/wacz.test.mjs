@@ -7,23 +7,45 @@ import assert from "node:assert/strict";
 import { Told } from "../src/lib.mjs";
 import { BadRequest, OPS, paramsFor, parseWaczRoute, viaSignedUrl } from "../src/wacz.mjs";
 
+/** capture-ledger の archive の id の形（UUID）。 */
+const ID = "5b0c0003-6a1e-4000-8000-000000000003";
+
 test("6 本のエンドポイントを読み、それ以外は読まない", () => {
   const ops = ["validate", "lines", "line", "records", "record", "record/body"];
   // OPS は docs の表と突き合わされる名前。OPS から作ると恒真になるので、この写しと比べる
   assert.deepEqual([...OPS].sort(), [...ops].sort());
   for (const op of ops) {
-    assert.equal(parseWaczRoute(`/wacz/abc/${op}`)?.op, op, op);
-    assert.equal(parseWaczRoute(`/wacz/abc/${op}`)?.archiveId, "abc");
+    assert.equal(parseWaczRoute(`/wacz/${ID}/${op}`)?.op, op, op);
+    assert.equal(parseWaczRoute(`/wacz/${ID}/${op}`)?.archiveId, ID);
   }
-  assert.equal(parseWaczRoute("/wacz/abc/other"), undefined);
-  assert.equal(parseWaczRoute("/wacz/abc"), undefined);
+  assert.equal(parseWaczRoute(`/wacz/${ID}/other`), undefined);
+  assert.equal(parseWaczRoute(`/wacz/${ID}`), undefined);
   assert.equal(parseWaczRoute("/api/archives"), undefined);
-  assert.equal(parseWaczRoute("/wacz/abc/record/body/extra"), undefined);
+  assert.equal(parseWaczRoute(`/wacz/${ID}/record/body/extra`), undefined);
+});
+
+test("archive の id は UUID の形だけを読む。解くと .. や / になる字も、大文字も読まない（CAPTURE-611。capture-deck と同じ）", () => {
+  for (const id of [
+    "abc",
+    "%2e%2e",
+    "%2E%2E",
+    "..",
+    "..%2f..%2fhealthz",
+    "a%2Fb",
+    `${ID}%2f..`,
+    ID.toUpperCase(),
+    `${ID}0`,
+    ID.slice(1),
+    ID.replaceAll("-", ""),
+    "%35b0c0003-6a1e-4000-8000-000000000003", // 解けば UUID になる字も、解かずに断る
+  ]) {
+    assert.equal(parseWaczRoute(`/wacz/${id}/lines?path=a&from=0&count=1`), undefined, id);
+  }
 });
 
 test("path は decode し、数は数に、無いものは undefined", () => {
-  const route = parseWaczRoute("/wacz/a%2Fb/lines?path=indexes%2Findex.cdxj&from=200&count=200");
-  assert.equal(route?.archiveId, "a/b");
+  const route = parseWaczRoute(`/wacz/${ID}/lines?path=indexes%2Findex.cdxj&from=200&count=200`);
+  assert.equal(route?.archiveId, ID);
   assert.deepEqual(route?.params, {
     path: "indexes/index.cdxj",
     from: 200,
@@ -35,12 +57,12 @@ test("path は decode し、数は数に、無いものは undefined", () => {
     profile: undefined,
   });
   // 検証の報告の言語。空は無いのと同じ
-  assert.equal(parseWaczRoute("/wacz/x/validate?locale=en")?.params.locale, "en");
-  assert.equal(parseWaczRoute("/wacz/x/validate?locale=")?.params.locale, undefined);
+  assert.equal(parseWaczRoute(`/wacz/${ID}/validate?locale=en`)?.params.locale, "en");
+  assert.equal(parseWaczRoute(`/wacz/${ID}/validate?locale=`)?.params.locale, undefined);
   // 数でないものは NaN —— paramsFor が断る材料になる。
-  assert.ok(Number.isNaN(parseWaczRoute("/wacz/x/lines?path=p&from=abc&count=1")?.params.from));
+  assert.ok(Number.isNaN(parseWaczRoute(`/wacz/${ID}/lines?path=p&from=abc&count=1`)?.params.from));
   // 空の path は無いのと同じ。
-  assert.equal(parseWaczRoute("/wacz/x/line?path=&n=1")?.params.path, undefined);
+  assert.equal(parseWaczRoute(`/wacz/${ID}/line?path=&n=1`)?.params.path, undefined);
 });
 
 test("paramsFor: op ごとに要るものだけを組み、足りなければ BadRequest", () => {
@@ -71,8 +93,8 @@ test("paramsFor: 検証の報告の言語は画面が送った物。送らなけ
 });
 
 test("paramsFor: 検証の profile は送られたときだけ渡し、知らない profile は断る", () => {
-  assert.equal(parseWaczRoute("/wacz/x/validate?locale=en&profile=browserhive")?.params.profile, "browserhive");
-  assert.equal(parseWaczRoute("/wacz/x/validate?profile=")?.params.profile, undefined);
+  assert.equal(parseWaczRoute(`/wacz/${ID}/validate?locale=en&profile=browserhive`)?.params.profile, "browserhive");
+  assert.equal(parseWaczRoute(`/wacz/${ID}/validate?profile=`)?.params.profile, undefined);
   // 送らなければ key ごと渡さない（daemon の既定 spec）
   assert.deepEqual(paramsFor("validate", { locale: "en" }), { locale: "en" });
   assert.deepEqual(paramsFor("validate", { locale: "en", profile: "spec" }), { locale: "en", profile: "spec" });

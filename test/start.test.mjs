@@ -15,6 +15,8 @@ import {
   asTemplate,
   bodyBytes,
   checkQuery,
+  checkTarget,
+  checkTooLong,
   askWhenSettled,
   declaredOf,
   declaredWith,
@@ -51,9 +53,12 @@ import {
   startBody,
   userAgentOf,
   summaryOf,
+  uncheckedOf,
   variablesOf,
   withNocheck,
 } from "../public/start.js";
+import { MAX_READ_TARGET } from "../public/paths.js";
+import { isReadTarget } from "../src/lib.mjs";
 
 test("起点は 1 行に 1 本 —— 前後の空白と空行を落とし、順番は保つ", () => {
   const body = startBody("  https://site.test/ \n\n https://site.test/docs/\n", null);
@@ -885,6 +890,41 @@ test("確かめの query は、起点の空行を落とし、規則を「動き:
   assert.deepEqual(params.getAll("seed"), ["https://www.site.test/"]);
   // 当てる物の : と ? と = は、capture-ledger が最初の : で切るので崩れない
   assert.deepEqual(params.getAll("rule"), ["skip:https://www.site.test/search?q=1", "follow:same-site"]);
+});
+
+test("確かめの問いが workbench の中継の上限を超えるなら、画面は送らない。上限の際は server の照らしと同じ（CAPTURE-611）", () => {
+  const atLimit = checkTarget(`seed=${"a".repeat(MAX_READ_TARGET - checkTarget("seed=").length)}`);
+  assert.equal(atLimit.length, MAX_READ_TARGET);
+  assert.equal(checkTooLong(atLimit), false);
+  assert.equal(isReadTarget(atLimit), true);
+  const over = `${atLimit}a`;
+  assert.equal(checkTooLong(over), true);
+  assert.equal(isReadTarget(over), false); // 送れば server が 400 で断る
+  // 起点が多い表: checkQuery が組んだ問いでも同じ
+  const seeds = Array.from({ length: 200 }, (_, i) => `https://www.site.test/page/${String(i)}/long-path`).join("\n");
+  const long = checkTarget(checkQuery(seeds, [{ action: "follow", pattern: "same-site" }]));
+  assert.equal(checkTooLong(long), true);
+  assert.equal(isReadTarget(long), false);
+});
+
+test("確かめの答えが無い時は、訳を捨てずに最後の行に言う（CAPTURE-611）", () => {
+  // 長すぎて送らなかった: 長さと上限を言い、赤で出す
+  const tooLong = uncheckedOf({ tooLong: 9000 });
+  assert.equal(tooLong.bad, true);
+  assert.match(tooLong.text, /9,000 バイト/u);
+  assert.match(tooLong.text, /8,192 バイトまで/u);
+  // 届かなかった・断られた: 投げられた物の字（api が辞書の文にした物）を言う
+  const refused = uncheckedOf(new Error("capture-ledger が落ちている"));
+  assert.equal(refused.bad, false);
+  assert.match(refused.text, /capture-ledger に確かめられません（capture-ledger が落ちている。/u);
+  // 字の無い誤り
+  assert.match(uncheckedOf(new Error("")).text, new RegExp(t("common.noText"), "u"));
+  setLang("en");
+  try {
+    assert.match(uncheckedOf({ tooLong: 9000 }).text, /9,000 bytes; the workbench relays at most 8,192/u);
+  } finally {
+    setLang("ja");
+  }
 });
 
 /** capture-ledger の確かめのエンドポイントの答え（capture-ledger v0.62.0 の形）。 */
