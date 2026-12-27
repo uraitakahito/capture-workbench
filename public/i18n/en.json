@@ -179,6 +179,7 @@
   "workbench.error.unknown locale": "Unknown language: {locale}",
   "workbench.error.unknown profile": "Unknown profile: {profile}",
   "workbench.error.body too large": "The body exceeds {limit} bytes",
+  "workbench.error.bad path": "The read target has the wrong shape (after /api/ only segments of letters, digits, -, _, . and ~; no ., .. or %; at most 8 KiB in all)",
   "common.sep.dot": " · ",
   "common.sep.slash": " / ",
   "common.noText": "The answer has no message",

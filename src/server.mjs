@@ -62,6 +62,7 @@ import {
   relay,
   relayFor,
   isPackRoute,
+  isReadTarget,
   safePath,
   screenAnswer,
   spokenLanguage,
@@ -379,6 +380,13 @@ const server = createServer((request, reply) => {
         "GET only (the write endpoints are POST /api/crawls, POST /api/crawls/:id/inline/:name/fix, POST /api/crawls/:id/failed, POST /api/capture-scripts/check, POST /api/schedules, POST /api/schedules/:id/<action>, POST /api/archives/:id/changes/summary, POST /api/robots-exemptions and POST /api/robots-exemptions/:id/revoke)\n" +
           "GET だけ（書き込みのエンドポイントは POST /api/crawls・POST /api/crawls/:id/inline/:name/fix・POST /api/crawls/:id/failed・POST /api/capture-scripts/check・POST /api/schedules・POST /api/schedules/:id/<操作>・POST /api/archives/:id/changes/summary・POST /api/robots-exemptions・POST /api/robots-exemptions/:id/revoke）\n",
       );
+      return;
+    }
+    // 行き先の形を絞る（`lib.mjs` の `isReadTarget`。CAPTURE-610）。通さないと、fetch が `..` を畳み、トークンを付けたまま
+    // capture-ledger の `/api` の外へ届く。**画面もこの形を組みうる**（住所から取った id が ASCII の外なら、`enc()` が `%` にする）
+    // ので、ほかの JSON の失敗と同じく句で答え、画面が辞書の文にする。本文は capture-deck と同じ
+    if (!isReadTarget(url)) {
+      sendJson(reply, 400, { error: "bad path" });
       return;
     }
     // 節目のスクリーンショット（`lib.mjs` の `isScreenshotRoute`）だけはバイト列のまま、ほかは字のまま返す
