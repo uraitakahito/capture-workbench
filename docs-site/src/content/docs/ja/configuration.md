@@ -94,7 +94,7 @@ ReplayWeb.page は合本の WACZ とページの一覧を、自分と同じ orig
 ## 空は「無い」と同じ
 
 `NAME=` と値を書かずに置くと、既定値になります（POSIX の `${VAR:-word}` と同じ側）。
-[Web Capture](https://uraitakahito.github.io/capture-ledger/ja/#web-capture) の他の repo と同じ意味に揃えてあります。
+Web Capture の他の repo と同じ意味に揃えてあります。
 値を書かないなら、行ごとコメントにしてください。
 
 ## 7080 であって 7000 ではない
