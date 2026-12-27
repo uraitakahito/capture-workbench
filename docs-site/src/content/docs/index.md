@@ -3,9 +3,10 @@ title: capture-workbench
 description: The web app you open locally while developing Web Capture — one row per crawl. It holds no secrets and no npm dependencies, and only relays the ledger's API
 ---
 
-capture-workbench is the web app you open locally while developing
-Web Capture (the set of repositories
-that captures web pages into archives you can check later).
+capture-workbench is the web app you open locally while developing Web Capture.
+
+Web Capture is the name of a service that saves web pages in archives so you can check their contents later.
+The repositories that make up the service are also collectively known as Web Capture.
 
 A crawl is started by [capture-ledger](https://github.com/uraitakahito/capture-ledger) (the ledger
 that decides which URLs get captured and records what came back), run by
