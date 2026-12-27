@@ -175,8 +175,8 @@ export const isWriteRoute = (url) => WRITE_ROUTES.some((route) => route.test(url
  * （`relayFor`）。id は capture-ledger の UUID の 36 字、時点は capture-ledger が話す 2 つ（古い記録の `after-behaviors`
  * も、capture-ledger は `after-capture-scripts` で答える。CAPTURE-506）。
  *
- * 端の固め方は `isWriteRoute` と同じ —— 末尾の足し・query・`%`・`.` を通さない。通らない形も素通しには残る（字として
- * 中継する）ので、ここで絞るのは「バイト列として通すか」だけ。判断は capture-ledger がする。
+ * 端の固め方は `isWriteRoute` と同じ —— 末尾の足し・query・`%`・`.` を通さない。通らない形も、読み取りの行き先の形
+ * （`isReadTarget`）に合えば素通しには残る（字として中継する）ので、ここで絞るのは「バイト列として通すか」だけ。判断は capture-ledger がする。
  */
 const SCREENSHOT_ROUTE = /^\/api\/archives\/[0-9a-f-]{36}\/screenshots\/(?:after-load|after-capture-scripts)$/;
 
@@ -191,6 +191,39 @@ export const isScreenshotRoute = (url) => SCREENSHOT_ROUTE.test(url);
 const PACK_ROUTE = /^\/api\/crawls\/[0-9a-f-]{36}\/replay-bundle\/wacz(?:\?rev=[1-9][0-9]{0,9})?$/;
 
 export const isPackRoute = (url) => PACK_ROUTE.test(url);
+
+/** 読み取りのエンドポイントとして中継する行き先の長さの上限（path と query。capture-deck の `MAX_TARGET` と同じ）。 */
+export const MAX_READ_TARGET = 8 * 1024;
+
+/** 行き先の区切り 1 つに使ってよい字（capture-ledger の読み取りのエンドポイントの path は、これだけでできている）。 */
+const READ_SEGMENT = /^[A-Za-z0-9._~-]+$/;
+
+/**
+ * 読み取りのエンドポイント（`/api/*` の GET と、包んだ WACZ の HEAD）として、capture-ledger へ中継してよい行き先か
+ * （CAPTURE-610）。**通らない形は、上流へ送らずに 400 で断る。**
+ *
+ * fetch は URL の `..` と `.` を畳み（`%2e` も `.` と読み、`\` を `/` と読む）、`/api/crawls/../../healthz` を
+ * `/healthz` にして、サインインした人のトークンを付けたまま、capture-ledger の `/api` の外へ送っていた。書き込みの
+ * 形（`isWriteRoute`）は端を固めて照らすので当たらないが、読み取りは素通しなので、ここで path（`?` より前）を絞る:
+ *
+ * - `/api/` で始まる
+ * - 区切りは、空でなく（`//` と末尾の `/` を持たない）、`.`・`..` でもない
+ * - 字は、英数字と `-`・`_`・`.`・`~` だけ（`%` を通さないので、`%2e`・`%2f`・`%5c` の形で `..` や区切りを運べない）
+ *
+ * query は、印字できる ASCII だけ（`#` と `\` は通さない）。全体で `MAX_READ_TARGET` 字まで。
+ *
+ * 形は capture-deck の `is_read_target`（`crates/server/src/relay/routes.rs`）と同じ —— 片方だけを変えると、同じ
+ * 要求に 2 つの server が違う答えを返す。判断は capture-ledger がする —— ここは中継する形を絞るだけ。
+ */
+export const isReadTarget = (url) => {
+  if (url.length > MAX_READ_TARGET) return false;
+  const at = url.indexOf("?");
+  const path = at === -1 ? url : url.slice(0, at);
+  const query = at === -1 ? "" : url.slice(at + 1);
+  if (!path.startsWith("/api/")) return false;
+  const plain = (part) => READ_SEGMENT.test(part) && part !== "." && part !== "..";
+  return path.slice("/api/".length).split("/").every(plain) && /^[\x21-\x7e]*$/.test(query) && !/[#\\]/.test(query);
+};
 
 /**
  * 上流（capture-ledger か daemon）の答えから通す見出し。allowlist —— daemon の `date` や `connection` を workbench の

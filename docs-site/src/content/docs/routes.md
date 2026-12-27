@@ -93,6 +93,13 @@ cannot call it directly, the server relays it to make it same-origin.
 
 - The path and query go through unchanged, as a GET. Any other method is a 405 (the routes that
   write are the `POST` routes forwarded under [the conditions below](#conditions-for-forwarding-post-requests)).
+- **A target of the wrong shape is refused with a 400 and not sent to the ledger** (CAPTURE-610;
+  `isReadTarget` in `src/lib.mjs`). The path (before the `?`) passes only as `/api/` followed by
+  segments of letters, digits, `-`, `_`, `.` and `~`; an empty segment (`//` or a trailing `/`), `.`,
+  `..` and `%` do not pass. The query takes printable ASCII only (no `#` or `\`), and the whole
+  target is at most 8 KiB. fetch folds the `..` of a URL (it reads `%2e` as `.` and `\` as `/`), so
+  without this `/api/crawls/../../healthz` would reach the ledger's `/healthz` with the token attached.
+  The shape is the same as capture-deck's relay (`is_read_target`).
 - **The language of the request is passed on, and nothing else from the browser is.** When the
   request's `Accept-Language` is exactly `ja` or `en` — what the page sends, the language the
   screen is in — it goes to the ledger. A ledger that looks at the language (capture-ledger v0.119.0 or later) returns the sentences it writes
@@ -121,10 +128,11 @@ cannot call it directly, the server relays it to make it same-origin.
   shape is `isScreenshotRoute` in `src/lib.mjs`: a 36-character id of hex digits and hyphens, and
   only the stages `after-load` and `after-capture-scripts` (capture-ledger v0.120.0 or later, which answers with
   these names for older captures too), with no query, nothing after it and no `%`
-  (anything else passes through as text, like the rest). The **Look** (見た目) of the archives
+  (anything else passes through as text, like the rest, when the target has the right shape). The **Look** (見た目) of the archives
   list and of the pages table ([Screens](/screens/)) loads it with an `<img>`.
 
-The UI (`public/app.js`) chooses what to read. The server has no allowlist for GET requests.
+The UI (`public/app.js`) chooses what to read. The server has no allowlist for GET requests
+(it only checks the shape of the target, above).
 
 ## Conditions for forwarding POST requests
 
@@ -187,12 +195,13 @@ passed on with the ledger's body, and the page reads it with the same dictionary
 `ledger.error.<phrase>` and `ledger.hint.<key>`); a phrase or a reason the dictionary does not
 have is shown as it arrived. A crawl's `error` is not read with the dictionary: a ledger that
 looks at the language returns it in the language the request asked for (above). An answer that the browser shows
-without the page (`/login`, `/callback`, and the 405 text) cannot choose a language, so it is
+without the page (`/login`, `/callback`, and the 400 and 405 text of `/api/*`) cannot choose a language, so it is
 written in English and Japanese side by side, separated by ` / ` or on two lines.
 
 | Status | When | Body |
 | --- | --- | --- |
 | 400 | an argument of a `/wacz/` route is missing or not a number, or the `locale` or `profile` of a validation is not one the page has; the ledger is not asked | `{"error":"parameter required","params":{"name":"from"}}`, `{"error":"unknown locale","params":{"locale":"fr"}}`, `{"error":"unknown profile","params":{"profile":"lenient"}}` |
+| 400 | a read target under `/api/*` of the wrong shape (with `..`, `.`, `%` or an empty segment, and so on; [above](#api--passed-through-to-the-ledger)); the ledger is not asked | `bad path (…)` and `行き先の形が違う（…）` (text) |
 | 400 | `/callback` with an unknown or used `state`, or a code the IdP would not turn into tokens | `Could not sign in / サインインできませんでした: …` (text) |
 | 401 | `/api/*` or a `/wacz/` route without a session, or the ledger refused the token and the refresh token got nothing | `{"error":"not signed in","params":{},"login":"/login"}` or `sign-in expired`; the page goes to `/login` |
 | 403 | the `Host` is not the workbench's (any route); on the route that writes, also when the `Origin` is not the workbench | `{"error":"not the workbench host"}`, `{"error":"not from a workbench page"}` |

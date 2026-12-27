@@ -74,6 +74,11 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
 
 - path と query はそのままで、capture-ledger へは GET で通します。
   GET 以外は 405 です（書き込みのエンドポイントは、[下の条件](#post-を中継する条件)で中継する `POST` だけ）。
+- **行き先の形が合わなければ、capture-ledger へ送らずに 400 で断ります**（CAPTURE-610。`src/lib.mjs` の `isReadTarget`）。
+  path（`?` より前）は、`/api/` の後に、英数字と `-`・`_`・`.`・`~` だけの区切りが続く形だけを通します。空の区切り（`//`・末尾の `/`）・`.`・`..`・`%` を持つ形は通しません。
+  query は印字できる ASCII だけ（`#` と `\` は通さない）で、全体で 8 KiB までです。
+  fetch は URL の `..` を畳む（`%2e` も `.` と読み、`\` を `/` と読む）ので、絞らないと `/api/crawls/../../healthz` が、トークンを付けたまま capture-ledger の `/healthz` へ届きます。
+  形は capture-deck の中継（`is_read_target`）と同じです。
 - **頼みの言語は運びます。ブラウザのほかの見出しは運びません。**
   頼みの `Accept-Language` が、ちょうど `ja` か `en`（ページが付ける、画面の言語）のときだけ、capture-ledger へ運びます。
   言語を見る版の capture-ledger（v0.119.0 から）は、自分で書く文（1 枚も撮れなかったクロールの `error`）を、その言語で返します。その前の版は見出しを読まず、保存された字を返します。
@@ -92,10 +97,10 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
   1 つの WACZ の答えは数 GB になりうるので、流したまま通し、capture-ledger が途中で切れたら、中継の答えも閉じずに壊します（受け手は `content-length` より短い物を、完成した file にしません）。HEAD も通します。
   スクリーンショットの答えは WebP のバイト列なので、字として読まず、状態と見出し（下の[通すヘッダ](#通すヘッダ)の allowlist）と本文のバイト列をそのまま流します。
   字として読むと、UTF-8 として読めないバイトが置き換わり、絵が壊れます。
-  形は `src/lib.mjs` の `isScreenshotRoute` に在ります。id は 36 字の 16 進の数字とハイフン、時点は `after-load` と `after-capture-scripts` だけ（capture-ledger v0.120.0 から。古い取り込みの時点も、capture-ledger はこの名で答えます）で、query も末尾の足しも `%` も通しません（通らない形は、ほかと同じく字として素通しします）。
+  形は `src/lib.mjs` の `isScreenshotRoute` に在ります。id は 36 字の 16 進の数字とハイフン、時点は `after-load` と `after-capture-scripts` だけ（capture-ledger v0.120.0 から。古い取り込みの時点も、capture-ledger はこの名で答えます）で、query も末尾の足しも `%` も通しません（通らない形は、行き先の形が合えば、ほかと同じく字として素通しします）。
   アーカイブの一覧とページの表の「見た目」（[画面](/screens/)）が `<img>` で引きます。
 
-読み取り先は画面（`public/app.js`）が決めます。サーバは GET の中継先を一覧で制限しません。
+読み取り先は画面（`public/app.js`）が決めます。サーバは GET の中継先を一覧で制限しません（絞るのは、上の行き先の形だけ）。
 
 ## POST を中継する条件
 
@@ -149,11 +154,12 @@ daemon の `date` や `connection` は、workbench の応答に混ぜません�
 句は `src/lib.mjs` の `ERROR_PHRASES` に在ります。
 ページが、句を自分の言語の文にします（辞書の鍵は `workbench.error.<句>`。[開発](/development/#画面の文言)）。どう直すかの 1 文も、辞書の側に在ります。
 capture-ledger が自分で書いた断りは、capture-ledger の本文のまま通します。ページは、それも同じ辞書で読みます（鍵は `ledger.error.<句>` と `ledger.hint.<鍵>`）。辞書に無い句と理由は、届いたまま出します。クロールの `error` は、辞書では読みません。言語を見る版の capture-ledger が、頼みの言語で返します（上記）。
-ページを通らずにブラウザへ直に出る答え（`/login`・`/callback`・405 の text）は言語を選べないので、英語と日本語を並べて書いてあります（` / ` で区切るか、2 行に分ける）。
+ページを通らずにブラウザへ直に出る答え（`/login`・`/callback`・`/api/*` の 400 と 405 の text）は言語を選べないので、英語と日本語を並べて書いてあります（` / ` で区切るか、2 行に分ける）。
 
 | 状態 | いつ | 本文 |
 | --- | --- | --- |
 | 400 | `/wacz/` のエンドポイントの引数が足りない、または数でない。検証の `locale` か `profile` が、画面の持たない物。capture-ledger へは行かない | `{"error":"parameter required","params":{"name":"from"}}`・`{"error":"unknown locale","params":{"locale":"fr"}}`・`{"error":"unknown profile","params":{"profile":"lenient"}}` |
+| 400 | `/api/*` の読み取りの行き先の形が違う（`..`・`.`・`%`・空の区切りを持つ、など。[上記](#api--capture-ledger-へ素通し)）。capture-ledger へは行かない | `bad path (…)` と `行き先の形が違う（…）`（text） |
 | 400 | `/callback` の `state` を知らない・もう使った、または IdP が code をトークンに替えない | `Could not sign in / サインインできませんでした: …`（text） |
 | 401 | セッションの無い `/api/*` と `/wacz/` のエンドポイント、または capture-ledger がトークンを断り、refresh token でも取れなかった | `{"error":"not signed in","params":{},"login":"/login"}` か `sign-in expired`。ページは `/login` へ移る |
 | 403 | `Host` が workbench の host:port でない（どのエンドポイントも）。書き込みのエンドポイントでは、`Origin` が workbench でないときも | `{"error":"not the workbench host"}`・`{"error":"not from a workbench page"}` |

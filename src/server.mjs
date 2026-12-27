@@ -62,6 +62,7 @@ import {
   relay,
   relayFor,
   isPackRoute,
+  isReadTarget,
   safePath,
   screenAnswer,
   spokenLanguage,
@@ -378,6 +379,16 @@ const server = createServer((request, reply) => {
       reply.end(
         "GET only (the write endpoints are POST /api/crawls, POST /api/crawls/:id/inline/:name/fix, POST /api/crawls/:id/failed, POST /api/capture-scripts/check, POST /api/schedules, POST /api/schedules/:id/<action>, POST /api/archives/:id/changes/summary, POST /api/robots-exemptions and POST /api/robots-exemptions/:id/revoke)\n" +
           "GET だけ（書き込みのエンドポイントは POST /api/crawls・POST /api/crawls/:id/inline/:name/fix・POST /api/crawls/:id/failed・POST /api/capture-scripts/check・POST /api/schedules・POST /api/schedules/:id/<操作>・POST /api/archives/:id/changes/summary・POST /api/robots-exemptions・POST /api/robots-exemptions/:id/revoke）\n",
+      );
+      return;
+    }
+    // 行き先の形を絞る（`lib.mjs` の `isReadTarget`。CAPTURE-610）。通さないと、fetch が `..` を畳み、トークンを付けたまま
+    // capture-ledger の `/api` の外へ届く。画面はこの形を組まないので、405 と同じく、画面を通らずに出る字で答える
+    if (!isReadTarget(url)) {
+      reply.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
+      reply.end(
+        "bad path (a read endpoint is /api/ followed by segments of letters, digits, '-', '_', '.' and '~', without '.', '..' or '%')\n" +
+          "行き先の形が違う（読み取りのエンドポイントは /api/ の後に、英数字と -・_・.・~ の区切りが続く形。.・..・% は通さない）\n",
       );
       return;
     }

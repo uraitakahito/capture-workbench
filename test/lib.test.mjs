@@ -19,8 +19,10 @@ import {
   forwardedHeaders,
   hostAllowed,
   isPackRoute,
+  isReadTarget,
   isScreenshotRoute,
   isWriteRoute,
+  MAX_READ_TARGET,
   optional,
   pass,
   PASS_HEADERS,
@@ -467,6 +469,69 @@ test("1 つの WACZ を落とす形は、36 字の id と、在れば数字の�
   }
   assert.equal(relayFor(`/api/crawls/${CRAWL}/replay-bundle/wacz?rev=3`), pass);
   assert.equal(relayFor(`/api/crawls/${CRAWL}/replay-bundle/wacz?x=1`), relay);
+});
+
+test("読み取りの行き先は、画面が引く形と capture-deck が受ける形を通す（CAPTURE-610）", () => {
+  for (const url of [
+    "/api/crawls",
+    "/api/crawls?limit=50&state=running",
+    `/api/crawls/${CRAWL}`,
+    `/api/crawls/${CRAWL}/pages/12/log`,
+    `/api/crawls/${CRAWL}/pages/12/trace`,
+    `/api/crawls/${CRAWL}/inline/my-script`,
+    `/api/crawls/${CRAWL}/robots-txt/${"a".repeat(64)}`,
+    `/api/crawls/${CRAWL}/replay-bundle/wacz?rev=3`,
+    `/api/archives/${CRAWL}/screenshots/after-load`,
+    `/api/archives/${CRAWL}/changes?since=${CRAWL}`,
+    `/api/capture-scripts/close-banner/versions/2`,
+    `/api/history?${new URLSearchParams({ url: "https://site.test/a?b=1" })}`,
+    `/api/search?${new URLSearchParams({ q: "日本 語" })}`,
+    "/api/archives?label=a%20b&limit=50",
+    "/api/me",
+    `/api/search?q=${"a".repeat(MAX_READ_TARGET - "/api/search?q=".length)}`,
+  ]) {
+    assert.equal(isReadTarget(url), true, url);
+  }
+});
+
+test("読み取りの行き先は、fetch が畳んで別のエンドポイントへ化ける形を通さない（CAPTURE-610）", () => {
+  for (const url of [
+    "/api/",
+    "/api",
+    "/healthz",
+    "/api/../healthz",
+    "/api/crawls/../../healthz",
+    "/api/crawls/..",
+    "/api/crawls/./x",
+    "/api/%2e%2e/healthz",
+    "/api/crawls/%2E%2E/x",
+    "/api/crawls/.%2e/x",
+    "/api/crawls%2f..%2fsink",
+    "/api/crawls%5c..",
+    "/api/crawls\\..\\..\\healthz",
+    "/api//crawls",
+    "/api/crawls//pages",
+    "/api/crawls/",
+    "/api/crawls;x=1",
+    "/api/crawls x",
+    "/api/crawls\r\nx",
+    "/api/crawls\t..",
+    "/api/crawls/日本",
+    "/api/crawls?q=日本",
+    "/api/crawls?q=a b",
+    "/api/crawls?q=a#b",
+    "/api/crawls?q=a\\b",
+    "//api/crawls",
+    "http://evil.test/api/crawls",
+    `/api/search?q=${"a".repeat(MAX_READ_TARGET)}`,
+    "",
+  ]) {
+    assert.equal(isReadTarget(url), false, JSON.stringify(url));
+  }
+});
+
+test("読み取りの行き先の上限は、capture-deck の MAX_TARGET と同じ 8 KiB", () => {
+  assert.equal(MAX_READ_TARGET, 8 * 1024);
 });
 
 test("pass は 1 つの WACZ を落とす答えの file の名 (content-disposition) と大きさを通す", async () => {
