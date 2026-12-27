@@ -102,8 +102,9 @@ cannot call it directly, the server relays it to make it same-origin.
   The shape is the same as capture-deck's relay (`is_read_target`). A target the page builds can
   be refused too: when an id taken from the address is outside ASCII (`/capture-scripts/%E6%97%A5…`),
   the page sends it with `%`, gets the 400, and shows "The read target has the wrong shape". The
-  rule check on the new-crawl screen (which puts every seed and rule in the query) gets the 400 past
-  8 KiB, and then shows no marks.
+  rule check on the new-crawl screen (which puts every seed and rule in the query) is not sent past
+  8 KiB; the line under the table says, in red, how long it is and what the limit is (CAPTURE-611;
+  the page and the server both read `MAX_READ_TARGET` in `public/paths.js`).
 - **The language of the request is passed on, and nothing else from the browser is.** When the
   request's `Accept-Language` is exactly `ja` or `en` — what the page sends, the language the
   screen is in — it goes to the ledger. A ledger that looks at the language (capture-ledger v0.119.0 or later) returns the sentences it writes
@@ -167,6 +168,12 @@ change `OPS`, `paramsFor` and this table.
 - **Every route takes the same two steps.** Get a signature from the ledger's
   `POST /api/archives/:id/url`, then hand that URL to the daemon (why in that order is in
   [WACZ validation and contents](/wacz/)).
+- **`:id` is read only in the shape of a UUID** (8-4-4-4-12, lowercase hex; CAPTURE-611;
+  `parseWaczRoute` in `src/wacz.mjs`, the same shape as capture-deck). Any other shape is not read
+  as a WACZ route and goes to neither the ledger nor the daemon (it is treated as a screen path and
+  gets a 404). Decoding the id from `%` and putting it in the signature request would turn `%2e%2e`
+  into `..`, which fetch folds, reaching another of the ledger's endpoints. The id the page passes
+  is always one the ledger answered with.
 - **The workbench calls GET; the daemon gets POST.** `<img src>` is a GET too, so the image itself
   can be fetched with a GET. Only validation is a POST from the workbench as well (it runs only when
   you press it).

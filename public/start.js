@@ -8,6 +8,7 @@
  * 片方だけが変わった日に、workbench が通すのに capture-ledger が断る（または逆）形になる。
  */
 import { errorText, hintsText, t } from "./i18n.js";
+import { MAX_READ_TARGET } from "./paths.js";
 
 /** 走らせるものの欄が、何も選んでいない形（登録済みの capture scripts が無く、このクロール専用の script も無い）。 */
 const NOTHING_CHOSEN = {
@@ -444,6 +445,22 @@ export const checkQuery = (text, rows) =>
     ...seedsOf(text).map((seed) => ["seed", seed]),
     ...rows.map(({ action, pattern }) => ["rule", `${action}:${pattern.trim()}`]),
   ]).toString();
+
+/** 規則の確かめの行き先（`GET /api/crawl-rules/check`）。`query` は `checkQuery` の字。 */
+export const checkTarget = (query) => `/api/crawl-rules/check?${query}`;
+
+/** 確かめの行き先が、workbench の中継の上限（`MAX_READ_TARGET`）を超えるか。超えれば送らない —— server が 400 で断る。 */
+export const checkTooLong = (target) => target.length > MAX_READ_TARGET;
+
+/**
+ * 確かめの答えが無い時の最後の行（CAPTURE-611。前は訳を捨てて「確かめられません」だけだった）。`failure` は、送らなかった
+ * 訳（`{ tooLong: 行き先の字数 }`）か、`api` が投げた物（字は `message`）。どちらも、始めるのは止めない —— capture-ledger が
+ * 始める頼みの答えで言う。行き先は `URLSearchParams` が組む ASCII なので、字数がバイト数。
+ */
+export const uncheckedOf = (failure) =>
+  failure?.tooLong !== undefined
+    ? { text: t("start.rules.tooLong", { bytes: failure.tooLong, limit: MAX_READ_TARGET }), bad: true }
+    : { text: t("start.rules.cannotCheck", { said: failure?.message || t("common.noText") }), bad: false };
 
 /** 読めた種類の名前。知らない種類は、capture-ledger の字のまま。 */
 const kindText = (kind) =>

@@ -40,22 +40,25 @@ export const PROFILES = Object.freeze(["spec", "browserhive"]);
  */
 export const OPS = Object.freeze(["validate", "lines", "line", "records", "record", "record/body"]);
 
-const ROUTE = new RegExp(`^/wacz/([^/?]+)/(${OPS.join("|")})(?:\\?(.*))?$`);
+/**
+ * archive の id は、capture-ledger の UUID の形（8-4-4-4-12 の、16 進の小文字）だけを読む（CAPTURE-611。capture-deck の
+ * `wacz::parse` と同じ形）。画面が渡す id は、いつも capture-ledger の答えの id。**字を絞るのは、署名をもらう
+ * `POST /api/archives/<id>/url` に id をそのまま組むため** —— `%2e%2e` を解いた `..` を組むと、fetch が畳み、
+ * capture-ledger のほかのエンドポイントへ届く。
+ */
+const ROUTE = new RegExp(
+  `^/wacz/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/(${OPS.join("|")})(?:\\?(.*))?$`,
+);
 
 /**
- * `/wacz/<archiveId>/<op>?…` を読む。合わなければ undefined。
+ * `/wacz/<archiveId>/<op>?…` を読む。合わなければ（id が UUID の形でない時も）undefined。
  * 数は数に（無ければ undefined、数でなければ NaN —— paramsFor が断る）、path は decode して返す。
  * `locale` と `profile` は検証（validate）だけが使う、報告の言語と profile。
  */
 export const parseWaczRoute = (url) => {
   const m = ROUTE.exec(url);
   if (m === null) return undefined;
-  let archiveId;
-  try {
-    archiveId = decodeURIComponent(m[1]);
-  } catch {
-    return undefined;
-  }
+  const archiveId = m[1];
   const q = new URLSearchParams(m[3] ?? "");
   const num = (name) => (q.has(name) ? Number(q.get(name)) : undefined);
   const path = q.get("path");

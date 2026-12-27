@@ -38,6 +38,8 @@ import {
   asTemplate,
   bodyBytes,
   checkQuery,
+  checkTarget,
+  checkTooLong,
   declaredWith,
   defaultIds,
   hasNocheck,
@@ -68,6 +70,7 @@ import {
   startAnswer,
   startBody,
   summaryOf,
+  uncheckedOf,
   variablesOf,
   withNocheck,
 } from "/start.js";
@@ -2413,9 +2416,10 @@ let ruleRows = PRESETS.host.map((row) => ({ ...row }));
 
 /**
  * capture-ledger の確かめ。`key` は問うた query で、答えは表と起点がその形のときにだけ使う —— 遅れて届いた前の
- * 答えで印を描かない。`answer` が undefined なら、capture-ledger に確かめられなかった（届かない・エンドポイントが無い）。
+ * 答えで印を描かない。`answer` が undefined なら、capture-ledger に確かめられなかった（届かない・エンドポイントが無い・
+ * 問いが長すぎて送らなかった）。その訳が `failure`（`start.js` の `uncheckedOf`）。
  */
-const rulesCheck = { key: undefined, answer: undefined, timer: undefined };
+const rulesCheck = { key: undefined, answer: undefined, failure: undefined, timer: undefined };
 
 const following = () => $("start-follow").checked;
 
@@ -2446,8 +2450,10 @@ const drawMarks = () => {
   }
   if (answer === undefined) {
     const asked = rulesCheck.key === checkQuery($("start-seeds").value, ruleRows);
-    said.textContent = asked ? t("start.rules.cannotCheck") : t("start.rules.checking");
-    said.className = "start-said muted";
+    // 確かめられなかった訳は捨てずに言う（CAPTURE-611）
+    const unchecked = asked ? uncheckedOf(rulesCheck.failure) : { text: t("start.rules.checking"), bad: false };
+    said.textContent = unchecked.text;
+    said.className = unchecked.bad ? "start-said bad" : "start-said muted";
     return;
   }
   const summary = summaryOf(answer, followOf());
@@ -2516,15 +2522,22 @@ const scheduleCheck = () => {
 
 const runCheck = async () => {
   const key = checkQuery($("start-seeds").value, ruleRows);
+  const target = checkTarget(key);
   let answer;
-  try {
-    answer = ruleRows.length === 0 ? undefined : await api(`/api/crawl-rules/check?${key}`);
-  } catch {
-    answer = undefined;
+  let failure;
+  if (checkTooLong(target)) {
+    failure = { tooLong: target.length }; // 送っても server が 400 で断る（`start.js` の `checkTooLong`）
+  } else {
+    try {
+      answer = ruleRows.length === 0 ? undefined : await api(target);
+    } catch (err) {
+      failure = err;
+    }
   }
   if (key !== checkQuery($("start-seeds").value, ruleRows)) return; // 表が変わった。次の確かめが描く
   rulesCheck.key = key;
   rulesCheck.answer = answer;
+  rulesCheck.failure = failure;
   drawMarks();
   syncStart();
 };

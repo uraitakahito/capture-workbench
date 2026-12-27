@@ -782,7 +782,8 @@ a window for reading a registered capture script, and, while **Follow links** is
   (前方一致) — or, in red, that it cannot be read or that an earlier row covers it; the sentence
   under the table restates what will be followed, in the ledger's reading (a URL prefix appears
   normalised). While the ledger says the rules cannot start, **Start** cannot be pressed. When the
-  ledger cannot be asked, nothing is blocked: starting gets its answer instead.
+  ledger cannot be asked, nothing is blocked: starting gets its answer instead. Why it could not
+  be asked (unreachable, refused, or seeds and rules too long to send) is said under the table.
 - **A 202 or a 409 takes you to the crawls view.** When the crawl is accepted, its row gets a mark;
   if a crawl is already running, the row in the way gets the mark (the ledger runs one crawl at a
   time, overall). An accepted crawl is running, so the footer starts polling every 2 seconds.

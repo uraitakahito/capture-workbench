@@ -1,9 +1,9 @@
 /**
- * 読み取りの中継の行き先の絞り（CAPTURE-610）を、本物の要求の処理（`server.mjs`）で見る。
+ * 読み取りの中継の行き先の絞り（CAPTURE-610）と、WACZ の道の id の絞り（CAPTURE-611）を、本物の要求の処理（`server.mjs`）で見る。
  *
- * 形の照らしは `lib.test.mjs`（`isReadTarget`）が見る。ここで見るのは、振り分けが絞りを通すことと、通らない形が
- * **capture-ledger へ 1 本も届かない**こと。絞りが無いと、fetch が `..` を畳み、サインインした人のトークンを付けたまま
- * `/healthz` へ送る。
+ * 形の照らしは `lib.test.mjs`（`isReadTarget`）と `wacz.test.mjs`（`parseWaczRoute`）が見る。ここで見るのは、振り分けが絞りを
+ * 通すことと、通らない形が **capture-ledger へ 1 本も届かない**こと。絞りが無いと、fetch が `..` を畳み、サインインした人の
+ * トークンを付けたまま、capture-ledger のほかのエンドポイントへ送る。
  *
  * サインインは、dev だけのセッションの file（`auth.mjs` の `sessionFile`）に 1 行置いて済ませる。IdP は引かない
  * （issuer は loopback の、誰も待ち受けない番地）。capture-ledger は、届いた要求を数える偽物。listen だけを止めて、
@@ -51,6 +51,8 @@ const workbench = async (t, ledgerOrigin) => {
     WORKBENCH_OIDC_ISSUER: ISSUER,
     WORKBENCH_OIDC_CLIENT_ID: CLIENT,
     WORKBENCH_SESSION_FILE: file,
+    // daemon も同じ偽物にする（WACZ の道の対照。手元で動く本物の daemon へ行かない）
+    WORKBENCH_VALIDATOR_URL: ledgerOrigin,
     WORKBENCH_PORT: undefined,
   };
   for (const [key, value] of Object.entries(settings)) {
@@ -88,10 +90,14 @@ const workbench = async (t, ledgerOrigin) => {
     });
 };
 
-test("読み取りの中継は、.. と % で /api の外へ化ける行き先を capture-ledger へ送らずに 400 で断る（CAPTURE-610）", async (t) => {
+// server.mjs は 1 つの process で 1 度だけ読めるので、workbench は 1 つ立てて、場面ごとに分ける
+test("中継の行き先の絞り", async (t) => {
   const ledger = await fakeLedger();
   t.after(ledger.close);
   const ask = await workbench(t, ledger.origin);
+
+  await t.test("読み取りの中継は、.. と % で /api の外へ化ける行き先を capture-ledger へ送らずに 400 で断る（CAPTURE-610）", async () => {
+  ledger.asked.length = 0;
 
   // 対照: 形の合う行き先は、その人のトークンを付けて、そのまま届く（サインインの用意が効いている印）
   const plain = await ask("/api/crawls?limit=1");
@@ -114,4 +120,29 @@ test("読み取りの中継は、.. と % で /api の外へ化ける行き先�
   // GET でない method は、形を見る前に 405（capture-deck と同じ順）。こちらも上流へは届かない
   assert.equal((await ask("/api/crawls/../../healthz", "HEAD")).status, 405);
   assert.equal(ledger.asked.length, 1, JSON.stringify(ledger.asked));
+  });
+
+  await t.test("WACZ の道は、id が UUID の形でなければ capture-ledger に署名を頼まない（CAPTURE-611）", async () => {
+    ledger.asked.length = 0;
+    // 対照: UUID の id は、その人のトークンを付けて、署名を頼みに届く
+    const id = "5b0c0003-6a1e-4000-8000-000000000003";
+    await ask(`/wacz/${id}/lines?path=a&from=0&count=1`);
+    assert.deepEqual(ledger.asked[0], { method: "POST", url: `/api/archives/${id}/url`, authorization: `Bearer ${TOKEN}` });
+
+    ledger.asked.length = 0;
+    for (const url of [
+      // 直す前は、id を解いた `..` を `/api/archives/../url` に組み、fetch が畳んで `POST /api/url` を送った
+      "/wacz/%2e%2e/lines?path=a&from=0&count=1",
+      "/wacz/%2E%2E/validate",
+      "/wacz/..%2f..%2fhealthz/lines?path=a&from=0&count=1",
+      "/wacz/a%2Fb/lines?path=a&from=0&count=1",
+      "/wacz/abc/lines?path=a&from=0&count=1",
+      // 大文字は capture-ledger の答えに出ない（capture-deck も通さない）
+      "/wacz/5B0C0003-6A1E-4000-8000-000000000003/lines?path=a&from=0&count=1",
+    ]) {
+      const refused = await ask(url, url.includes("/validate") ? "POST" : "GET");
+      assert.equal(refused.status, 404, url);
+    }
+    assert.deepEqual(ledger.asked, []);
+  });
 });

@@ -29,6 +29,12 @@ export const SCREENS = Object.freeze([
   "exemptions",
 ]);
 
+/**
+ * workbench が読み取りのエンドポイントとして中継する行き先（path と query）の長さの上限。capture-deck の `MAX_TARGET` と同じ。
+ * 照らすのは server（`src/lib.mjs` の `isReadTarget`）で、画面は送る前に長さを見るのに読む（新しいクロールの規則の確かめ。CAPTURE-611）。
+ */
+export const MAX_READ_TARGET = 8 * 1024;
+
 /** 戻り先として覚える長さの上限。IdP の state と一緒にメモリに持つので、際限なく受けない（画面の path の見分けには掛けない）。 */
 export const MAX_PATH = 2000;
 

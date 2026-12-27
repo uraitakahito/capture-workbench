@@ -9,7 +9,7 @@ import { normalize, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-import { isScreenPath, loginHref } from "../public/paths.js";
+import { MAX_READ_TARGET, isScreenPath, loginHref } from "../public/paths.js";
 
 /**
  * 画面の JS（`public/`）が受け取る誤りの句。**server は文を書かず、句と値を返す**（`{ error: 句, params: { … } }`）。
@@ -193,8 +193,8 @@ const PACK_ROUTE = /^\/api\/crawls\/[0-9a-f-]{36}\/replay-bundle\/wacz(?:\?rev=[
 
 export const isPackRoute = (url) => PACK_ROUTE.test(url);
 
-/** 読み取りのエンドポイントとして中継する行き先の長さの上限（path と query。capture-deck の `MAX_TARGET` と同じ）。 */
-export const MAX_READ_TARGET = 8 * 1024;
+/** 読み取りのエンドポイントとして中継する行き先の長さの上限（path と query）。画面も読むので `public/paths.js` に置く。 */
+export { MAX_READ_TARGET };
 
 /** 行き先の区切り 1 つに使ってよい字（capture-ledger の読み取りのエンドポイントの path は、これだけでできている）。 */
 const READ_SEGMENT = /^[A-Za-z0-9._~-]+$/;
