@@ -179,6 +179,7 @@
   "workbench.error.unknown locale": "知らない言語: {locale}",
   "workbench.error.unknown profile": "知らない profile: {profile}",
   "workbench.error.body too large": "本文が {limit} バイトを超えた",
+  "workbench.error.bad path": "読み取りの行き先の形が違う（/api/ の後は英数字と -・_・.・~ の区切りだけ。.・..・% は通さない。全体で 8 KiB まで）",
   "common.sep.dot": "・",
   "common.sep.slash": " ／ ",
   "common.noText": "答えに文がありません",

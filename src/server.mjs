@@ -383,13 +383,10 @@ const server = createServer((request, reply) => {
       return;
     }
     // 行き先の形を絞る（`lib.mjs` の `isReadTarget`。CAPTURE-610）。通さないと、fetch が `..` を畳み、トークンを付けたまま
-    // capture-ledger の `/api` の外へ届く。画面はこの形を組まないので、405 と同じく、画面を通らずに出る字で答える
+    // capture-ledger の `/api` の外へ届く。**画面もこの形を組みうる**（住所から取った id が ASCII の外なら、`enc()` が `%` にする）
+    // ので、ほかの JSON の失敗と同じく句で答え、画面が辞書の文にする。本文は capture-deck と同じ
     if (!isReadTarget(url)) {
-      reply.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
-      reply.end(
-        "bad path (a read endpoint is /api/ followed by segments of letters, digits, '-', '_', '.' and '~', without '.', '..' or '%')\n" +
-          "行き先の形が違う（読み取りのエンドポイントは /api/ の後に、英数字と -・_・.・~ の区切りが続く形。.・..・% は通さない）\n",
-      );
+      sendJson(reply, 400, { error: "bad path" });
       return;
     }
     // 節目のスクリーンショット（`lib.mjs` の `isScreenshotRoute`）だけはバイト列のまま、ほかは字のまま返す

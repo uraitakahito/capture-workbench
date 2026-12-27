@@ -99,7 +99,11 @@ cannot call it directly, the server relays it to make it same-origin.
   `..` and `%` do not pass. The query takes printable ASCII only (no `#` or `\`), and the whole
   target is at most 8 KiB. fetch folds the `..` of a URL (it reads `%2e` as `.` and `\` as `/`), so
   without this `/api/crawls/../../healthz` would reach the ledger's `/healthz` with the token attached.
-  The shape is the same as capture-deck's relay (`is_read_target`).
+  The shape is the same as capture-deck's relay (`is_read_target`). A target the page builds can
+  be refused too: when an id taken from the address is outside ASCII (`/capture-scripts/%E6%97%A5…`),
+  the page sends it with `%`, gets the 400, and shows "The read target has the wrong shape". The
+  rule check on the new-crawl screen (which puts every seed and rule in the query) gets the 400 past
+  8 KiB, and then shows no marks.
 - **The language of the request is passed on, and nothing else from the browser is.** When the
   request's `Accept-Language` is exactly `ja` or `en` — what the page sends, the language the
   screen is in — it goes to the ledger. A ledger that looks at the language (capture-ledger v0.119.0 or later) returns the sentences it writes
@@ -195,13 +199,13 @@ passed on with the ledger's body, and the page reads it with the same dictionary
 `ledger.error.<phrase>` and `ledger.hint.<key>`); a phrase or a reason the dictionary does not
 have is shown as it arrived. A crawl's `error` is not read with the dictionary: a ledger that
 looks at the language returns it in the language the request asked for (above). An answer that the browser shows
-without the page (`/login`, `/callback`, and the 400 and 405 text of `/api/*`) cannot choose a language, so it is
+without the page (`/login`, `/callback`, and the 405 text) cannot choose a language, so it is
 written in English and Japanese side by side, separated by ` / ` or on two lines.
 
 | Status | When | Body |
 | --- | --- | --- |
 | 400 | an argument of a `/wacz/` route is missing or not a number, or the `locale` or `profile` of a validation is not one the page has; the ledger is not asked | `{"error":"parameter required","params":{"name":"from"}}`, `{"error":"unknown locale","params":{"locale":"fr"}}`, `{"error":"unknown profile","params":{"profile":"lenient"}}` |
-| 400 | a read target under `/api/*` of the wrong shape (with `..`, `.`, `%` or an empty segment, and so on; [above](#api--passed-through-to-the-ledger)); the ledger is not asked | `bad path (…)` and `行き先の形が違う（…）` (text) |
+| 400 | a read target under `/api/*` of the wrong shape (with `..`, `.`, `%` or an empty segment, and so on; [above](#api--passed-through-to-the-ledger)); the ledger is not asked | `{"error":"bad path"}` (the same as capture-deck) |
 | 400 | `/callback` with an unknown or used `state`, or a code the IdP would not turn into tokens | `Could not sign in / サインインできませんでした: …` (text) |
 | 401 | `/api/*` or a `/wacz/` route without a session, or the ledger refused the token and the refresh token got nothing | `{"error":"not signed in","params":{},"login":"/login"}` or `sign-in expired`; the page goes to `/login` |
 | 403 | the `Host` is not the workbench's (any route); on the route that writes, also when the `Origin` is not the workbench | `{"error":"not the workbench host"}`, `{"error":"not from a workbench page"}` |

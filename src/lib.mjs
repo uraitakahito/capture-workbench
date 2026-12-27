@@ -34,6 +34,7 @@ export const ERROR_PHRASES = Object.freeze([
   "unknown locale", // locale
   "unknown profile", // profile
   "body too large", // limit
+  "bad path", // 読み取りの行き先の形が違う（`isReadTarget`。capture-deck と同じ句）
 ]);
 
 /**

@@ -108,8 +108,8 @@ test("読み取りの中継は、.. と % で /api の外へ化ける行き先�
   ]) {
     const refused = await ask(url);
     assert.equal(refused.status, 400, url);
-    assert.match(refused.headers["content-type"], /^text\/plain/u, url);
-    assert.match(refused.body, /^bad path /u, url);
+    assert.match(refused.headers["content-type"], /^application\/json/u, url);
+    assert.deepEqual(JSON.parse(refused.body), { error: "bad path" }, url); // capture-deck と同じ本文
   }
   // GET でない method は、形を見る前に 405（capture-deck と同じ順）。こちらも上流へは届かない
   assert.equal((await ask("/api/crawls/../../healthz", "HEAD")).status, 405);

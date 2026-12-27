@@ -79,6 +79,7 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
   query は印字できる ASCII だけ（`#` と `\` は通さない）で、全体で 8 KiB までです。
   fetch は URL の `..` を畳む（`%2e` も `.` と読み、`\` を `/` と読む）ので、絞らないと `/api/crawls/../../healthz` が、トークンを付けたまま capture-ledger の `/healthz` へ届きます。
   形は capture-deck の中継（`is_read_target`）と同じです。
+  画面が組む形でも当たることがあります: 住所から取った id が ASCII の外（`/capture-scripts/%E6%97%A5…`）なら、画面はそれを `%` にして引くので 400 になり、画面は「読み取りの行き先の形が違う」と出します。新しいクロールの画面の規則の確かめ（起点と規則をみな query に載せる）は、8 KiB を超えると 400 になり、確かめの印が出ません。
 - **頼みの言語は運びます。ブラウザのほかの見出しは運びません。**
   頼みの `Accept-Language` が、ちょうど `ja` か `en`（ページが付ける、画面の言語）のときだけ、capture-ledger へ運びます。
   言語を見る版の capture-ledger（v0.119.0 から）は、自分で書く文（1 枚も撮れなかったクロールの `error`）を、その言語で返します。その前の版は見出しを読まず、保存された字を返します。
@@ -154,12 +155,12 @@ daemon の `date` や `connection` は、workbench の応答に混ぜません�
 句は `src/lib.mjs` の `ERROR_PHRASES` に在ります。
 ページが、句を自分の言語の文にします（辞書の鍵は `workbench.error.<句>`。[開発](/development/#画面の文言)）。どう直すかの 1 文も、辞書の側に在ります。
 capture-ledger が自分で書いた断りは、capture-ledger の本文のまま通します。ページは、それも同じ辞書で読みます（鍵は `ledger.error.<句>` と `ledger.hint.<鍵>`）。辞書に無い句と理由は、届いたまま出します。クロールの `error` は、辞書では読みません。言語を見る版の capture-ledger が、頼みの言語で返します（上記）。
-ページを通らずにブラウザへ直に出る答え（`/login`・`/callback`・`/api/*` の 400 と 405 の text）は言語を選べないので、英語と日本語を並べて書いてあります（` / ` で区切るか、2 行に分ける）。
+ページを通らずにブラウザへ直に出る答え（`/login`・`/callback`・405 の text）は言語を選べないので、英語と日本語を並べて書いてあります（` / ` で区切るか、2 行に分ける）。
 
 | 状態 | いつ | 本文 |
 | --- | --- | --- |
 | 400 | `/wacz/` のエンドポイントの引数が足りない、または数でない。検証の `locale` か `profile` が、画面の持たない物。capture-ledger へは行かない | `{"error":"parameter required","params":{"name":"from"}}`・`{"error":"unknown locale","params":{"locale":"fr"}}`・`{"error":"unknown profile","params":{"profile":"lenient"}}` |
-| 400 | `/api/*` の読み取りの行き先の形が違う（`..`・`.`・`%`・空の区切りを持つ、など。[上記](#api--capture-ledger-へ素通し)）。capture-ledger へは行かない | `bad path (…)` と `行き先の形が違う（…）`（text） |
+| 400 | `/api/*` の読み取りの行き先の形が違う（`..`・`.`・`%`・空の区切りを持つ、など。[上記](#api--capture-ledger-へ素通し)）。capture-ledger へは行かない | `{"error":"bad path"}`（capture-deck と同じ） |
 | 400 | `/callback` の `state` を知らない・もう使った、または IdP が code をトークンに替えない | `Could not sign in / サインインできませんでした: …`（text） |
 | 401 | セッションの無い `/api/*` と `/wacz/` のエンドポイント、または capture-ledger がトークンを断り、refresh token でも取れなかった | `{"error":"not signed in","params":{},"login":"/login"}` か `sign-in expired`。ページは `/login` へ移る |
 | 403 | `Host` が workbench の host:port でない（どのエンドポイントも）。書き込みのエンドポイントでは、`Origin` が workbench でないときも | `{"error":"not the workbench host"}`・`{"error":"not from a workbench page"}` |
