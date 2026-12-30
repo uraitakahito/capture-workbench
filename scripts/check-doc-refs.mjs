@@ -23,6 +23,7 @@
  *      SVG の注の hash が元 (下書き `<名>.draft` と位置を直した `<名>.json`) の今の hash と同じで、注の Archify の版が
  *      .archify-version と同じで、印のすぐ下に読み上げの段落 (`<p class="sr-only">図: …` / `Figure: …`) が在る。
  *      build した後なら、ページの図の数が印の数と同じ。どの印も指さない SVG・どの SVG の元でもない file も赤
+ *   9. build したどのページにも、capture-deck に移行中の案内の帯 (docs-site/src/routeData.ts) が在る
  *
  * 4 と 5 が要るのは、表が手で写した物だから。エンドポイントや変数を足しても、表は誰かが直すまで古いまま ——
  * README に表があった頃、workbench が読まなくなったエンドポイントが書かれたまま残っていた。それをこの検査が PR で止める。
@@ -372,6 +373,12 @@ for (const [locale, f] of [...en.map((f) => ["", f]), ...ja.map((f) => ["ja/", f
   if (existsSync(DIST)) {
     const slug = f.replace(/\.md$/, "");
     const html = join(DIST, locale, slug === "index" ? "" : slug, "index.html");
+    // ─── 9. 移行中の案内の帯 ─────────────────────────────────────────────
+    const banner = existsSync(html)
+      ? /<div class="sl-banner[^>]*>(.*?)<\/div>/s.exec(readFileSync(html, "utf8"))?.[1]
+      : undefined;
+    if (!banner?.includes('href="https://github.com/uraitakahito/capture-deck"') || banner.includes("移行中") !== (locale === "ja/"))
+      problems.push(`${rel}: build したページに、capture-deck に移行中の案内の帯が無いか、言語が違う (docs-site/src/routeData.ts)`);
     const drawn = existsSync(html)
       ? (readFileSync(html, "utf8").match(/<svg [^>]*data-fig="archify"/g) ?? []).length
       : 0;
