@@ -2,6 +2,9 @@
 
 Web Capture を開発するときに手元で開く Web アプリ。
 
+> [!NOTE]
+> capture-workbench は [capture-deck](https://github.com/uraitakahito/capture-deck) に移行中です。
+
 ## Documentation
 
 - **English** — <https://uraitakahito.github.io/capture-workbench/>

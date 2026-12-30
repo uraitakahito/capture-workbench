@@ -19,6 +19,8 @@ export default defineConfig({
       title: "capture-workbench Docs",
       // 表の中の code (エンドポイント・環境変数の名前) を折り返さない。Archify の図の色を Starlight の色に結ぶ
       customCss: ["./src/styles/tables.css", "./src/styles/screens.css", "./src/styles/figures.css"],
+      // 全ページの上に出す帯 (capture-deck に移行中の案内)
+      routeMiddleware: "./src/routeData.ts",
       // 英語が根 (接頭辞無し)、日本語は /ja/ の下。Web Capture の他の repo と同じ形
       defaultLocale: "root",
       locales: {
