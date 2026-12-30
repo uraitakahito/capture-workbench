@@ -103,7 +103,7 @@ capture-ledger がクロールの合本を書いていれば、隣の「ReplayWe
   開いた行のページの表は、字を増やさず、色と説明だけを付けます。
   決まりは `public/players.js` の `isPartialBundle` で、`test/players.test.mjs` が固定しています。
 - **合本の署名は、開いた行の 1 行で言う。**
-  capture-ledger は、終わったクロールの版の `replay.json` に wacz-signer の署名を貰い、自分で検めてから同じ置き場に `replay-digest.json` を置きます（[合本の署名](https://uraitakahito.github.io/capture-ledger/ja/archive-ledger/#合本の署名)）。
+  capture-ledger は、終わったクロールの版の `replay.json` に wacz-signer の署名を貰い、自分で検めてから同じ置き場に `replay-digest.json` を置きます（[リプレイバンドルの署名](https://uraitakahito.github.io/capture-ledger/ja/archive-ledger/#リプレイバンドルの署名)）。
   開いた行は、書けた版があれば、署名の様子を次の 1 行で言います。
   言うのは「capture-ledger が署名して検めた版が在るか」までで、workbench が署名を検めるのではありません。
 
