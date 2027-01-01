@@ -98,6 +98,10 @@
  *   「見てよくない archive」「見てよい archive」から替えた（画面の字・docs・図・コメント。WACZ・アーカイブ・取り込みも同じ）。
  *   「見てよくない」は、中身が良くない物とも読めた。capture-ledger の仕様の写し（upstream/・generated/ の openapi.json）も、
  *   v0.133.3 から同じ言い方。「見てよい」はふつうの言葉でもあるので、替えた形の並びだけを見る
+ * - **version を指す「版」は「バージョン」と書く。** 2027-01 に（Jira CAPTURE-620）、Web Capture の repo 一式でそろえた
+ *   （docs・コメント・画面の字・試験）。「版」1 字では、version のほかに言語（英語版）・種類（クラウド版・Web 版）・
+ *   刊の意味にも読め、どれを指すかが読み手に分からなかった。言語・種類・刊の「版」と安定版はそのまま書く。
+ *   capture-ledger・capture-scheduler・browserhive も同じ通す字で見張っている
  *
  * 書き手（人と Claude）は長くこの形で書いてきたので、見張らなければ戻ってくる。
  *
@@ -118,6 +122,8 @@
  *   - sandbox/catalog/。capture-scripts のスクリプトの写しで、別の repo の言葉（autofetch.ts の「変種」は
  *     seed ではなく、host.d.ts の「網」は capture-scripts のバージョンの言葉）。直すと行番号が実物とずれる
  *     （読む所の行と下敷きの行を、代役で実物どおりに見るため）
+ *   - 「版」の規則だけは、upstream/ と generated/ も見ない。capture-ledger の仕様の写しと、それを合わせた物で、
+ *     capture-ledger の言葉（ほかの規則は見る）
  *   - 「名乗り」を誰として見るかの意味で使っているか、「起点」を seed の意味で使っているか、
  *     「起こす」がクロールの意味か、「スクリプト」「中身」が画面の名前か。語の意味は機械には見えないので、3 つ目と、
  *     4 つ目の全体の「画面」と、5 つ目の代役のファイルの中の「台本」と、7 つ目の古い画面の名前と、8 つ目の箱の古い呼び名と、10 個目の一式の古い呼び名は形の並びで見る
@@ -219,6 +225,14 @@ const OLD_SUITE =
  * 問わない。足すときは、今の名（`requestedSessionName`・`X-Capture-ledger-Session-Name` など）に当たらないことを確かめる。
  */
 const OLD_SESSION_NAME = /requestedActor|requested_actor|X-Capture-ledger-Actor|CAPTURE_LEDGER_ACTOR/iu;
+
+/**
+ * version でない「版」の通す字（CAPTURE-620。capture-ledger・capture-scheduler・browserhive と同じ字）。英字で始まる
+ * 語の後の「版」（Web 版・S3 版）は通し、数字の後（1.2.0 版）と閉じ括弧の後は通さない。足すときは 4 repo で同じ字にする。
+ */
+const NOT_VERSION = /出版|図版|英語版|日本語版|クラウド版|ベータ版|安定版|最終版|完成版|オープンソース版|環境変数版|コンテナ版|収集版|[A-Za-z][A-Za-z0-9-]*\s?版/gu;
+/** 「版」の規則だけが見ない写しと生成物（上の「見ないもの」）。 */
+const NOT_VERSION_FILES = ["upstream/", "generated/"];
 
 const RULES = [
   {
@@ -389,6 +403,13 @@ const RULES = [
       "入る WACZ の全部に閲覧権限のある人だけが使えます（1 本でも閲覧権限がなければ 404）",
       "見せてよいアーカイブの物だけが並ぶ",
     ],
+  },
+  {
+    find: (line, file) =>
+      !NOT_VERSION_FILES.some((dir) => file.startsWith(dir)) && line.replace(NOT_VERSION, "").includes("版"),
+    say: "version を指す「版」は「バージョン」と書く（CAPTURE-620）。言語・種類・刊・安定版の「版」は通す字に無ければ Tech Lead に頼む",
+    hits: ["前の版を開く", "1.2.0 版", "書いた (書こうとした) 版", "版上げ", "英語版と前の版"],
+    misses: ["英語版の docs", "Web 版と Electron 版", "S3版", "前のバージョンを開く", "出版", "安定版"],
   },
 ];
 
