@@ -3,9 +3,9 @@
  *
  * 欄の集合を capture-ledger の応答と揃えておくことと、同梱の台本が画面の状態を全部出せることを固定する。
  * capture-ledger の欄は capture-ledger v0.57.4 から写し始め、v0.107.0 の実物と照らした —— capture-ledger が欄を足したら、ここと代役を直す。
- * スクリプトを読むエンドポイント（版の一覧・1 版・受け皿の型）は v0.60.0 から、対象サイト（`sites`）と起点で選ぶ既定は v0.61.0 から。
+ * スクリプトを読むエンドポイント（バージョンの一覧・1 つのバージョン・受け皿の型）は v0.60.0 から、対象サイト（`sites`）と起点で選ぶ既定は v0.61.0 から。
  * 規則の並び（`rules`・400 の 3 つ・確かめと判断のエンドポイント）は v0.62.0 から。既定に入らないスクリプト（一覧の
- * `enabled`・名指しは有効かどうかを見ない）は v0.64.0 から。クロールごとの値（版の `params`・頼みの `variables`・
+ * `enabled`・名指しは有効かどうかを見ない）は v0.64.0 から。クロールごとの値（バージョンの `params`・頼みの `variables`・
  * 行の `variables`/`secrets`・値の 400 の 4 つ）は v0.67.0 から。シークレットの宣言の `archive`（行の `secrets` の
  * `archive`・食い違いの `conflicting params`・隠せない形式の 400）は v0.90.0 から。ページのエンドポイント（`GET /api/crawls/:id/pages` と
  * `…/pages/:page/log`）と failures の `page` は v0.69.0 から（CAPTURE-18）。
@@ -104,9 +104,9 @@ import { warcRecord, zipEntry } from "./wacz-entry.mjs";
 import { lookOf } from "../public/looks.js";
 
 const scenario = JSON.parse(readFileSync(new URL("../sandbox/scenario.json", import.meta.url), "utf8"));
-/** 台本のスクリプト（版の並び。source は sandbox/catalog の写し —— capture-scripts のファイル）。 */
+/** 台本のスクリプト（バージョンの並び。source は sandbox/catalog の写し —— capture-scripts のファイル）。 */
 const versions = catalogOf(scenario);
-/** 版を `id@版` で並べる（既定の顔ぶれ・走らせたものを 1 行で比べる）。 */
+/** バージョンを `id@バージョン` で並べる（既定の顔ぶれ・走らせたものを 1 行で比べる）。 */
 const at = (list) => list.map((v) => `${v.id}@${String(v.version)}`);
 const NOW = Date.parse("2026-10-12T12:00:00.000Z");
 
@@ -444,7 +444,7 @@ test("同梱の台本は、画面の状態の言い分けを全部出す", () =>
 
 // ── 合本の欄（capture-ledger v0.73.0 の行の replayBundle。CAPTURE-56）────────────────────────────────
 
-test("合本の欄は capture-ledger と同じ形で、行と詳しい所で同じ。鍵は capture-ledger と同じ置き場の版を指す", () => {
+test("合本の欄は capture-ledger と同じ形で、行と詳しい所で同じ。鍵は capture-ledger と同じ置き場のバージョンを指す", () => {
   let seen = 0;
   for (const c of scenario.crawls) {
     const bundle = crawlRow(c, NOW).replayBundle;
@@ -463,14 +463,14 @@ test("合本の欄は capture-ledger と同じ形で、行と詳しい所で同�
     }
   }
   assert.ok(seen > 0);
-  // 書けた版も失敗も無い行は null
+  // 書けたバージョンも失敗も無い行は null
   assert.equal(replayBundleOf({ crawlId: "x", replayBundle: {} }), null);
 });
 
-test("同梱の台本は、合本の 3 つの形（書けた版・書けた版の後の失敗・失敗だけ）と、合本の無い行を出す。受けた行は持たない", () => {
+test("同梱の台本は、合本の 3 つの形（書けたバージョン・書けたバージョンの後の失敗・失敗だけ）と、合本の無い行を出す。受けた行は持たない", () => {
   const bundles = scenario.crawls.map((c) => crawlRow(c, NOW).replayBundle);
-  assert.ok(bundles.some((b) => b?.key && b.error === null), "書けた版");
-  assert.ok(bundles.some((b) => b?.key && b.error !== null), "書けた版の後の失敗（前の版を開く）");
+  assert.ok(bundles.some((b) => b?.key && b.error === null), "書けたバージョン");
+  assert.ok(bundles.some((b) => b?.key && b.error !== null), "書けたバージョンの後の失敗（前のバージョンを開く）");
   assert.ok(bundles.some((b) => b !== null && b.key === null), "失敗だけ（再生のリンクが出ない）");
   assert.ok(bundles.some((b) => b === null), "合本の無い行");
   const rows = [];
@@ -542,7 +542,7 @@ test("同梱の台本に、このクロール専用の script で完走した行
   assert.equal("inline" in broken.scripts[1], false);
 });
 
-test("scripts を受けると、このクロール専用の script は inline- の id・版 1 で写り、詳しい所には名前・phase・バイト数だけが出る", () => {
+test("scripts を受けると、このクロール専用の script は inline- の id・バージョン 1 で写り、詳しい所には名前・phase・バイト数だけが出る", () => {
   const rows = [];
   const inline = { name: "close-banner", phase: "preload", source: "x;" };
   const answer = submitCrawl(
@@ -673,21 +673,21 @@ test("scripts を省くと、起点で選んだ既定を走らせたものとし
   );
 });
 
-/** 版を `id@版:enabled` で並べる（一覧のエンドポイントの 1 行が既定に入るかまで比べる）。 */
+/** バージョンを `id@バージョン:enabled` で並べる（一覧のエンドポイントの 1 行が既定に入るかまで比べる）。 */
 const atOn = (list) => list.map((v) => `${v.id}@${String(v.version)}:${String(v.enabled)}`);
 
-test("一覧のエンドポイントは各 id に 1 行で、カタログの順 —— 有効な版の中の最新、無ければ最新版を enabled: false で。サイト用も対象サイトつきで", () => {
+test("一覧のエンドポイントは各 id に 1 行で、カタログの順 —— 有効なバージョンの中の最新、無ければ最新バージョンを enabled: false で。サイト用も対象サイトつきで", () => {
   assert.deepEqual(atOn(pickable(versions)), ["autoscroll@2:true", "egov-law-search@1:true", "autofetch@1:false"]);
   assert.deepEqual(pickable(versions)[1].sites, ["laws.e-gov.go.jp"]);
-  // 新しい版だけを無効にすると、有効な古い版が出る（版ごとの巻き戻し）
+  // 新しいバージョンだけを無効にすると、有効な古いバージョンが出る（バージョンごとの巻き戻し）
   const off = versions.map((v) => (v.id === "autoscroll" && v.version === 2 ? { ...v, enabled: false } : v));
   assert.deepEqual(atOn(pickable(off)), ["autoscroll@1:true", "egov-law-search@1:true", "autofetch@1:false"]);
-  // 全部の版を無効にすると、消えずに最新版が enabled: false で出る
+  // 全てのバージョンを無効にすると、消えずに最新バージョンが enabled: false で出る
   const allOff = versions.map((v) => (v.id === "autoscroll" ? { ...v, enabled: false } : v));
   assert.deepEqual(atOn(pickable(allOff)), ["autoscroll@2:false", "egov-law-search@1:true", "autofetch@1:false"]);
 });
 
-test("既定の元（有効な各 id の最新版）は、既定に入らない id を飛ばす", () => {
+test("既定の元（有効な各 id の最新バージョン）は、既定に入らない id を飛ばす", () => {
   assert.deepEqual(at(latestEnabled(versions)), ["autoscroll@2", "egov-law-search@1"]);
   const off = versions.map((v) => (v.id === "autoscroll" && v.version === 2 ? { ...v, enabled: false } : v));
   assert.deepEqual(at(latestEnabled(off)), ["autoscroll@1", "egov-law-search@1"]);
@@ -703,7 +703,7 @@ test("既定の顔ぶれは、有効な物のうち対象サイトの無い物�
   assert.deepEqual(at(defaultSet(versions, seedHosts("https://www.e-gov.go.jp/"))), ["autoscroll@2"]);
 });
 
-test("既定は最新版を選んでから対象サイトで絞る —— 対象サイトを付け直した id の、対象サイトの無い古い版は出てこない", () => {
+test("既定は最新バージョンを選んでから対象サイトで絞る —— 対象サイトを付け直した id の、対象サイトの無い古いバージョンは出てこない", () => {
   // capture-ledger v0.61.0 の resolveScripts と同じ順。逆にすると v1 が出てくる
   const resited = [
     ...versions,
@@ -715,10 +715,10 @@ test("既定は最新版を選んでから対象サイトで絞る —— 対象
 
 test("代役の既定と、新しいクロールの画面の既定（public/start.js）は、同じ起点に同じ顔ぶれを出す", () => {
   // 決まりの正は capture-ledger。2 つの写しが食い違えば、workbench が「省いても同じ」と送った頼みで別の物が走る。
-  // workbench が持つのは一覧のエンドポイントの答え（pickable）だけ —— 版ごとに無効にした capture-ledger でも、それで同じ顔ぶれになる
+  // workbench が持つのは一覧のエンドポイントの答え（pickable）だけ —— バージョンごとに無効にした capture-ledger でも、それで同じ顔ぶれになる
   const off = versions.map((v) => (v.id === "autoscroll" && v.version === 2 ? { ...v, enabled: false } : v));
   const allOff = versions.map((v) => (v.id === "autoscroll" ? { ...v, enabled: false } : v));
-  // 版が離れて並び、先に現れた版が無効でも、id の順は最初に現れた所（capture-ledger の順は id に 1 つ）
+  // バージョンが離れて並び、先に現れたバージョンが無効でも、id の順は最初に現れた所（capture-ledger の順は id に 1 つ）
   const [scroll1, scroll2, egov, fetch1] = versions;
   const apart = [{ ...scroll1, enabled: false }, egov, scroll2, fetch1];
   const seeds = [
@@ -741,7 +741,7 @@ test("代役の既定と、新しいクロールの画面の既定（public/star
   }
 });
 
-test("既定に入らないスクリプトも、名指せば最新版が走る（capture-ledger v0.64.0）", () => {
+test("既定に入らないスクリプトも、名指せば最新バージョンが走る（capture-ledger v0.64.0）", () => {
   const rows = [];
   const answer = submitCrawl(rows, { seeds: ["https://other-site.test/"], scripts: [{ catalog: "autofetch" }] }, NOW, RUNS, versions);
   assert.equal(answer.status, 202);
@@ -796,7 +796,7 @@ test("既定が空なら 400 —— 登録済みの capture scripts が無いの
   assert.equal(post(onlySite, { scripts: [] }).status, 202);
 });
 
-test("版の一覧は新しい順で、どの版にも source が無い。知らない id は 404", () => {
+test("バージョンの一覧は新しい順で、どのバージョンにも source が無い。知らない id は 404", () => {
   const answer = versionsOf(versions, "autoscroll");
   assert.equal(answer.status, 200);
   assert.deepEqual(
@@ -809,7 +809,7 @@ test("版の一覧は新しい順で、どの版にも source が無い。知ら
   assert.deepEqual(versionsOf(versions, "nope"), { status: 404, body: { error: "not found" } });
 });
 
-test("1 版は source を持ち、sha256 と bytes は source から数える（写しは capture-scripts v0.13.1）", () => {
+test("1 つのバージョンは source を持ち、sha256 と bytes は source から数える（写しは capture-scripts v0.13.1）", () => {
   const fetch1 = versionOf(versions, "autofetch", "1");
   assert.equal(fetch1.status, 200);
   assert.equal(fetch1.body.sha256.slice(0, 12), "f24100fd1c9b");
@@ -852,7 +852,7 @@ test("受け皿の型は台本の file の中身。台本に無ければ 404（�
   assert.deepEqual(hostTypesOf(without), { status: 404, body: { error: "not found" } });
 });
 
-test("台本のクロールが走らせた登録済みの capture scripts は、capture-ledger のその版と同じ sha256（5b0c0008 の autoscroll だけはわざと違う）", () => {
+test("台本のクロールが走らせた登録済みの capture scripts は、capture-ledger のそのバージョンと同じ sha256（5b0c0008 の autoscroll だけはわざと違う）", () => {
   const MISMATCH = "5b0c0008-6a1e-4000-8000-000000000008 autoscroll@1";
   const seen = [];
   for (const c of scenario.crawls) {
@@ -909,13 +909,13 @@ const declaring = (name, fields) => ({
   inline: { name, phase: "behavior", source: `import { z } from "zod";\nconst v = defineParams(z.object({ ${fields} }));\n` },
 });
 
-test("一覧と 1 版のエンドポイントは宣言（params）を運ぶ —— egov-law-search は必須の変数 query を宣言し、ほかは空", () => {
+test("一覧と 1 つのバージョンのエンドポイントは宣言（params）を運ぶ —— egov-law-search は必須の変数 query を宣言し、ほかは空", () => {
   const list = scriptRows(versions);
   assert.deepEqual(list.find((v) => v.id === "egov-law-search").params, [
     { name: "query", kind: "variable", required: true, summary: "法令名の検索語", schema: { type: "string", minLength: 1 } },
   ]);
   assert.deepEqual(list.find((v) => v.id === "autoscroll").params, []);
-  // 一覧の行の欄は、身元と対象サイトと enabled と宣言と、アーカイブに残す物と分類だけ（source・options・bytes は 1 版のエンドポイント）
+  // 一覧の行の欄は、身元と対象サイトと enabled と宣言と、アーカイブに残す物と分類だけ（source・options・bytes は 1 つのバージョンのエンドポイント）
   for (const row of list) {
     assert.deepEqual(Object.keys(row).sort(), ["archive", "category", "enabled", "id", "params", "phase", "sha256", "sites", "version"]);
   }
@@ -1639,11 +1639,11 @@ test("読めないページは log: null と理由 —— taskId の無いペー
   assert.equal(pageRow(crawlOf("5b0c0006").pages[0]).logCounts, null);
 });
 
-test("台本の途中の版: 走行中の行と次の版を書けなかった行は途中で、最後の版まで書けた行は途中でない", () => {
+test("台本の途中のバージョン: 走行中の行と次のバージョンを書けなかった行は途中で、最後のバージョンまで書けた行は途中でない", () => {
   const row = (id) => crawlRow(crawlOf(id), NOW);
   assert.equal(isPartialBundle(row("5b0c0001")), true, "走行中");
-  assert.equal(isPartialBundle(row("5b0c0003")), true, "次の版を書けなかった");
-  assert.equal(isPartialBundle(row("5b0c0009")), false, "最後の版まで書けた");
+  assert.equal(isPartialBundle(row("5b0c0003")), true, "次のバージョンを書けなかった");
+  assert.equal(isPartialBundle(row("5b0c0009")), false, "最後のバージョンまで書けた");
   // 詳しい所も一覧の行と同じに読める（開いた行のページの表の再生のリンクが使う）
   for (const id of ["5b0c0001", "5b0c0003", "5b0c0009"]) {
     const detail = crawlDetail(scenarioAt(crawlOf(id), NOW));
@@ -1658,7 +1658,7 @@ test("5b0c0009 のページの表では、WACZ が capture-ledger の指す合�
   const pages = pageList(c, query()).body.pages;
   const linked = pages.filter((p) => replayBundleHref("http://127.0.0.1:8899", bundle, p) !== undefined);
   assert.deepEqual(linked.map((p) => [p.id, p.bundledRev]), [["1201", 1], ["1203", bundle.rev]]);
-  // 版に入ったページは WACZ と撮った時刻を持つ（合本の中で直に開く）。ほかのページは、どちらも持たない
+  // バージョンに入ったページは WACZ と撮った時刻を持つ（合本の中で直に開く）。ほかのページは、どちらも持たない
   for (const p of pages) {
     const bundled = p.bundledRev !== null;
     assert.equal(p.archiveId !== null, bundled, p.id);
@@ -2066,7 +2066,7 @@ test("代役は、型で落ちた 5b0c0008 に取り直した型の誤りを返�
   assert.equal(said.kind, "errors");
   assert.deepEqual(said.rows.map((r) => `${r.where}:${r.at} ${r.code}`), ["inline-close-banner:2:18 TS7006"]);
   assert.equal(hasErrorsIn(said, "inline-close-banner"), true);
-  // 直し方は検査に通った案。差分を元の source に当てると、直した版になる
+  // 直し方は検査に通った案。差分を元の source に当てると、直したバージョンになる
   const fix = fixOf(c, "close-banner");
   assert.equal(fix.status, 200);
   assert.equal(fixAnswer(fix.status, fix.body).kind, "ok");

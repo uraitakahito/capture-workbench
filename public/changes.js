@@ -3,7 +3,7 @@
  * 予定の回の `change` を、字と色にするだけで、判定はしない —— 比べるのも重さを付けるのも capture-ledger（と Claude）。
  * ブラウザは `/changes.js` として読み、試験は `node --test` から import する。
  *
- * **要約は証拠ではない。** 回の要約には「Claude の要約（証拠ではない）」と model・prompt の版・費用を、ページの Claude の
+ * **要約は証拠ではない。** 回の要約には「Claude の要約（証拠ではない）」と model・prompt のバージョン・費用を、ページの Claude の
  * 1 行には「証拠ではない」を必ず添える。正は 2 本の WACZ と差分で、差分は Claude なしで作った物。
  *
  * 回の詳細は、左に回の全ページの目次、右に選んだ 1 ページ（CAPTURE-236）。ページは今回の WACZ の id で名指す。
@@ -220,7 +220,7 @@ export const hunkLines = (hunk) =>
     return { sign: sign === "-" || sign === "+" ? sign : " ", text: String(line).slice(1) };
   });
 
-/** ページの見出しの字。前と今で BrowserHive の版が違えば添える。 */
+/** ページの見出しの字。前と今で BrowserHive のバージョンが違えば添える。 */
 export const versionNote = (page) => {
   const before = page.before?.browserhiveVersion ?? null;
   const after = page.after?.browserhiveVersion ?? null;

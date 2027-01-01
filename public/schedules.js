@@ -171,7 +171,7 @@ export const runDelay = (run) => {
 /** 1 回にまとめた欠けの字。無ければ空。 */
 export const runMissed = (run) => (run.scheduleMissed > 0 ? t("schedules.run.missed", { n: run.scheduleMissed }) : "");
 
-/** 撮り方の字（`autoscroll@2`）。新しい版が出ていれば後ろに添える。 */
+/** 撮り方の字（`autoscroll@2`）。新しいバージョンが出ていれば後ろに添える。 */
 export const scriptsText = (schedule) =>
   schedule.scripts.length === 0
     ? t("schedules.scripts.none")

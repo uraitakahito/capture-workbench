@@ -14,7 +14,7 @@
  * セッションに置き、ブラウザには HttpOnly の cookie（セッションの ID）しか渡さない。
  * workbench を起こし直すとセッションは消え（`WORKBENCH_SESSION_FILE` が無ければ）、次の要求でサインインの画面へ回る。
  *
- * **dev だけの例外: セッションを file にも置く**（`sessionStoreFor`。CAPTURE-604）。手元では 7080 を版上げのたびに
+ * **dev だけの例外: セッションを file にも置く**（`sessionStoreFor`。CAPTURE-604）。手元ではバージョンを上げるたびに 7080 を
  * 起こし直すので、そのたびにサインインし直すことになっていた。`WORKBENCH_SESSION_FILE` があり、**IdP の issuer が
  * loopback の時だけ**、セッション（cookie の値と access token・refresh token）をその file に書き、起動の時に読み戻す
  * （読み戻した access token が切れていれば、今までどおり 401 で refresh token から取り直す）。file を作るのは

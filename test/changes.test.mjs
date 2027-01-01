@@ -82,7 +82,7 @@ describe("前回からの変化（CAPTURE-167）", () => {
     assert.equal(stalledTitle(2), "前回からの変化の要約が止まった予定: 2");
   });
 
-  it("要約には必ず「証拠ではない」と model・版・費用を添える", () => {
+  it("要約には必ず「証拠ではない」と model・バージョン・費用を添える", () => {
     assert.equal(
       summaryLine({ evidence: false, model: "claude-opus-5-5", promptVersion: "change-v1", usd: 0.015 }),
       "Claude の要約（証拠ではない）・claude-opus-5-5・change-v1・$0.0150",
@@ -98,7 +98,7 @@ describe("前回からの変化（CAPTURE-167）", () => {
     ]);
   });
 
-  it("前と今で BrowserHive の版が違えば添える", () => {
+  it("前と今で BrowserHive のバージョンが違えば添える", () => {
     assert.equal(versionNote({ before: { browserhiveVersion: "28.0.1" }, after: { browserhiveVersion: "29.0.0" } }), "BrowserHive 28.0.1 → 29.0.0");
     assert.equal(versionNote({ before: { browserhiveVersion: "29.0.0" }, after: { browserhiveVersion: "29.0.0" } }), "");
   });

@@ -12,7 +12,7 @@
  *
  *   - lossless WebP。PNG の 32%・パレット PNG より 15% 小さい。非可逆の q80 にしても、合計は可逆より大きい
  *   - 部品の箱だけを切り抜き、高さに上限を付ける。DPR 1
- *   - 画素が前の絵と同じなら書かない（sharp の版が替わってバイト列だけが変わっても、何も足さない）
+ *   - 画素が前の絵と同じなら書かない（sharp のバージョンが替わってバイト列だけが変わっても、何も足さない）
  *
  * 予算（1 枚の上限と全部の上限。数は `scripts/check-doc-refs.mjs` の `BUDGET`）と幅の上限は、同じファイルの規則 7 が見る。
  *
@@ -32,7 +32,7 @@
  *     だけなので、2 秒以上の物を落とす（引き直しは表を作り直すが、検証の答えは `checks` に覚えて付け直す。止めるのは、撮る間に表が動かないため）
  *   - 明るい色・日本語の画面（URL の `?lang=ja`。Chrome の `--lang` は、workbench が見る `navigator.languages` を
  *     変えない）・Asia/Tokyo（撮った時刻は日本語の形）・字のカーソルと動きを消す・スクロールバーを隠す
- *   - Chrome の版を決める（`CHROME_BUILD`）。字の形は OS のフォントで変わるので、撮るのは macOS
+ *   - Chrome のバージョンを決める（`CHROME_BUILD`）。字の形は OS のフォントで変わるので、撮るのは macOS
  *   - DPR は整数（1.5 は、時計を止めても字の縁の画素が揺れた）
  *   - GPU で描かない（`--disable-gpu`）。GPU の描き方は、同じ状態でも撮るたびに番号の丸や字の縁が揺れ、
  *     見た目の同じ絵を書き直した（2026-11-05 に同じ状態を撮り直して数えた: 旗なしは crawl-pages が回に
@@ -165,7 +165,7 @@ const SHOTS = [
     // 起点の欄が 2 行で行が高い（CAPTURE-404）。11 行を全部写すと絵の予算を超えるので、8 行（見出し 36.6 ＋ 59.8 × 7 ＋ 41.4）で切る。
     // 走行中・打ち切り・失敗・完走の行と、番号の丸の 2 つは、この中に入る
     maxHeight: 500,
-    // 表は折り返さない欄で、中身の幅に伸びる。開いた行は crawl-detail。合本の在る行は run ↗ の後に ReplayWeb.page ↗ と Web Capture ↗（先頭の走行中の行は途中の版）
+    // 表は折り返さない欄で、中身の幅に伸びる。開いた行は crawl-detail。合本の在る行は run ↗ の後に ReplayWeb.page ↗ と Web Capture ↗（先頭の走行中の行は途中のバージョン）
     wide: true,
     // 撮る窓より表が広いと、main の中で横に流れて右端が切れる。絵には表の全部を写す
     prepare: async (page) => {
@@ -303,8 +303,8 @@ const SHOTS = [
     ],
   },
   {
-    // 合本の署名の 1 行（CAPTURE-78）。いまの版に署名の在る行（5b0c0009）の詳しい所の頭を、署名の行の下端で切る。
-    // 前の版までの行（5b0c0003）は capture-ledger の理由の文が長く、本文の幅で切れる
+    // 合本の署名の 1 行（CAPTURE-78）。いまのバージョンに署名の在る行（5b0c0009）の詳しい所の頭を、署名の行の下端で切る。
+    // 前のバージョンまでの行（5b0c0003）は capture-ledger の理由の文が長く、本文の幅で切れる
     name: "crawl-signature",
     path: "/crawls",
     box: "#crawls tr.detail td",
@@ -501,7 +501,7 @@ const SHOTS = [
     },
     ready: () =>
       document.getElementById("start-tab-read").textContent === "autoscroll v2" &&
-      document.querySelector("#start-read-head .rmeta")?.textContent.includes("既定で走る版"),
+      document.querySelector("#start-read-head .rmeta")?.textContent.includes("既定で走るバージョン"),
   },
   {
     name: "archives",

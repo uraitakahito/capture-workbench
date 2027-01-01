@@ -87,7 +87,7 @@ test("WACZ の鍵も合本と同じ綴り: 区切りごとに符号にした pat
 // ── クロールの合本（CAPTURE-54）。capture-ledger の `replayBundle` とページの行の `capturedAt`・`bundledRev` から組む ──────────
 
 const CRAWL = "5b0c0009-6a1e-4000-8000-000000000009";
-/** capture-ledger の行の `replayBundle`（書けた版 r2）。 */
+/** capture-ledger の行の `replayBundle`（書けたバージョン r2）。 */
 const BUNDLE = {
   key: `org/acme/crawls/${CRAWL}/r2/replay.json`,
   rev: 2,
@@ -175,20 +175,20 @@ test("capture-ledger が合本を持たない行（replayBundle が null・欄�
   assert.equal(replayBundleHref(ORIGIN, null, PAGE), undefined);
 });
 
-test("1 度も書けず失敗だけの行（key が無く error だけ）には行き先が無く、書けた版の後の失敗なら前の版を開く", () => {
+test("1 度も書けず失敗だけの行（key が無く error だけ）には行き先が無く、書けたバージョンの後の失敗なら前のバージョンを開く", () => {
   assert.equal(replayBundleHref(ORIGIN, NEVER_WRITTEN), undefined);
   assert.equal(replayBundleHref(ORIGIN, NEVER_WRITTEN, PAGE), undefined);
   const later = { ...BUNDLE, error: "could not write r3 to the store: socket hang up" };
   assert.equal(sourceOf(replayBundleHref(ORIGIN, later)), `/wacz/org/acme/crawls/${CRAWL}/r2/replay.json`);
 });
 
-test("ページの WACZ が capture-ledger の指す版より後の版に入ったなら（bundledRev > rev）、行き先が無い", () => {
+test("ページの WACZ が capture-ledger の指すバージョンより後のバージョンに入ったなら（bundledRev > rev）、行き先が無い", () => {
   assert.equal(replayBundleHref(ORIGIN, BUNDLE, { ...PAGE, bundledRev: 3 }), undefined);
-  assert.notEqual(replayBundleHref(ORIGIN, BUNDLE, { ...PAGE, bundledRev: 2 }), undefined, "指す版で入った");
-  assert.notEqual(replayBundleHref(ORIGIN, BUNDLE, { ...PAGE, bundledRev: 1 }), undefined, "前の版で入った");
+  assert.notEqual(replayBundleHref(ORIGIN, BUNDLE, { ...PAGE, bundledRev: 2 }), undefined, "指すバージョンで入った");
+  assert.notEqual(replayBundleHref(ORIGIN, BUNDLE, { ...PAGE, bundledRev: 1 }), undefined, "前のバージョンで入った");
 });
 
-test("WACZ がどの版にも入っていないページ（bundledRev が null）には、行き先が無い", () => {
+test("WACZ がどのバージョンにも入っていないページ（bundledRev が null）には、行き先が無い", () => {
   assert.equal(replayBundleHref(ORIGIN, BUNDLE, { ...PAGE, bundledRev: null }), undefined);
   // 欄の無い capture-ledger のページ
   assert.equal(replayBundleHref(ORIGIN, BUNDLE, { id: PAGE.id, url: PAGE.url }), undefined);
@@ -201,17 +201,17 @@ test("合本に入ったページでも、URL か撮った時刻が読めなけ�
   assert.equal(replayBundleHref(ORIGIN, BUNDLE, { ...PAGE, url: "" }), list);
 });
 
-test("合本を書けなかった理由は 1 行で、capture-ledger の文のまま。書けた版が在れば、前の版を開くと添える", () => {
+test("合本を書けなかった理由は 1 行で、capture-ledger の文のまま。書けたバージョンが在れば、前のバージョンを開くと添える", () => {
   assert.equal(replayBundleFailure(BUNDLE), undefined);
   assert.equal(replayBundleFailure(null), undefined);
   assert.equal(replayBundleFailure(undefined), undefined);
   assert.equal(
     replayBundleFailure({ ...BUNDLE, error: "could not write r3 to the store: socket hang up" }),
-    "合本の新しい版を書けませんでした（再生のリンクは前の版 r2 を開きます）: could not write r3 to the store: socket hang up",
+    "合本の新しいバージョンを書けませんでした（再生のリンクは前のバージョン r2 を開きます）: could not write r3 to the store: socket hang up",
   );
   assert.equal(
     replayBundleFailure(NEVER_WRITTEN),
-    "合本を書けませんでした（再生で開ける版はまだありません）: could not write r1 to the store: The specified bucket does not exist",
+    "合本を書けませんでした（再生で開けるバージョンはまだありません）: could not write r1 to the store: The specified bucket does not exist",
   );
 });
 
@@ -236,7 +236,7 @@ test("2 つの再生の link は、同じ形の URL を違う origin に付け�
   assert.equal(b.replace("http://127.0.0.1:8897", "http://127.0.0.1:8899"), a);
 });
 
-// ── 途中の版（CAPTURE-114）───────────────────────────────────────────────────
+// ── 途中のバージョン（CAPTURE-114）───────────────────────────────────────────────────
 
 const FINISHED = "2026-10-12T08:41:20.000Z";
 const beforeEnd = { ...BUNDLE, builtAt: "2026-10-12T08:40:50.000Z" };
@@ -244,14 +244,14 @@ const afterEnd = { ...BUNDLE, builtAt: "2026-10-12T08:41:20.144Z" };
 const ended = (replayBundle) => ({ state: "succeeded", finishedAt: FINISHED, replayBundle });
 const SOON = Date.parse(FINISHED) + 5_000;
 
-test("走行中の行の合本は途中の版で、字に版の番号と「途中」を出す", () => {
+test("走行中の行の合本は途中のバージョンで、字にバージョンの番号と「途中」を出す", () => {
   const running = { state: "running", finishedAt: null, replayBundle: { ...BUNDLE, rev: 1 } };
   assert.equal(isPartialBundle(running), true);
   assert.equal(replayBundleText(running, REPLAYWEB), "ReplayWeb.page r1（途中）↗");
   assert.equal(replayBundleText(running, CAPTURE_PLAYER), "Web Capture r1（途中）↗");
 });
 
-test("終わった行は、版を書いた時刻が終わった時刻より前なら途中で、同じか後なら完成した版", () => {
+test("終わった行は、バージョンを書いた時刻が終わった時刻より前なら途中で、同じか後なら完成したバージョン", () => {
   assert.equal(isPartialBundle(ended(beforeEnd)), true);
   assert.equal(replayBundleText(ended(beforeEnd), REPLAYWEB), `ReplayWeb.page r${String(BUNDLE.rev)}（途中）↗`);
   assert.equal(isPartialBundle(ended(afterEnd)), false);
@@ -265,35 +265,35 @@ test("失敗で終わった行も、同じ決まりで途中かを言う", () =>
   assert.equal(isPartialBundle({ ...ended(afterEnd), state: "failed" }), false);
 });
 
-test("開ける版が無い行は、途中と言わない（link を出さない）", () => {
+test("開けるバージョンが無い行は、途中と言わない（link を出さない）", () => {
   for (const replayBundle of [null, undefined, NEVER_WRITTEN]) {
     assert.equal(isPartialBundle(ended(replayBundle)), false);
     assert.equal(isPartialBundle({ state: "running", finishedAt: null, replayBundle }), false);
   }
 });
 
-test("次の版を書けなかった行は、前の版を途中の版として開く", () => {
+test("次のバージョンを書けなかった行は、前のバージョンを途中のバージョンとして開く", () => {
   const failedNext = ended({ ...beforeEnd, error: "could not write r3 to the store: socket hang up" });
   assert.equal(isPartialBundle(failedNext), true);
   assert.equal(sourceOf(replayBundleHref(ORIGIN, failedNext.replayBundle)), `/wacz/org/acme/crawls/${CRAWL}/r2/replay.json`);
 });
 
-test("終わった行は、最後の版が見えるまで待つ。版が古いか、まだ無いときだけ", () => {
-  assert.equal(awaitsFinalBundle(ended(beforeEnd), SOON), true, "版が古い");
-  assert.equal(awaitsFinalBundle(ended(null), SOON), true, "1 段だけのクロールは、最初の版がまだ無い");
-  assert.equal(awaitsFinalBundle(ended(afterEnd), SOON), false, "最後の版が見えた");
+test("終わった行は、最後のバージョンが見えるまで待つ。バージョンが古いか、まだ無いときだけ", () => {
+  assert.equal(awaitsFinalBundle(ended(beforeEnd), SOON), true, "バージョンが古い");
+  assert.equal(awaitsFinalBundle(ended(null), SOON), true, "1 段だけのクロールは、最初のバージョンがまだ無い");
+  assert.equal(awaitsFinalBundle(ended(afterEnd), SOON), false, "最後のバージョンが見えた");
 });
 
-test("走行中の行は、最後の版を待つ行に数えない（別に速く引いている）", () => {
+test("走行中の行は、最後のバージョンを待つ行に数えない（別に速く引いている）", () => {
   assert.equal(awaitsFinalBundle({ state: "running", finishedAt: null, replayBundle: BUNDLE }, SOON), false);
 });
 
 test("capture-ledger が書けなかったと言っている行は、待たない", () => {
   assert.equal(awaitsFinalBundle(ended(NEVER_WRITTEN), SOON), false, "1 度も書けなかった");
-  assert.equal(awaitsFinalBundle(ended({ ...beforeEnd, error: "socket hang up" }), SOON), false, "次の版を書けなかった");
+  assert.equal(awaitsFinalBundle(ended({ ...beforeEnd, error: "socket hang up" }), SOON), false, "次のバージョンを書けなかった");
 });
 
-test("終わってから 1 分を過ぎた行は、待たない（来ない版を速く引き続けない）", () => {
+test("終わってから 1 分を過ぎた行は、待たない（来ないバージョンを速く引き続けない）", () => {
   const end = Date.parse(FINISHED);
   assert.equal(awaitsFinalBundle(ended(beforeEnd), end + 59_999), true);
   assert.equal(awaitsFinalBundle(ended(beforeEnd), end + 60_000), false);
@@ -307,12 +307,12 @@ test("終わった時刻の読めない行は、待たない", () => {
 
 // ── 英語の字（CAPTURE-294）。再生の名前（ReplayWeb.page・Web Capture）は訳さない ───────────────
 
-test("英語: 途中の版の link の字と、添える説明（説明は、引くときの言語で引く）", () => {
+test("英語: 途中のバージョンの link の字と、添える説明（説明は、引くときの言語で引く）", () => {
   const running = { state: "running", finishedAt: null, replayBundle: { ...BUNDLE, rev: 1 } };
   assert.equal(inEnglish(() => replayBundleText(running, REPLAYWEB)), "ReplayWeb.page r1 (mid-crawl) ↗");
   assert.equal(inEnglish(() => replayBundleText(running, CAPTURE_PLAYER)), "Web Capture r1 (mid-crawl) ↗");
   assert.equal(inEnglish(() => replayBundleText(ended(afterEnd), REPLAYWEB)), "ReplayWeb.page ↗");
-  assert.equal(partialBundleNote(), "走行中に書いた途中の版です。まだ入っていないページは Not Found になります");
+  assert.equal(partialBundleNote(), "走行中に書いた途中のバージョンです。まだ入っていないページは Not Found になります");
   assert.equal(
     inEnglish(() => partialBundleNote()),
     "A mid-crawl version, written while the crawl was running. Pages not in it yet come up as Not Found",
@@ -333,31 +333,31 @@ test("英語: 合本を書けなかった理由。capture-ledger の文は訳さ
 /** 署名の 3 欄を足した合本（capture-ledger v0.74.0 から。CAPTURE-78）。 */
 const signedBundle = (signedRev, signError = null) => ({ ...BUNDLE, signedRev, digestKey: signedRev === null ? null : `org/acme/crawls/${CRAWL}/r${String(signedRev)}/replay-digest.json`, signError });
 const NOT_INSPECTED = "not signed: 1 archive(s) of the crawl are not inspected yet, so r2 may not hold every WACZ of it (rebuild once they can be read)";
-/** 終わったクロールの行。指す版（BUNDLE.builtAt）は終わった後に書いた最後の版。 */
+/** 終わったクロールの行。指すバージョン（BUNDLE.builtAt）は終わった後に書いた最後のバージョン。 */
 const done = (replayBundle) => ({ state: "succeeded", finishedAt: "2026-10-12T08:41:00.000Z", replayBundle });
 /** 走行中の行。 */
 const running = (replayBundle) => ({ state: "running", replayBundle });
 
 test("合本の署名: 状態を字で見分ける。capture-ledger の理由は言い換えない", () => {
-  // いまの版に署名が在る
+  // いまのバージョンに署名が在る
   assert.deepEqual(replayBundleSignature(done(signedBundle(2))), {
     state: "signed",
     kind: "ok",
     text: "合本 r2 に署名があります（capture-ledger が署名して検めた replay-digest.json）",
   });
-  // 前の版までしか無い（指す版に署名しなかった訳: 理由・途中の版・分からない）
+  // 前のバージョンまでしか無い（指すバージョンに署名しなかった訳: 理由・途中のバージョン・分からない）
   assert.deepEqual(replayBundleSignature(done(signedBundle(1, NOT_INSPECTED))), {
     state: "older",
     kind: "warn",
-    text: `署名があるのは前の版 r1 までです。r2 には署名がありません（理由: ${NOT_INSPECTED}）`,
+    text: `署名があるのは前のバージョン r1 までです。r2 には署名がありません（理由: ${NOT_INSPECTED}）`,
   });
   assert.equal(
     replayBundleSignature(running(signedBundle(1))).text,
-    "署名があるのは前の版 r1 までです。r2 には署名がありません（途中の版には署名しません）",
+    "署名があるのは前のバージョン r1 までです。r2 には署名がありません（途中のバージョンには署名しません）",
   );
   assert.equal(
     replayBundleSignature(done(signedBundle(1))).text,
-    "署名があるのは前の版 r1 までです。r2 には署名がありません（署名の設定の無い配備か、署名が入る前に書いた版です）",
+    "署名があるのは前のバージョン r1 までです。r2 には署名がありません（署名の設定の無い配備か、署名が入る前に書いたバージョンです）",
   );
   // 終わったのに無い
   assert.deepEqual(replayBundleSignature(done(signedBundle(null, "signature does not cover this hash"))), {
@@ -365,19 +365,19 @@ test("合本の署名: 状態を字で見分ける。capture-ledger の理由は
     kind: "warn",
     text: "終わったのに、合本に署名がありません: signature does not cover this hash",
   });
-  // 署名する時でない: 途中の版（走行中・終わった直後で最後の版がまだ届いていない）
+  // 署名する時でない: 途中のバージョン（走行中・終わった直後で最後のバージョンがまだ届いていない）
   assert.deepEqual(replayBundleSignature(running(signedBundle(null))), {
     state: "partial",
     kind: "muted",
-    text: "途中の版 r2 には署名しません（capture-ledger が署名するのは、クロールが終わった後に書く版だけです）",
+    text: "途中のバージョン r2 には署名しません（capture-ledger が署名するのは、クロールが終わった後に書くバージョンだけです）",
   });
   const lastNotYet = { ...done(signedBundle(null)), finishedAt: "2026-10-12T08:42:00.000Z" };
   assert.equal(replayBundleSignature(lastNotYet).state, "partial");
-  // 終わった後の版で署名も理由も無い: 署名の設定の無い配備か、署名が入る前に書いた版（言い切らない）
+  // 終わった後のバージョンで署名も理由も無い: 署名の設定の無い配備か、署名が入る前に書いたバージョン（言い切らない）
   assert.deepEqual(replayBundleSignature(done(signedBundle(null))), {
     state: "unsigned",
     kind: "muted",
-    text: "この版 r2 に署名はありません（署名の設定の無い配備か、署名が入る前に書いた版です）",
+    text: "このバージョン r2 に署名はありません（署名の設定の無い配備か、署名が入る前に書いたバージョンです）",
   });
   assert.equal(replayBundleSignature({ ...done(signedBundle(null)), state: "failed" }).state, "unsigned");
 });
@@ -416,7 +416,7 @@ test("英語: 合本の署名の状態", () => {
 // ── 合本を 1 つの WACZ に包んで落とす（CAPTURE-33）──────────────────────────
 const PACK_CRAWL = { crawlId: "3f2a1b2c-0000-4000-8000-000000000033", replayBundle: { key: "org/acme/crawls/x/r4/replay.json", rev: 4 } };
 
-test("落とす行き先は workbench の中継で、版を今指す版に固める", () => {
+test("落とす行き先は workbench の中継で、バージョンを今指すバージョンに固める", () => {
   assert.deepEqual(packOf({ ...PACK_CRAWL, waczCount: 30 }), {
     href: "/api/crawls/3f2a1b2c-0000-4000-8000-000000000033/replay-bundle/wacz?rev=4",
     kind: "ok",

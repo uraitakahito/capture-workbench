@@ -1,7 +1,7 @@
 name: vendor
 
 # public/vendor/ (shiki.js・intl-messageformat.js と、束ごとの license の一覧) が、highlighter/ の lockfile から作り直した物と
-# 1 バイトも違わないことを見る。手で直した・作り直し忘れた・別の版から作った、のどれでも赤になる。
+# 1 バイトも違わないことを見る。手で直した・作り直し忘れた・別のバージョンから作った、のどれでも赤になる。
 # npm ci が要るので、install しない ci.yml とは分ける (docs-site の site.yml と同じ判断)。
 
 on:
@@ -28,9 +28,9 @@ jobs:
           cache: npm
           cache-dependency-path: highlighter/package-lock.json
 
-      # highlighter/package-lock.json に、公開から 72 時間に満たない版が無いか（CAPTURE-519）。npm ci は lock の版を照らさないので、入れる前に見る。
+      # highlighter/package-lock.json に、公開から 72 時間に満たないバージョンが無いか（CAPTURE-519）。npm ci は lock のバージョンを照らさないので、入れる前に見る。
       # 中身は capture-scripts の .github/actions/npm-lock-age（node の組み込みだけ・registry に届かなければ落ちる）。
-      - name: npm の lock に 72 時間未満の版が無いか
+      - name: npm の lock に 72 時間未満のバージョンが無いか
         uses: uraitakahito/capture-scripts/.github/actions/npm-lock-age@8ef6abd0257aba304a3fc007cb6806fc83c05a10 # main
         with:
           lockfiles: highlighter/package-lock.json

@@ -18,7 +18,7 @@ const licenseText = (name) => {
  * 作る束。1 行が 1 つの束で、`public/vendor/<out>.js` と `public/vendor/<out>.LICENSES.txt` になる。
  *
  *   - `entry`: 束ねる入口（このフォルダのファイル）
- *   - `lead`: 見出しに版を書く package
+ *   - `lead`: 見出しにバージョンを書く package
  *   - `allow`: MIT のほかに、**名指しで**同梱を許す package と license。同梱してよいかは人が決める ——
  *     ここに無い組み合わせが混ざったら止まる。`intl-messageformat` の BSD-3-Clause は、文言の辞書を
  *     ICU MessageFormat で読むために許した（Jira CAPTURE-294）

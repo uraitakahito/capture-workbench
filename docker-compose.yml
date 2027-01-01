@@ -8,7 +8,7 @@
 #   (sandbox/fake-ledger.mjs)。何を見せるかは sandbox/scenario.json が決める
 # - sandbox-validator: 本物の daemon。image は、隣の ../wacz-validator の Dockerfile の daemon の段から
 #   `npm run sandbox:build` が建てる (`npm run sandbox` は、無いときだけ建てる)。
-#   版は checkout 次第で、更新したら `npm run sandbox:build`
+#   バージョンは checkout 次第で、更新したら `npm run sandbox:build`
 #
 # daemon をここの `build:` で建てないのは、container-compose 1.2.0 が `build.target` を無視して
 # 最後の段 (1 回きりの CLI) を建てるから —— 起こすと `missing required argument 'source'` で止まる。

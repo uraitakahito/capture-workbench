@@ -36,7 +36,7 @@ const atOf = (d) =>
  *
  * - `{ kind: "errors", typescript, rows }` —— 誤りがある。`rows` の `script` は誤りの在るスクリプトの id
  *   （受け皿の型や lib の誤りは無く、`where` が file）
- * - `{ kind: "clean", typescript }` —— いまの組み合わせは型を通る（ts-compile-service の版が変わったときなど）
+ * - `{ kind: "clean", typescript }` —— いまの組み合わせは型を通る（ts-compile-service のバージョンが変わったときなど）
  * - `{ kind: "trouble", text }` —— 取り直せなかった。text は 1 行で出す
  */
 export const diagnosisOf = (status, body) => {
@@ -81,7 +81,7 @@ const spentOf = (body) => {
 };
 
 /**
- * 直し方の答え（`POST …/fix`）の 1 行。200 は直した版が描けるので `kind: "ok"`、ほかは capture-ledger の句（辞書に在れば訳す）。
+ * 直し方の答え（`POST …/fix`）の 1 行。200 は直したバージョンが描けるので `kind: "ok"`、ほかは capture-ledger の句（辞書に在れば訳す）。
  * 上限（429）は、この月に使った額と上限を添える。
  */
 export const fixAnswer = (status, body) => {
@@ -122,7 +122,7 @@ export const noteText = (note) =>
 
 /**
  * 直しの差分（`edits` = 置き換えた範囲ごとの `before` と `after`）を、描く行にする。消した行は元の行番号、
- * 足した行は直した版の行番号で数える（前の範囲で増えた・減った行の数を足して）。
+ * 足した行は直したバージョンの行番号で数える（前の範囲で増えた・減った行の数を足して）。
  */
 export const diffOf = (edits) => {
   let shift = 0;

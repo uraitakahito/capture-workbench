@@ -20,7 +20,7 @@
  *      撮る道具) が、撮ったときから変わっていない
  *
  *   8. Archify の図: 原稿の印 `<figure data-archify="<名>"></figure>` ごとに docs-site/src/figures/<名>.svg が在り、
- *      SVG の注の hash が元 (下書き `<名>.draft` と位置を直した `<名>.json`) の今の hash と同じで、注の Archify の版が
+ *      SVG の注の hash が元 (下書き `<名>.draft` と位置を直した `<名>.json`) の今の hash と同じで、注の Archify のバージョンが
  *      .archify-version と同じで、印のすぐ下に読み上げの段落 (`<p class="sr-only">図: …` / `Figure: …`) が在る。
  *      build した後なら、ページの図の数が印の数と同じ。どの印も指さない SVG・どの SVG の元でもない file も赤
  *   9. build したどのページにも、capture-deck に移行中の案内の帯 (docs-site/src/routeData.ts) が在る
@@ -251,9 +251,12 @@ const SHOTS = resolve(ROOT, SHOTS_REL);
 // 2026-12-26 に全部の枠を 443 → 451 KB（CAPTURE-475 の段 2 で、撮った時の robots.txt の全文の絵 crawl-robots-txt 6.1 KB を
 // 足し、当たった行に「robots.txt を開く」が付いて crawl-robots が 19.4 → 21.2 KB になり、全部で 450.2 KB になったとき。同じ
 // 「増えた分を KB に切り上げて上げる・1 枚の枠は上げない」に従った）。
+// 2027-01-02 に全部の枠を 451 → 452 KB（CAPTURE-620 で、画面の「版」を「バージョン」にして字が伸び、start-read・
+// script-read・schedules の 3 枚が替わって、全部で 451.5 KB になったとき。同じ「増えた分を KB に切り上げて上げる・
+// 1 枚の枠は上げない」に従った）。
 // 上の「全部で …」と 1 枚ごとの KB は、どれもその回の値で、後の撮り直しで変わる（枠を上げない撮り直しは、ここに書かない）。
 // 今の合計は、site:check が最後の行（「絵 N 枚で … KB」）に出す。
-const BUDGET = { one: 39 * 1024, all: 451 * 1024 };
+const BUDGET = { one: 39 * 1024, all: 452 * 1024 };
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const manifest = JSON.parse(readFileSync(join(SHOTS, "shots.json"), "utf8"));
 const isShot = (name) => Object.hasOwn(manifest.shots, name);
@@ -366,7 +369,7 @@ for (const [locale, f] of [...en.map((f) => ["", f]), ...ja.map((f) => ["ja/", f
       problems.push(`${svgRel}: 元 (${names.join(" ")}) が SVG を描いた後に変わった (roster figure svg で描き直す)`);
     if (version !== archifyTag)
       problems.push(
-        `${svgRel}: Archify の版 (${version ?? "無し"}) が .archify-version (${archifyTag ?? "無し"}) と違う (roster figure svg で描き直す)`,
+        `${svgRel}: Archify のバージョン (${version ?? "無し"}) が .archify-version (${archifyTag ?? "無し"}) と違う (roster figure svg で描き直す)`,
       );
   }
   // build した後 (site:check) なら、埋めた図の数を印の数と比べる。plugin が黙って埋めなかった図を止める

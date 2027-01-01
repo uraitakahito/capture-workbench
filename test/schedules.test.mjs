@@ -193,11 +193,11 @@ test("回の時刻・遅れ・欠け", () => {
   assert.equal(runMissed({ ...RUN, scheduleMissed: 3 }), "欠け 3");
 });
 
-test("撮り方の字は、新しい版が出ていれば添える", () => {
+test("撮り方の字は、新しいバージョンが出ていれば添える", () => {
   assert.equal(scriptsText(schedule()), "autoscroll@2");
   assert.equal(
     scriptsText(schedule({ scripts: [{ id: "a", version: 1, latest: 3 }, { id: "inline-b", version: 1, latest: null }] })),
-    "a@1（新しい版 3）・inline-b@1",
+    "a@1（新しいバージョン 3）・inline-b@1",
   );
   assert.equal(scriptsText(schedule({ scripts: [] })), "走らせない");
 });

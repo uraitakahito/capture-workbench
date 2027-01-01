@@ -453,7 +453,7 @@ test("index.html を配る所の決め: 画面の path には index.html、サ�
 // ── 合本を 1 つの WACZ に包んで落とす中継（CAPTURE-33）──────────────────────
 const CRAWL = "3f2a1b2c-0000-4000-8000-000000000033";
 
-test("1 つの WACZ を落とす形は、36 字の id と、在れば数字の版 (rev) だけ", () => {
+test("1 つの WACZ を落とす形は、36 字の id と、在れば数字のバージョン (rev) だけ", () => {
   assert.equal(isPackRoute(`/api/crawls/${CRAWL}/replay-bundle/wacz`), true);
   assert.equal(isPackRoute(`/api/crawls/${CRAWL}/replay-bundle/wacz?rev=3`), true);
   for (const url of [

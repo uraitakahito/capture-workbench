@@ -481,9 +481,9 @@ test("robots.txt の例外の句は、どれも 2 つの辞書に訳が在る（
     assert.notEqual(errorText({ error: phrase }), phrase, phrase);
     assert.notEqual(inEnglish(() => errorText({ error: phrase })), phrase, phrase);
   }
-  // 字の中の <版> は、タグと読ませない（辞書の文では ' で囲む）
+  // 字の中の <バージョン> は、タグと読ませない（辞書の文では ' で囲む）
   const form = "userAgent must be BrowserHive/<version>, optionally followed by (+https://…) naming a page that describes it";
-  assert.equal(errorText({ error: form }), "名乗る User-Agent は BrowserHive/<版> で、後ろに書けるのは説明のページを指す (+https://…) だけです");
+  assert.equal(errorText({ error: form }), "名乗る User-Agent は BrowserHive/<バージョン> で、後ろに書けるのは説明のページを指す (+https://…) だけです");
   assert.equal(
     inEnglish(() => errorText({ error: form })),
     "The User-Agent must be BrowserHive/<version>, optionally followed by (+https://…) naming a page that describes it",

@@ -506,7 +506,7 @@ tr.detail .vals td {
   vertical-align: top;
 }
 
-/* 使ったシークレット: 名前・Windmill の path・確かめた版（走らせたものと同じ並べ方） */
+/* 使ったシークレット: 名前・Windmill の path・確かめたバージョン（走らせたものと同じ並べ方） */
 tr.detail .secrets {
   margin: 0 0 6px;
   padding-left: 1.2em;
@@ -781,7 +781,7 @@ td .pack {
   font-size: 12px;
 }
 
-/* 途中の版を開く再生の link（CAPTURE-114）。状態の「打ち切り」と同じ警告の色で、完成した版の link と分ける */
+/* 途中のバージョンを開く再生の link（CAPTURE-114）。状態の「打ち切り」と同じ警告の色で、完成したバージョンの link と分ける */
 a.partial {
   color: var(--run);
 }

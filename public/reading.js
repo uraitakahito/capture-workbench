@@ -5,7 +5,7 @@
  * 両方が読むので、写しが腐ることがない。import は隣の `./i18n.js` だけ（`/format.js` のような根からの path は、
  * node では fs の根になる）。読み込んだときに DOM に触らず、字も作らない（字は、呼ばれたときに辞書から引く）。
  *
- * 読む物は 2 種類: capture script の 1 版（`GET /api/capture-scripts/:id/versions/:version`）と、受け皿 `__bh` の型
+ * 読む物は 2 種類: capture script の 1 つのバージョン（`GET /api/capture-scripts/:id/versions/:version`）と、受け皿 `__bh` の型
  * （`GET /api/host-types`）。どちらも JS にする前の TypeScript で、走った JS（アーカイブの
  * `behaviors/custom.jsonl`。遷移の前に走る物は `preload/scripts.jsonl`）とは行が合わない。
  */
@@ -17,8 +17,8 @@ export const TYPES_HREF = "/capture-scripts/types/host.d.ts";
 const num = (s) => (s === undefined ? undefined : Number(s));
 
 /**
- * 読む物の URL。版を省けば「いま既定で走る版」。`sha` は「このクロールが走らせた物」の sha256 の頭で、
- * クロールの「読む」だけが付ける —— 版の番号は、消して足し直すと別の中身に使い回される。
+ * 読む物の URL。バージョンを省けば「いま既定で走るバージョン」。`sha` は「このクロールが走らせた物」の sha256 の頭で、
+ * クロールの「読む」だけが付ける —— バージョンの番号は、消して足し直すと別の中身に使い回される。
  * `id` を省けば受け皿の型。
  */
 export const readingHref = ({ id, version, sha, line }) =>
@@ -30,7 +30,7 @@ export const readingHref = ({ id, version, sha, line }) =>
   (line === undefined ? "" : `:${String(line)}`);
 
 /**
- * `/capture-scripts/<id>[@<版>[~<sha の頭>]][:<行>]` と `/capture-scripts/types/host.d.ts[:<行>]` を読む（古い住所 `/scripts/…`
+ * `/capture-scripts/<id>[@<バージョン>[~<sha の頭>]][:<行>]` と `/capture-scripts/types/host.d.ts[:<行>]` を読む（古い住所 `/scripts/…`
  * は、画面が先に `renamedPath` で置き換える）。
  * 合わなければ undefined。型は `{ line }` だけ（`id` が無い）。
  */
@@ -68,7 +68,7 @@ export const metaOf = (doc) => [
   t("scripts.meta.bytes", { n: doc.bytes }),
   `sha256 ${doc.sha256.slice(0, 12)}…`,
   t("scripts.meta.imported", { date: new Date(doc.createdAt).toLocaleDateString("sv-SE") }),
-  // 中身をアーカイブに残さない版（CAPTURE-74）。残す版と、欄を持たない受け皿の型・古い capture-ledger では何も言わない
+  // 中身をアーカイブに残さないバージョン（CAPTURE-74）。残すバージョンと、欄を持たない受け皿の型・古い capture-ledger では何も言わない
   ...(doc.archive === "digest" ? [t("common.hiddenSource")] : []),
 ];
 
@@ -103,7 +103,7 @@ export const scriptsDenied = (status, body) =>
   status === 200 && typeof body?.canSubmit === "boolean" ? !body.canSubmit : undefined;
 
 /**
- * その id で既定の顔ぶれに入る版。`latest` は `GET /api/capture-scripts` の答え（id ごとに 1 行。既定に入らない id も
+ * その id で既定の顔ぶれに入るバージョン。`latest` は `GET /api/capture-scripts` の答え（id ごとに 1 行。既定に入らない id も
  * `enabled: false` で載る）。既定に入らない id と、載っていない id は undefined。
  */
 export const defaultVersionOf = (latest, id) => {
@@ -112,8 +112,8 @@ export const defaultVersionOf = (latest, id) => {
 };
 
 /**
- * この版と既定の顔ぶれの関係。`defaultVersion` は `defaultVersionOf` の答え（既定に入らない id なら
- * undefined）。無効な版は、名指せば走るが、既定では走らない。サイト用の capture scripts（対象サイトのある版）が既定で
+ * このバージョンと既定の顔ぶれの関係。`defaultVersion` は `defaultVersionOf` の答え（既定に入らない id なら
+ * undefined）。無効なバージョンは、名指せば走るが、既定では走らない。サイト用の capture scripts（対象サイトのあるバージョン）が既定で
  * 走るのは、起点のどれかが対象サイトのホストにあるときだけ。
  */
 export const standingOf = (doc, defaultVersion) => {

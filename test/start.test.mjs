@@ -456,7 +456,7 @@ test("隠していた物を欄に戻して始めれば、また archive: digest 
   assert.equal(again({}), undefined);
 });
 
-test("隠す版を下敷きにするとチェックが入り、残す版では、先に入れたチェックを消さない", () => {
+test("隠すバージョンを下敷きにするとチェックが入り、残すバージョンでは、先に入れたチェックを消さない", () => {
   assert.equal(hiddenAfterTemplate({ archive: "digest" }, false), true);
   assert.equal(hiddenAfterTemplate({ archive: "source" }, false), false);
   assert.equal(hiddenAfterTemplate({ archive: "source" }, true), true);

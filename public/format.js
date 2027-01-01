@@ -135,10 +135,10 @@ export const forgetMissing = (map, ids) => {
 /**
  * 報告がどの条件で作られたか —— どの build の検証器が、どの profile で見たか。
  *
- * **版は workbench が決めない。** daemon が報告に書いた `validatorVersion` をそのまま出す
- * （wacz-validator v0.31.0 からはタグの版。それより前の build は `0.0.0` と書く）。
+ * **バージョンは workbench が決めない。** daemon が報告に書いた `validatorVersion` をそのまま出す
+ * （wacz-validator v0.31.0 からはタグのバージョン。それより前の build は `0.0.0` と書く）。
  * workbench の検証を受ける daemon は自分では建て直らないので、古いまま動いていれば、
- * ここに出る版で分かる（capture-ledger の dev:status も、checkout と比べて言う）。
+ * ここに出るバージョンで分かる（capture-ledger の dev:status も、checkout と比べて言う）。
  */
 export const judgedUnder = (report) => [
   `wacz-validator ${report.validatorVersion}`,

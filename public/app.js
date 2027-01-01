@@ -727,7 +727,7 @@ const packElement = (crawl) => {
     t("crawls.pack.title", { n: pack.count ?? "?" }),
     ...(pack.kind === "slow" ? [t("crawls.pack.slow", { n: pack.count })] : []),
   ].join("\n");
-  // 途中の版を包む時は、再生の link と同じ警告の色と説明（その版に入っていないページは、落とした file にも無い）
+  // 途中のバージョンを包む時は、再生の link と同じ警告の色と説明（そのバージョンに入っていないページは、落とした file にも無い）
   if (isPartialBundle(crawl)) {
     a.classList.add("partial");
     a.title += `\n${partialBundleNote()}`;
@@ -745,7 +745,7 @@ const packElement = (crawl) => {
   return wrap;
 };
 
-/** クロールの合本を開く link。途中の版なら、警告の色と説明を付ける（字は呼び手が決める）。 */
+/** クロールの合本を開く link。途中のバージョンなら、警告の色と説明を付ける（字は呼び手が決める）。 */
 const bundleLink = (href, text, crawl) => {
   const a = link(href, text);
   if (isPartialBundle(crawl)) {
@@ -890,7 +890,7 @@ const diffBoxOf = (edits) => {
 
 /**
  * 「直し方を訊く」と、訊いた答え。**押したときだけ Claude を呼ぶ**（型の誤りの表は呼ばずに出る）。capture-ledger が返すのは
- * 型の検査に通った直しだけで、理由・差分・回数と費用を出し、「直した版を欄に戻す」で新しいクロールの画面へ渡す。
+ * 型の検査に通った直しだけで、理由・差分・回数と費用を出し、「直したバージョンを欄に戻す」で新しいクロールの画面へ渡す。
  */
 const fixOf = (crawlId, script) => {
   const name = script.inline.name;
@@ -951,7 +951,7 @@ const askFix = async (crawlId, name) => {
 };
 
 /**
- * 走らせたもの。**並びが実行順。** 登録済みの capture scripts は版を、そのクロール専用の物は「このクロール専用」と出す ——
+ * 走らせたもの。**並びが実行順。** 登録済みの capture scripts はバージョンを、そのクロール専用の物は「このクロール専用」と出す ——
  * そのクロール専用の物にだけ、capture-ledger は頼まれた要素（`inline`）を返す。サイト用の capture scripts には対象サイトを添える。
  */
 const ranOf = (one) => {
@@ -979,7 +979,7 @@ const ranOf = (one) => {
       // 型の誤りの在る「このクロール専用の script」には、直し方を訊く道も（押したときだけ Claude を呼ぶ）
       if (hasErrorsIn(one.diagnosed, script.id)) item.append(...fixOf(one.crawlId, script));
     } else {
-      // 走った版を読む。番号は使い回されうるので sha256 の頭も渡し、読む所が食い違いを言う
+      // 走ったバージョンを読む。番号は使い回されうるので sha256 の頭も渡し、読む所が食い違いを言う
       const read = tag("a", t("crawls.detail.read"));
       read.href = screenHref(readingHref({ id: script.id, version: script.version, sha: script.sha256.slice(0, 12) }));
       item.append(read);
@@ -1354,10 +1354,10 @@ const restoreScroll = () => {
  * 作り直すと流した位置と絞り込みが消える。読めなければ 1 行で言う（capture-ledger が古ければエンドポイントが無い）。
  *
  * 結末の後ろの再生の link は、そのページをクロールの合本の中で開く。合本は詳しい所（`/api/crawls/:id`。ページと
- * 一緒に引く）が指す版で、ページの WACZ がその版に入っている行にだけ出す（`public/players.js` の `replayBundleHref`。
- * 2 つを引く間に capture-ledger が次の版を書いても、指す版に無いページを開かせない）。**列は足さない** —— 出るのはふつう
+ * 一緒に引く）が指すバージョンで、ページの WACZ がそのバージョンに入っている行にだけ出す（`public/players.js` の `replayBundleHref`。
+ * 2 つを引く間に capture-ledger が次のバージョンを書いても、指すバージョンに無いページを開かせない）。**列は足さない** —— 出るのはふつう
  * 撮れたページ（結末が `captured` の 1 語）で、結末の列の幅の中に収まる。列を足すと表が広がり、docs の画面の絵
- * （本文の幅）に収まらなかった（2026-11-05 に測った）。同じ理由で、途中の版でも字は増やさず、色と説明だけを付ける。
+ * （本文の幅）に収まらなかった（2026-11-05 に測った）。同じ理由で、途中のバージョンでも字は増やさず、色と説明だけを付ける。
  *
  * 撮った時の絵（capture-ledger の行の `screenshot`。CAPTURE-432）も列を足さず、URL の欄の中の左に出す。URL はその右で、
  * 2 行にする（1 行のままでは、絵の分だけ表が docs の絵の幅を超えた）。上下は一覧と逆で、上が path と query、下が origin
@@ -1513,7 +1513,7 @@ const diagnosedOf = async (crawlId, detail) => {
 /**
  * 1 本の詳しい所。**失敗の文が先** —— compile の段で落ちたクロールは 1 枚も撮っていないので
  * failures が空で、それだけを出すと「取れなかったページはありません」と、成功のように読める。
- * 次が合本を書けなかった理由。合本はクロールを止めない派生物なので warn の色で、再生の link が無い（前の版を開く）
+ * 次が合本を書けなかった理由。合本はクロールを止めない派生物なので warn の色で、再生の link が無い（前のバージョンを開く）
  * 訳をここで言う。capture-ledger の文は言い換えない（capture-ledger が自分で書いた失敗の文は、頼みの言語で届く。`ask`）。
  */
 const detailOf = (one) => {
@@ -1536,7 +1536,7 @@ const detailOf = (one) => {
       ? []
       : [tag("p", t("crawls.detail.error", { error: phraseText("crawls.reason", one.error) }), "state bad pre")]),
     ...(bundleFailure === undefined ? [] : [tag("p", bundleFailure, "state warn pre")]),
-    // 合本の署名（CAPTURE-78）。書けた版が無ければ出さない
+    // 合本の署名（CAPTURE-78）。書けたバージョンが無ければ出さない
     ...(signature === undefined ? [] : [tag("p", signature.text, `state ${signature.kind} pre signature`)]),
     ...typeErrorsOf(one),
     // 誰が・どこから始めたか（CAPTURE-450）。1 本の答えが持たなければ（古い capture-ledger）出さない
@@ -1628,7 +1628,7 @@ const refreshOpened = () => {
       one === undefined ||
       one instanceof Error ||
       (crawl ?? one).state === "running" ||
-      // 一覧の外の行は一覧の引き直しで新しくならないので、合本の最後の版を待つ間も引く（一覧の行と同じく）
+      // 一覧の外の行は一覧の引き直しで新しくならないので、合本の最後のバージョンを待つ間も引く（一覧の行と同じく）
       (crawl === undefined && awaitsFinalBundle(one)) ||
       (crawl !== undefined && one.state !== crawl.state);
     if (stale) void loadDetail(crawlId);
@@ -1920,7 +1920,7 @@ const pickedOf = (script) => chosen.get(script.id) ?? script.enabled;
  */
 const values = new Map();
 
-/** 最後に描いたチェックの形（id と版と対象サイトと、既定に入るか、宣言した値）。同じなら描き直さない。 */
+/** 最後に描いたチェックの形（id とバージョンと対象サイトと、既定に入るか、宣言した値）。同じなら描き直さない。 */
 let catalogKey;
 
 /** 畳む組の見出し（`start.js` の `pickGroupsOf` の key → 字）。鍵は名指す（check:i18n が組み立てた鍵を止める）。 */
@@ -2019,7 +2019,7 @@ const removeFromRun = (script) => {
  * 引くので、毎回作り直すと、押そうとしているチェックが手の下で入れ替わる。置き場（勧めか組か）と付け外しは `syncPicks`。
  */
 const drawPicks = (scripts) => {
-  // 宣言した値（params）と分類（category）も鍵に入れる —— 版が同じでも宣言や分類が変われば描き直す（分類は id の性質で、版を足さずに変わる）
+  // 宣言した値（params）と分類（category）も鍵に入れる —— バージョンが同じでも宣言や分類が変われば描き直す（分類は id の性質で、バージョンを足さずに変わる）
   const key = scripts
     .map(
       (s) =>
@@ -2041,7 +2041,7 @@ const drawPicks = (scripts) => {
     const label = document.createElement("label");
     label.className = "pick";
     const name = () => tag("span", `${script.id} v${String(script.version)}`, "mono");
-    // 中身を読む。ふつうに押せば右の列でこの版を開き、修飾キーなら Capture scripts の画面を別のタブで（data-read の
+    // 中身を読む。ふつうに押せば右の列でこのバージョンを開き、修飾キーなら Capture scripts の画面を別のタブで（data-read の
     // click）。label の中の <a> は、押してもチェックを替えない —— 押せないチェックの横でも読める
     const read = () => {
       const a = tag("a", t("start.scripts.read"), "read");
@@ -2052,7 +2052,7 @@ const drawPicks = (scripts) => {
     const why = script.sites.length === 0 ? undefined : tag("span", "", "why");
     // 既定に入らないスクリプト。チェックは外れた状態で出るが、付ければ走る（capture-ledger は名指しを通す）
     const off = script.enabled ? [] : [tag("span", t("start.scripts.notDefault"), "off")];
-    // 中身をアーカイブに残さない版。登録の時に決まる物で、ここでは替えられない
+    // 中身をアーカイブに残さないバージョン。登録の時に決まる物で、ここでは替えられない
     const hidden = () => (isHidden(script) ? [tag("span", t("common.hiddenSource"), "off")] : []);
     const chip = () => (script.sites.length === 0 ? [] : [siteChip(script.sites)]);
     // 勧めの理由（勧めに置いた時だけ出す）
@@ -2082,7 +2082,7 @@ const drawPicks = (scripts) => {
   $("start-scripts-empty").hidden = scripts.length > 0;
   syncPicks();
   syncStart(); // 行を置くのは drawRunOrder。本文の大きさも登録済みの capture scripts で変わる
-  // 読む窓の版が既定から外れたかもしれない。standing（既定で走る版か）を今の登録済みの capture scripts で言い直す
+  // 読む窓のバージョンが既定から外れたかもしれない。standing（既定で走るバージョンか）を今の登録済みの capture scripts で言い直す
   if (startRead.doc !== undefined && startRead.target.id !== undefined) drawStartReadHead();
 };
 
@@ -2337,8 +2337,8 @@ const putBack = async (crawlId, script) => {
 };
 
 /**
- * このクロール専用の script を新しいクロールの画面の欄に入れ、その画面へ移る。「欄に戻す」と「直した版を欄に戻す」が使う
- * （直した版は、名前と phase を元のまま、source だけを直した物にする）。**起点とスクリプトの選びは触らない。**
+ * このクロール専用の script を新しいクロールの画面の欄に入れ、その画面へ移る。「欄に戻す」と「直したバージョンを欄に戻す」が使う
+ * （直したバージョンは、名前と phase を元のまま、source だけを直した物にする）。**起点とスクリプトの選びは触らない。**
  * 「中身をアーカイブに残さない」も元のクロールのとおりに戻す —— 戻し忘れると、撮り直したアーカイブに中身が残る。
  */
 const intoForm = (script, { phase, source }) => {
@@ -3415,18 +3415,18 @@ $("search").onsubmit = (event) => {
 
 // ── Capture scripts（読む所）──────────────────────────────────────────
 /**
- * 読む所の状態。**取るのは開いたときだけ** —— 一覧（有効な各 id の最新版）は引き直しの答えを使い、版のリンクと
- * 1 版の中身は開いた id の分だけ取る。受け皿の型は画面を最初に開いたとき 1 回で、refresh には入れない
+ * 読む所の状態。**取るのは開いたときだけ** —— 一覧（有効な各 id の最新バージョン）は引き直しの答えを使い、バージョンのリンクと
+ * 1 つのバージョンの中身は開いた id の分だけ取る。受け皿の型は画面を最初に開いたとき 1 回で、refresh には入れない
  * （入れると、型を取り込んでいない capture-ledger で引き直し全体が落ちる）。
  */
 const reading = {
   /** 最後に開いた URL。タブ「Capture scripts」はここへ戻る（WACZ の画面の wacz.href と同じ） */
   href: undefined,
-  /** 開いている物: URL が名指した物（target）と、その中身（doc。版か型） */
+  /** 開いている物: URL が名指した物（target）と、その中身（doc。バージョンか型） */
   open: undefined,
-  /** 1 版の中身。`id@版` で覚え、版の一覧の sha256 と食い違えば取り直す（番号は使い回される） */
+  /** 1 つのバージョンの中身。`id@バージョン` で覚え、バージョンの一覧の sha256 と食い違えば取り直す（番号は使い回される） */
   docs: new Map(),
-  /** 有効な各 id の最新版（GET /api/capture-scripts の最後の答え）。サイト用の capture scripts も対象サイトつきで入る */
+  /** 有効な各 id の最新バージョン（GET /api/capture-scripts の最後の答え）。サイト用の capture scripts も対象サイトつきで入る */
   latest: [],
   /**
    * 一覧を見る権限が無いか（クロールを始められない人。`/api/me` の `canSubmit` から。`scriptsDenied`）。undefined は
@@ -3487,7 +3487,7 @@ const markListed = () => {
 };
 
 /**
- * 一覧（既定で走る版・サイト用の版・既定では走らない版・書くための受け皿の型）。**変わったときだけ描き直す** —— 一覧は
+ * 一覧（既定で走るバージョン・サイト用のバージョン・既定では走らないバージョン・書くための受け皿の型）。**変わったときだけ描き直す** —— 一覧は
  * 走行中なら 2 秒ごとに引くので、毎回作り直すと、押そうとしている項目が手の下で入れ替わる（drawPicks と同じ）。
  */
 const drawReadingList = () => {
@@ -3606,7 +3606,7 @@ IN_CATALOG.lines.addEventListener("click", (event) => {
 // ── 色付け（読む所）──────────────────────────────────────────────
 /**
  * 色を付ける worker。**読む所が初めて色を要るときに 1 つだけ作る**（Shiki の 374 KB を読むのも、そのとき）。
- * 答えは sha256 で覚える —— 同じ版を開き直しても、もう 1 度は訊かない。
+ * 答えは sha256 で覚える —— 同じバージョンを開き直しても、もう 1 度は訊かない。
  */
 const painter = { worker: undefined, broken: undefined, asked: 0, waiting: new Map(), kept: new Map() };
 
@@ -3643,7 +3643,7 @@ const colorsOf = (doc) => {
 /**
  * 描いた行に色を塗る。li はそのまま（押した行と流した位置が動かない）。**1 コマに 8 ms まで** ——
  * 6,061 行を一度に塗ると、span を 1.7 万個組むので画面が 0.3 秒止まる（Chrome 153）。コマの間に
- * 開き直したら、そこでやめる（遅れて届いた別の版の色を、いま描いている行に塗らない）。
+ * 開き直したら、そこでやめる（遅れて届いた別のバージョンの色を、いま描いている行に塗らない）。
  * 行の数が合わなければ塗らない（Shiki の行の分け方が linesOf と違ったとき）。
  */
 const paintLines = (at, lines, stale) => {
@@ -3699,7 +3699,7 @@ const copyButton = (source) => {
 };
 
 /**
- * 見出し: 名前（と版のリンク・サイト用なら対象サイト）・事実の 1 行・ボタンと注記。名前を省くと名前の行を描かない
+ * 見出し: 名前（とバージョンのリンク・サイト用なら対象サイト）・事実の 1 行・ボタンと注記。名前を省くと名前の行を描かない
  * （新しいクロールの読む窓は、タブが名前）。
  */
 const drawReadingHead = (at, { name, chips, sites = [], facts, standing, actions = [], aside }) => {
@@ -3723,7 +3723,7 @@ const drawReadingHead = (at, { name, chips, sites = [], facts, standing, actions
   at.head.replaceChildren(...rows, meta, row);
 };
 
-/** 版のリンク。押すとその版の URL へ（版を替えるのは移動なので、履歴に残す）。 */
+/** バージョンのリンク。押すとそのバージョンの URL へ（バージョンを替えるのは移動なので、履歴に残す）。 */
 const chipsOf = (id, versions, shown, defaultVersion) => {
   const box = document.createElement("span");
   box.className = "rchips";
@@ -3742,7 +3742,7 @@ const chipsOf = (id, versions, shown, defaultVersion) => {
   return box;
 };
 
-/** 1 版の中身。覚えた物の sha256 が版の一覧と違えば（番号が使い回された）取り直す。 */
+/** 1 つのバージョンの中身。覚えた物の sha256 がバージョンの一覧と違えば（番号が使い回された）取り直す。 */
 const docOf = async (id, version, sha256) => {
   const key = `${id}@${String(version)}`;
   const kept = reading.docs.get(key);
@@ -3806,7 +3806,7 @@ const openScript = async (target, stale) => {
     actions: [copyButton(doc.source), button(t("scripts.actions.template"), () => putTemplate(doc))],
     aside: t("scripts.aside.lines"),
   });
-  // URL の sha256 の頭（クロールの「読む」が付ける）が、開いた版と食い違えば言う。本文は出す
+  // URL の sha256 の頭（クロールの「読む」が付ける）が、開いたバージョンと食い違えば言う。本文は出す
   if (target.sha !== undefined && !doc.sha256.startsWith(target.sha)) {
     readingNote(
       IN_CATALOG,
@@ -3881,7 +3881,7 @@ const askReplace = (at, doc, lines) => {
 };
 
 /**
- * スクリプトの 1 版を、このクロール専用の script の欄に写して新しいクロールの画面へ移る。**書きかけを黙って消さない** —— 欄が空で
+ * スクリプトの 1 つのバージョンを、このクロール専用の script の欄に写して新しいクロールの画面へ移る。**書きかけを黙って消さない** —— 欄が空で
  * なければ、置き換えるかを本文の上で訊く（replace は「置き換える」を押したときだけ true。訊くのは at の所）。
  * 入れ方は「欄に戻す」（intoForm）と同じ。
  */
@@ -3930,8 +3930,8 @@ const putTemplate = (doc, { replace = false, at = IN_CATALOG } = {}) => {
 
 // ── 新しいクロールの読む窓 ─────────────────────────────────────────
 /**
- * 新しいクロールの右の列で読んでいる物（スクリプトの 1 版か受け皿の型）。開けるのは 1 つで、別の「読む」で
- * 入れ替わる。target は readingHref の形（版つきのスクリプトの 1 版か、id の無い受け皿の型）。
+ * 新しいクロールの右の列で読んでいる物（スクリプトの 1 つのバージョンか受け皿の型）。開けるのは 1 つで、別の「読む」で
+ * 入れ替わる。target は readingHref の形（バージョンつきのスクリプトか、id の無い受け皿の型）。
  */
 const startRead = { target: undefined, doc: undefined, ticket: 0 };
 const IN_START = placeOf("start-read");
@@ -3980,8 +3980,8 @@ const drawStartReadHead = () => {
 };
 
 /**
- * 右の列で読む。**移らない。** 中身と色は Capture scripts の画面と同じ覚え（docOf は id@版、colorsOf は sha256）を
- * 使うので、同じ版を 2 度は取らない。
+ * 右の列で読む。**移らない。** 中身と色は Capture scripts の画面と同じ覚え（docOf は id@バージョン、colorsOf は sha256）を
+ * 使うので、同じバージョンを 2 度は取らない。
  */
 const readInStart = async (target) => {
   const ticket = ++startRead.ticket;
@@ -4983,7 +4983,7 @@ const drawChangePane = (detail, toc, picked) => {
 };
 
 /**
- * 差分の在る 1 ページの枠を、`pane` の後ろに足す: 足した行と消した行の数（前と今で BrowserHive の版が違えば添える）・
+ * 差分の在る 1 ページの枠を、`pane` の後ろに足す: 足した行と消した行の数（前と今で BrowserHive のバージョンが違えば添える）・
  * 前と今の再生の link・Claude の 1 行・引用（押すと差分の行へ）・差分の行。**変化の画面の右のページと、履歴の画面の
  * 2 本の差分（CAPTURE-462）が、同じこの部品を使う** —— `page` は、どちらの答えも同じ欄（`added`・`removed`・`hunks`・
  * `headline`・`quotes`・`before`・`after`）を持つ。
@@ -5332,7 +5332,7 @@ const drawHistory = () => {
 };
 
 /**
- * 要約の所。要約が在れば添え書き（「Claude の要約（証拠ではない）」・model・版・費用と、Claude の 1 行）、無ければ
+ * 要約の所。要約が在れば添え書き（「Claude の要約（証拠ではない）」・model・バージョン・費用と、Claude の 1 行）、無ければ
  * 「Claude に要約させる」。**押した時だけ Claude を呼ぶ**（capture-ledger を通して。費用が掛かる）。断りは枠の中に出す。
  */
 const historySummaryOf = (change) => {
@@ -7153,7 +7153,7 @@ document.addEventListener("click", (event) => {
  * **走っている間だけ速く引く。** 1 往復 1 クエリなので、写しを持たなくても live に
  * 見える。走っていなければ 30 秒 —— 動いていないときは黙る。
  */
-// 終わった行が最後の合本の版を待つ間も速く引く。30 秒に落とすと、その間ずっと古い版を開く link が残る
+// 終わった行が最後の合本のバージョンを待つ間も速く引く。30 秒に落とすと、その間ずっと古いバージョンを開く link が残る
 const pace = () =>
   [...crawls, ...[...opened.values()].filter((one) => one !== undefined && !(one instanceof Error))].some(
     (c) => c.state === "running" || awaitsFinalBundle(c),

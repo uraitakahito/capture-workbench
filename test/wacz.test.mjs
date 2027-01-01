@@ -99,7 +99,7 @@ test("paramsFor: 検証の profile は送られたときだけ渡し、知らな
   assert.deepEqual(paramsFor("validate", { locale: "en" }), { locale: "en" });
   assert.deepEqual(paramsFor("validate", { locale: "en", profile: "spec" }), { locale: "en", profile: "spec" });
   assert.deepEqual(paramsFor("validate", { locale: "ja", profile: "browserhive" }), { locale: "ja", profile: "browserhive" });
-  // lenient と版つき（browserhive@1.0.0）は、画面が選ばせないので断る
+  // lenient とバージョンつき（browserhive@1.0.0）は、画面が選ばせないので断る
   for (const profile of ["lenient", "browserhive@1.0.0", "nope"]) {
     assert.throws(() => paramsFor("validate", { locale: "ja", profile }), (err) => {
       assert.ok(err instanceof BadRequest);

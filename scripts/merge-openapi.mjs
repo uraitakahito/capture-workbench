@@ -19,7 +19,7 @@ const BYTE_OPERATIONS = {
   },
   GetReplayBundleWacz: {
     headers: ["content-length", "content-disposition", "cache-control"],
-    note: " 版（rev）のほかにクエリの無い経路だけを、バイト列のまま転送します。HEAD も通します（大きさだけを訊く）。",
+    note: " バージョン（rev）のほかにクエリの無い経路だけを、バイト列のまま転送します。HEAD も通します（大きさだけを訊く）。",
   },
 };
 
