@@ -8,7 +8,7 @@ import { dateTime, t } from "./i18n.js";
 
 /**
  * 当たった行 1 つの字。`head` は行の番号と字、`note` は組の頭の `User-agent` の行と照らした名。番号の空（`null`）は
- * この版より前の記録、-1 は「断られたが当たった行が無い」（robots.txt と scheme の違う URL。capture-scheduler の穴 2）で、
+ * このバージョンより前の記録、-1 は「断られたが当たった行が無い」（robots.txt と scheme の違う URL。capture-scheduler の穴 2）で、
  * どちらも `note` は空。組の `User-agent` の行が 2 行以上なら ` / ` で継ぐ。
  */
 export const robotsLineText = (match) => {

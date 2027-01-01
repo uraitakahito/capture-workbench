@@ -40,7 +40,7 @@ URL は `/check/<archiveId>`（もう 1 つの profile では `/check/<archiveId
   info だけを出した rule と、走らせなかった rule は、結論を赤や黄にしません。
   隣の帯は、全部の rule を結果ごとに数えます（落ちた・警告・info だけ・通った・見なかった・本数）。
   報告の `summary` は読みません。`passed` は rule の数、`failed` は指摘の数で、足しても合わないからです。
-- どの build の検証器が、どの profile で見たか（`wacz-validator <版>` ／ `profile <名前>`）と、かかった時間。
+- どの build の検証器が、どの profile で見たか（`wacz-validator <バージョン>` ／ `profile <名前>`）と、かかった時間。
   WARC（撮った要求と応答を順に記録するファイル）のレコード数と host は、報告に統計が在るときだけ出ます（統計は best-effort で、壊れた WACZ では無いことがあります）。
 - **rule ごとに 1 行で、範囲ごとに束ねます**（`wacz/`・`datapackage/`・`cdxj/`・`pages/`・`warc/`・`browserhive/`。検証器が登録した順）。
   束の中は、落ちた・警告・info だけ・通ったの順です。
@@ -49,7 +49,7 @@ URL は `/check/<archiveId>`（もう 1 つの profile では `/check/<archiveId
 - **開いた行には指摘が出ます。**
   severity・message・場所・仕様の節へのリンク（「仕様 ↗」）・rule が付けた詳しい物（JSON）と、rule の出典です。
   entry と行の分かる場所は、[WACZ の画面](#wacz-の画面)のその行へのリンクです。WARC の中の byte の位置は、字で書くだけです（WACZ の画面に、位置で開く URL が無いため）。
-- **走らせなかった rule は、下に畳んであります**（見なかった rule）。profile が外す rule と、見なかった rule です。見なかった rule には訳を添えます: producer の版が rule の条件の外・BrowserHive を名乗らない WACZ（ほかの作り手の WACZ に BrowserHive の rule を当てない。wacz-validator v0.59.0 から）・包んだ束（`multi-wacz-package`。中の WACZ 1 本ずつで見る）。
+- **走らせなかった rule は、下に畳んであります**（見なかった rule）。profile が外す rule と、見なかった rule です。見なかった rule には訳を添えます: producer のバージョンが rule の条件の外・BrowserHive を名乗らない WACZ（ほかの作り手の WACZ に BrowserHive の rule を当てない。wacz-validator v0.59.0 から）・包んだ束（`multi-wacz-package`。中の WACZ 1 本ずつで見る）。
 - **中のファイルは、その下に畳んであります。**
   欠けたファイルと指摘のあるファイルに印が付きます。木で見るなら「WACZ の画面で開く」。
 
@@ -66,7 +66,7 @@ workbench が渡すのは `locale`（画面の言語。`ja` か `en`）と `prof
 `spec`（既定。daemon の既定と同じ）は、仕様が求めることを見ます。
 `browserhive` は、その上に [BrowserHive WACZ Profile](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.28.0/ja/) が求めることを見ます。
 `spec` では、BrowserHive の rule は「見なかった rule」に並びます。
-workbench は WACZ を作った BrowserHive の版を渡さないので、`browserhive` では、古い BrowserHive が作った WACZ が、後から足した rule で落ちることがあります。
+workbench は WACZ を作った BrowserHive のバージョンを渡さないので、`browserhive` では、古い BrowserHive が作った WACZ が、後から足した rule で落ちることがあります。
 
 ### rule ごとの結果の無い報告
 
@@ -76,7 +76,7 @@ rule ごとの結果（`rules`）は、wacz-validator v0.52.0 からの報告に
 ### daemon は自分では建て直らない
 
 wacz-validator を出しても、動いている daemon は起こしたときの build のまま動き続けます。
-古いまま動いていれば、報告に出る版で分かります。
+古いまま動いていれば、報告に出るバージョンで分かります。
 [capture-ledger](https://github.com/uraitakahito/capture-ledger)（クロールを始め、撮れたものを記録するシステム）の `pnpm run dev:status` も、動いている build を checkout と比べて言います。
 起こし直すのは、capture-ledger で `pnpm run dev:up --from validator` です。
 

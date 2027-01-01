@@ -187,7 +187,7 @@ export const isScreenshotRoute = (url) => SCREENSHOT_ROUTE.test(url);
  * クロールの合本を 1 つの WACZ に包んで落とすエンドポイント（capture-ledger の `GET /api/crawls/:id/replay-bundle/wacz`。
  * CAPTURE-33）。**スクリーンショットのほかに、バイト列を返すただ 1 つの形**（無圧縮の zip。数 GB になりうる）。中継は
  * バイト列のまま流し（`relayFor`）、落とす file の名（`content-disposition`）も通す。HEAD も通す（画面が、押した時に
- * 落とせるかを 1 度だけ訊く）。query は版（`rev`）だけ。端の固め方は `isScreenshotRoute` と同じ。
+ * 落とせるかを 1 度だけ訊く）。query はバージョン（`rev`）だけ。端の固め方は `isScreenshotRoute` と同じ。
  */
 const PACK_ROUTE = /^\/api\/crawls\/[0-9a-f-]{36}\/replay-bundle\/wacz(?:\?rev=[1-9][0-9]{0,9})?$/;
 
@@ -316,7 +316,7 @@ export const forwardedHeaders = (url, headers) => {
  *
  * Origin を見るのは CSRF（別のサイトのページに、利用者のブラウザから POST させる手）のため。
  * JSON に限るのは、form が preflight なしで送れる形（text/plain など）を締め出すため。
- * Chrome の Private Network Access には頼らない —— 版で振る舞いが変わる。
+ * Chrome の Private Network Access には頼らない —— バージョンで振る舞いが変わる。
  */
 export const writeRefusal = (headers, port) => {
   if (!hostAllowed(headers.host, port)) return { status: 403, error: "not the workbench host" };

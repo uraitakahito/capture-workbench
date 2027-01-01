@@ -41,7 +41,7 @@
  *   名前を「スクリプト集の画面」と「WACZ の画面」に替えた（英語は the script collection view と the WACZ view、
  *   表と見出しは Script collection と WACZ）。タブの名前が、並べている物（スクリプト）やふつうの言葉（中身）と同じ字で、
  *   話や Jira で画面を名指せなかった。物のスクリプト（ページで走らせる JS。新しいクロールの欄の見出し
- *   `<legend>スクリプト</legend>` も）と、ふつうの言葉の中身（WACZ の中身・版の中身）はそのままなので、画面の名前
+ *   `<legend>スクリプト</legend>` も）と、ふつうの言葉の中身（WACZ の中身・バージョンの中身）はそのままなので、画面の名前
  *   だった形だけを見る。コードの名前（`#scripts`・`#wacz`・`face-*`）も替えていない。capture-ledger と
  *   capture-scheduler には workbench の画面を名指す文が無いので、そちらには足していない
  * - **箱に書く物は「このクロール専用の script」「スクリプトの名前」「TS の箱」と書く。** 2026-12 に「その場の TS」から
@@ -52,7 +52,7 @@
  *   TS7006 で落ちて理由が読めない）。JS になるのは変換の後なので、走った JS（`behaviors/custom.jsonl`）・`jsSha256`・
  *   束ねた JS・workbench 自身の素の JS はそのまま。だから形の並びだけを見る。コードの名前（`start-tab-js`・
  *   `.start-js`）も替えていない。capture-ledger と capture-scheduler は、2026-11 の形で見張っている
- * - **スクリプトの `sites` は「対象サイト」、版を選ぶ小さなボタンは「版のリンク」と書く。** 2026-11 に「札」から
+ * - **スクリプトの `sites` は「対象サイト」、バージョンを選ぶ小さなボタンは「バージョンのリンク」と書く。** 2026-11 に「札」から
  *   そろえた（画面の字・docs・コメント・代役・試験の名前で 70 行あまり）。「札」は tag を 1 字で写した書き手の癖で、
  *   読み手に通じない。コードの名前（`chipsOf`・`.rchips`・`siteChip`）も、en の docs の version chips も替えていない
  *   （browserhive・capture-ledger・capture-scheduler も見張っている）
@@ -116,7 +116,7 @@
  *   - lockfile。この repo の言葉ではない
  *   - この file 自身。説明と、探す字そのものを書くため
  *   - sandbox/catalog/。capture-scripts のスクリプトの写しで、別の repo の言葉（autofetch.ts の「変種」は
- *     seed ではなく、host.d.ts の「網」は capture-scripts の版の言葉）。直すと行番号が実物とずれる
+ *     seed ではなく、host.d.ts の「網」は capture-scripts のバージョンの言葉）。直すと行番号が実物とずれる
  *     （読む所の行と下敷きの行を、代役で実物どおりに見るため）
  *   - 「名乗り」を誰として見るかの意味で使っているか、「起点」を seed の意味で使っているか、
  *     「起こす」がクロールの意味か、「スクリプト」「中身」が画面の名前か。語の意味は機械には見えないので、3 つ目と、
@@ -272,7 +272,7 @@ const RULES = [
   },
   {
     find: (line) => line.includes("札"),
-    say: "「札」が残っています。Capture script の `sites` は「対象サイト」、版を選ぶ小さなボタンは「版のリンク」と書きます。",
+    say: "「札」が残っています。Capture script の `sites` は「対象サイト」、バージョンを選ぶ小さなボタンは「バージョンのリンク」と書きます。",
   },
   {
     find: (line) => OLD_SUITE.test(line),

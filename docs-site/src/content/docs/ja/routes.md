@@ -82,9 +82,9 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
   画面が組む形でも当たることがあります: 住所から取った id が ASCII の外（`/capture-scripts/%E6%97%A5…`）なら、画面はそれを `%` にして引くので 400 になり、画面は「読み取りの行き先の形が違う」と出します。新しいクロールの画面の規則の確かめ（起点と規則をみな query に載せる）は、8 KiB を超えると送らず、表の下に長さと上限を赤で出します（CAPTURE-611。上限は画面と server が `public/paths.js` の `MAX_READ_TARGET` を読む）。
 - **頼みの言語は運びます。ブラウザのほかの見出しは運びません。**
   頼みの `Accept-Language` が、ちょうど `ja` か `en`（ページが付ける、画面の言語）のときだけ、capture-ledger へ運びます。
-  言語を見る版の capture-ledger（v0.119.0 から）は、自分で書く文（1 枚も撮れなかったクロールの `error`）を、その言語で返します。その前の版は見出しを読まず、保存された字を返します。
+  言語を見るバージョンの capture-ledger（v0.119.0 から）は、自分で書く文（1 枚も撮れなかったクロールの `error`）を、その言語で返します。その前のバージョンは見出しを読まず、保存された字を返します。
   ブラウザが自分で付ける値（`ja,en-US;q=0.9`）は運びません。ブラウザの設定で、画面の言語ではないためです。
-  言語を見る版の capture-ledger は、言語の付かない頼みには英語で返します。下の `POST` のエンドポイントも、同じく運びます。
+  言語を見るバージョンの capture-ledger は、言語の付かない頼みには英語で返します。下の `POST` のエンドポイントも、同じく運びます。
 - そのセッションのアクセストークンを `Authorization: Bearer` で付けます。
   セッションが無ければ 401 `{"error":"not signed in","params":{},"login":"/login"}` を返し、ページは `/login` へ移ります。
 - **capture-ledger から 401 を受けたら、refresh token で取得し直して 1 度だけやり直す。**
@@ -94,7 +94,7 @@ capture-ledger は CORS（Cross-Origin Resource Sharing。別のオリジンの�
   refresh token でも取れなければセッションを消し、401（`sign-in expired`。画面の字は「サインインが切れました」）でサインインし直してもらいます。
 - capture-ledger の答えは、状態と `content-type` と本文をそのまま返します。
   本文は字として読んで返します。
-- **例外は 2 つ: 節目のスクリーンショットの [`GET /api/archives/:id/screenshots/:stage`](/api-reference/#operation/GetScreenshot) と、クロールの合本を 1 つの WACZ に包んで落とす [`GET /api/crawls/:id/replay-bundle/wacz`](/api-reference/#operation/GetReplayBundleWacz)（版の `rev` のほかに query の無い形）。**
+- **例外は 2 つ: 節目のスクリーンショットの [`GET /api/archives/:id/screenshots/:stage`](/api-reference/#operation/GetScreenshot) と、クロールの合本を 1 つの WACZ に包んで落とす [`GET /api/crawls/:id/replay-bundle/wacz`](/api-reference/#operation/GetReplayBundleWacz)（バージョンの `rev` のほかに query の無い形）。**
   1 つの WACZ の答えは数 GB になりうるので、流したまま通し、capture-ledger が途中で切れたら、中継の答えも閉じずに壊します（受け手は `content-length` より短い物を、完成した file にしません）。HEAD も通します。
   スクリーンショットの答えは WebP のバイト列なので、字として読まず、状態と見出し（下の[通すヘッダ](#通すヘッダ)の allowlist）と本文のバイト列をそのまま流します。
   字として読むと、UTF-8 として読めないバイトが置き換わり、絵が壊れます。
@@ -157,7 +157,7 @@ daemon の `date` や `connection` は、workbench の応答に混ぜません�
 **workbench のサーバ自身の JSON の失敗は、文ではなく、句と値です**（`{"error":"<句>","params":{…}}`）。
 句は `src/lib.mjs` の `ERROR_PHRASES` に在ります。
 ページが、句を自分の言語の文にします（辞書の鍵は `workbench.error.<句>`。[開発](/development/#画面の文言)）。どう直すかの 1 文も、辞書の側に在ります。
-capture-ledger が自分で書いた断りは、capture-ledger の本文のまま通します。ページは、それも同じ辞書で読みます（鍵は `ledger.error.<句>` と `ledger.hint.<鍵>`）。辞書に無い句と理由は、届いたまま出します。クロールの `error` は、辞書では読みません。言語を見る版の capture-ledger が、頼みの言語で返します（上記）。
+capture-ledger が自分で書いた断りは、capture-ledger の本文のまま通します。ページは、それも同じ辞書で読みます（鍵は `ledger.error.<句>` と `ledger.hint.<鍵>`）。辞書に無い句と理由は、届いたまま出します。クロールの `error` は、辞書では読みません。言語を見るバージョンの capture-ledger が、頼みの言語で返します（上記）。
 ページを通らずにブラウザへ直に出る答え（`/login`・`/callback`・405 の text）は言語を選べないので、英語と日本語を並べて書いてあります（` / ` で区切るか、2 行に分ける）。
 
 | 状態 | いつ | 本文 |

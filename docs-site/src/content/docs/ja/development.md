@@ -39,7 +39,7 @@ Capture scripts の画面は、`public/vendor/shiki.js` で source に色を付�
 読むのは lockfile と `highlighter/build.mjs` にして、束がそこから作った物どおりかは `vendor.yml` に見させます。
 
 - **`public/vendor/` を手で直さない。**
-  書くのは `npm run vendor` です。Shiki か intl-messageformat の版を上げたら走らせます。
+  書くのは `npm run vendor` です。Shiki か intl-messageformat のバージョンを上げたら走らせます。
 - **`highlighter/` への Dependabot の PR は、`package.json` と lockfile しか変えない。**
   なので `vendor.yml` が赤になります。その枝で `npm run vendor` を走らせ、作り直した物を commit してから入れます。
 - **束ねる物に、許していない license が混ざると、作り直しが止まる**（`highlighter/build.mjs`）。そのときは何も書きません。
@@ -193,7 +193,7 @@ workbench が読む設定は `sandbox/sandbox.env` だけで、あなたの `.en
 | --- | --- |
 | 見せるものを変える | 台本を書き換える。代役は要求のたびに読むので、起こし直さずに画面に出る |
 | 登録済みの capture scripts が無いときを見る | 台本の `"emptyCatalog"` を `true` にする。Capture scripts の画面には受け皿の型だけが残る |
-| Capture scripts を変える | 台本の `catalog` を書き換える。1 版に 1 つで、id の現れる順が既定の実行順。`sandbox/catalog/` のファイル（capture scripts は capture-scripts v0.13.1 の、受け皿の型は v0.14.4 の写し。`egov-law-search` は `generated/` の物）を名指す。`sha256` と `bytes` は代役が capture-ledger と同じくファイルから数え、一覧は各 id に 1 行（有効な版の中の最新、無ければ最新版を `enabled: false` で）。autoscroll v2 は同じファイルで `options` だけが違う版。autofetch は `enabled: false` —— カタログに `"default": false` と書いた capture scripts を capture-ledger が持つ姿で、名指したときだけ走る。`sites`（対象サイト）のある版はサイト用の capture scripts で、既定で走るのは起点のどれかが対象サイトのホストにあるときだけ。`egov-law-search`（対象サイト `laws.e-gov.go.jp`）も capture-scripts の写しで、本物の capture-ledger と同じ版。版の `params` は宣言（capture-scripts の `catalog.json` の `params`）で、一覧と 1 版のエンドポイント（HTTP の method と path の組）に出る —— `egov-law-search` は変数 `query` を宣言する。`hostTypes` は受け皿の型で、消すと型を取り込んでいない capture-ledger になる。写しは `check:terms` から外してある（別の repo の言葉で、直すと行番号が実物とずれる） |
+| Capture scripts を変える | 台本の `catalog` を書き換える。1 つのバージョンに 1 つで、id の現れる順が既定の実行順。`sandbox/catalog/` のファイル（capture scripts は capture-scripts v0.13.1 の、受け皿の型は v0.14.4 の写し。`egov-law-search` は `generated/` の物）を名指す。`sha256` と `bytes` は代役が capture-ledger と同じくファイルから数え、一覧は各 id に 1 行（有効なバージョンの中の最新、無ければ最新バージョンを `enabled: false` で）。autoscroll v2 は同じファイルで `options` だけが違うバージョン。autofetch は `enabled: false` —— カタログに `"default": false` と書いた capture scripts を capture-ledger が持つ姿で、名指したときだけ走る。`sites`（対象サイト）のあるバージョンはサイト用の capture scripts で、既定で走るのは起点のどれかが対象サイトのホストにあるときだけ。`egov-law-search`（対象サイト `laws.e-gov.go.jp`）も capture-scripts の写しで、本物の capture-ledger と同じバージョン。バージョンの `params` は宣言（capture-scripts の `catalog.json` の `params`）で、一覧と 1 つのバージョンのエンドポイント（HTTP の method と path の組）に出る —— `egov-law-search` は変数 `query` を宣言する。`hostTypes` は受け皿の型で、消すと型を取り込んでいない capture-ledger になる。写しは `check:terms` から外してある（別の repo の言葉で、直すと行番号が実物とずれる） |
 | 別の WACZ を並べる | `SANDBOX_WACZ_DIR=<dir> npm run sandbox`（相対なら、この repo から。例: `../wacz-validator/samples`）。代役と daemon の両方に同じ置き場が入る |
 | 一覧の外のクロールを開く | capture-ledger の一覧は新しい 50 本までで、台本はそれより少ないので、どの行も一覧に入る。一覧から外れたクロール（`/crawls/<id>` の URL なら開き、「一覧の外」の印が付く）を見るときは、代役を host で上限を小さくして起こし（例: `SANDBOX_CRAWLS_PAGE=5 SANDBOX_PORT=17071 SANDBOX_HOST=127.0.0.1 SANDBOX_SAMPLES=sandbox/samples node sandbox/fake-ledger.mjs`）、それに向けた workbench（`WORKBENCH_LEDGER_URL` と `WORKBENCH_OIDC_ISSUER` を 17071 に、`WORKBENCH_PORT` は別のポート）で `/crawls/5b0c0003-6a1e-4000-8000-000000000003` を開く。compose からは上限を渡せない（container-compose 1.2.0 は `environment` の値を展開しない） |
 | wacz-validator の更新を daemon に入れる | `npm run sandbox:build`。`npm run sandbox` は、image が無いときにしか建てない |
@@ -205,10 +205,10 @@ workbench が読む設定は `sandbox/sandbox.env` だけで、あなたの `.en
 | 取り込みの経緯を見る | 台本のクロール `5b0c000b` を開き、ページの表の「経緯」を押す。ページ 1301 は標本の `trace-timeline.wacz` を指し、取り込みの欄（`capture`）・ログ・要求の行（`trace`）は、その WACZ を作った取り込み（BrowserHive v30.0.0）の本物の答え —— 帯と待ちはログと答えから、要求の棒は `trace` の行から出る（WACZ のレコードは読まない）。1302 は時間切れで WACZ が無く、止まった段と、終わらなかった要求の棒が出る。1303 は 1301 と同じ取り込みを `trace` の無い答えの形にした物で、要求の印は本物の daemon が読んだ WARC のレコードから出る（BrowserHive v30.0.0 より前の取り込みの読み方）。代役は capture-ledger の `/api/crawls/:id/pages/:page/trace` に、台本のページの `capture`・`log`・`trace`・`submittedAt`・`finishedAt` で答える。`capture` の無いページは、経緯を読めない理由を返す（台本の `traceReason`。省けば taskId の無いページは `not-captured`、在れば `no-manifest`）。`trace` は、台本のページが持てば書かれたまま、持たなければ null（capture-ledger v0.101.0 と同じ） |
 | 節目のスクリーンショットと失敗の時点の絵を見る | 同じクロール `5b0c000b` のページ 1304〜1307 の「経緯」を押す。1304 は標本の `with-screenshots.wacz` を指し、絵が 2 枚出る（絵の位置は本物の daemon が読んだ WACZ の索引から、絵は WACZ の中のレコードから）。1305 と 1306 は絵を残さなかった取り込みで、理由（`withheld`・`secret`）が 1 行で出る（絵のために WACZ は読まない）。この 3 ページの絵の成り行き（`capture.screenshots`）・ログ・`trace` の行は、標本の WACZ の中に在るまま（BrowserHive v30.2.0 の取り込み）。1307 は文書が 503 を返した取り込みで、失敗の時点の絵が出る —— 代役は、経緯の答えの `capture.failureScreenshot` を真偽で返し（ページが `failureScreenshot` で絵のファイルを名指していれば true）、絵は capture-ledger の `/api/crawls/:id/pages/:page/trace/failure-screenshot` に `{ contentType, base64 }` で答える。**1307 の答えは本物の取り込みの物ではない**（BrowserHive の答えの形に組んだ物。絵の出どころは `sandbox/samples/SOURCE.md`）。ほかの理由（`disabled`・`task-budget`・`failed`）を見るなら、ページの `capture.screenshots` の `skipped` を書き換える |
 | 撮った時の絵（「見た目」）を見る | アーカイブの画面を開く。代役の一覧は capture-ledger と同じく撮った時刻の新しい順で、頭に BrowserHive の見本 4 本（伏せた応答・シークレット・絵・記録なし）が並ぶ（台本の `archives` に、同じ WACZ を指すページの `capturedAt` と `screenshot` を書いてある）。ページの表では、クロール `5b0c0009` の 1201 に絵、1203 に「（伏せた応答）」、`5b0c000b` の 1301〜1306 に WACZ ごとの絵か箱が出る。行の `screenshot` は台本のアーカイブとページに書いた物（省けば null ＝ 記録なし）で、代役は capture-ledger の `GET /api/archives/:id/screenshots/:stage` に、台本の `stageScreenshots` が名指す WebP を capture-ledger と同じ見出しで返す（名指していなければ 404）。絵は `with-screenshots.wacz` の `after-load` のレコードの本文そのまま（`sandbox/screenshots/`。出どころは `sandbox/samples/SOURCE.md`）。ほかの箱を見るなら、`screenshot` を `{ "stage": "after-load", "skipped": "disabled" }` や `{ "stage": "after-load", "problem": "no-index-line" }` に書き換える |
-| 走らせたものの在る行を見る | 台本のクロールに `scripts` を書く（そのクロール専用の物は `inline` つき）。同梱の台本には、このクロール専用の script で完走した行と、compile の段で落ちた行が在る。代役も capture-ledger と同じく、1 本の詳しい所には source を載せず、「欄に戻す」は名前で引くエンドポイント（`/api/crawls/:id/inline/:name`）から取る。クロール `5b0c0008` の autoscroll の `sha256` はわざと登録済みの v1 と違えてあり、版の番号が使い回されたときに、クロールの「読む」が出す知らせを見られる |
+| 走らせたものの在る行を見る | 台本のクロールに `scripts` を書く（そのクロール専用の物は `inline` つき）。同梱の台本には、このクロール専用の script で完走した行と、compile の段で落ちた行が在る。代役も capture-ledger と同じく、1 本の詳しい所には source を載せず、「欄に戻す」は名前で引くエンドポイント（`/api/crawls/:id/inline/:name`）から取る。クロール `5b0c0008` の autoscroll の `sha256` はわざと登録済みの v1 と違えてあり、バージョンの番号が使い回されたときに、クロールの「読む」が出す知らせを見られる |
 | 検索を試す | 検索の画面で語を打つ（同梱の台本では「ランプ」で 2 件）。代役は台本の `searchPages`（アーカイブごとのページ一覧の行。`stage` の無い行が文書の行）から、capture-ledger と同じ決まりで答える —— 写しの行が在るアーカイブでは写しの行だけを引き、`hidden` のアーカイブは出さない。**代役は OpenSearch を持たない**: 題か本文に語を含む行を拾うだけで、点数も分かち書きも無い。`q` が無い・空・ほかの欄があれば、capture-ledger の schema と同じ文で 400 |
-| クロールの合本を見る | 台本のクロール `5b0c0009` を開く。行の run ↗ の隣に ReplayWeb.page ↗・Web Capture ↗ が出て、ページの表では撮れたページの結末の後ろに ReplayWeb.page ↗・Web Capture ↗ が付く（行の `replayBundle` は r2、ページの `bundledRev` は 1 と 2）。時間切れのページと robots.txt で撮らなかったページには付かない。`5b0c0003` は r2 の次の版を書けなかった行（ReplayWeb.page ↗・Web Capture ↗ は r2 を開き、開いた行が理由を言う）、`5b0c0002` は 1 度も書けなかった行（ReplayWeb.page ↗・Web Capture ↗ が出ず、開いた行が理由を言う）。台本の行に `replayBundle`（`rev`・`pages`・`builtAt`・`error`。失敗だけの行は `rev` を省く）を、ページに `capturedAt` と `bundledRev` を書く。鍵は代役が capture-ledger と同じ形（`org/<orgId>/crawls/<crawlId>/r<rev>/replay.json`）に組む。**代役は合本を書かない** —— ReplayWeb.page ↗・Web Capture ↗ の先には何も無い |
-| 直し方を訊く | クロール `5b0c0008`（型の検査で落ちた行）を開く。代役は `/api/crawls/:id/diagnostics` に台本の行の `diagnosed`（capture-ledger の答えそのまま。無い行は型を通る答え）で、`POST /api/crawls/:id/inline/:name/fix` に `fixes`（このクロール専用の script の名前ごとの `{ status, body }`）で答える。**代役は Claude を呼ばない** —— `fixes` に無い名前は 404。`5b0c0008` は TS7006 の 1 件と、検査に通った直し（2〜3 行目。直した版は TypeScript 6.0.3 の strict で通る）を持つ。ほかの答えを見るなら、`fixes` に 429 や 422 の `status` と capture-ledger の本文を書く |
+| クロールの合本を見る | 台本のクロール `5b0c0009` を開く。行の run ↗ の隣に ReplayWeb.page ↗・Web Capture ↗ が出て、ページの表では撮れたページの結末の後ろに ReplayWeb.page ↗・Web Capture ↗ が付く（行の `replayBundle` は r2、ページの `bundledRev` は 1 と 2）。時間切れのページと robots.txt で撮らなかったページには付かない。`5b0c0003` は r2 の次のバージョンを書けなかった行（ReplayWeb.page ↗・Web Capture ↗ は r2 を開き、開いた行が理由を言う）、`5b0c0002` は 1 度も書けなかった行（ReplayWeb.page ↗・Web Capture ↗ が出ず、開いた行が理由を言う）。台本の行に `replayBundle`（`rev`・`pages`・`builtAt`・`error`。失敗だけの行は `rev` を省く）を、ページに `capturedAt` と `bundledRev` を書く。鍵は代役が capture-ledger と同じ形（`org/<orgId>/crawls/<crawlId>/r<rev>/replay.json`）に組む。**代役は合本を書かない** —— ReplayWeb.page ↗・Web Capture ↗ の先には何も無い |
+| 直し方を訊く | クロール `5b0c0008`（型の検査で落ちた行）を開く。代役は `/api/crawls/:id/diagnostics` に台本の行の `diagnosed`（capture-ledger の答えそのまま。無い行は型を通る答え）で、`POST /api/crawls/:id/inline/:name/fix` に `fixes`（このクロール専用の script の名前ごとの `{ status, body }`）で答える。**代役は Claude を呼ばない** —— `fixes` に無い名前は 404。`5b0c0008` は TS7006 の 1 件と、検査に通った直し（2〜3 行目。直したバージョンは TypeScript 6.0.3 の strict で通る）を持つ。ほかの答えを見るなら、`fixes` に 429 や 422 の `status` と capture-ledger の本文を書く |
 | 定期実行 | タブ「定期実行」。回が失敗した予定（全部の画面に帯が出る）・順番待ちの予定・止めた予定が並ぶ。操作の結果は代役が起きている間だけ覚える。周回は無いので、「いま撮る」は頼みが立つだけ |
 | 前回からの変化 | タブ「変化」。台本の `changes`（`runs` が一覧、`details` がクロールの id ごとの 1 本）を、capture-ledger と同じ形のまま返す。予定「毎時の確認」の直近の回の `change` から、その回を開ける。**代役は比べも要約もしない** |
 | robots.txt の例外 | タブ「robots.txt の例外」。`sandbox/scenario.json` の `exemptions` から、capture-ledger の `GET /api/robots-exemptions`・`POST /api/robots-exemptions`・`POST /api/robots-exemptions/:id/revoke` と同じ形で答える（v0.116.0。一覧の `usedLast24h` は v0.117.0）。見本は、効いている行・期限の切れた行・取り消した行が 1 つずつ。見本の時刻は「何日前・何日後」で書いてあり、いつ開いても同じ状態で出る。登録は、欄の字を capture-ledger と同じ順に見て、同じ句と欄の名前で 400 を言う（理由を空にする・ホストに `https://` を付ける、など）。同じホストと path の型の効いている行が在れば 409、同じホストに別の User-Agent を書いても 409。**写していない確かめが 2 つ在る**: User-Agent の中のブラウザやほかのクローラの名前と、URL の中の製品の印の形（代役は通す）。登録した行と取り消しは、代役が起きている間だけ覚える。**403 は出ない**（代役は認可を真似ない）。クロール `5b0c0004` を開くと、ページの表に「robots.txt を例外 #1 で外した」（1402）と、理由 `robots-exemption-limit`（1403）・`robots`（1404）のページが在り、規則の判断に「robots.txt を例外で外して撮った物」と、robots.txt の行の「うち上限で止まった 1」が出る（ページの `robotsExemptionId` と、判断の `robotsOverridden`・`robots` の `limited`。v0.117.0 の形）。「撮れなかった N」を見るなら、台本のその行の `robotsOverridden` に `failed` を書く（見本は 0） |
@@ -223,7 +223,7 @@ workbench が読む設定は `sandbox/sandbox.env` だけで、あなたの `.en
   サインインは画面を出さずにすぐ戻し、トークンは署名の無い見本で、利用者は `sandbox`、組織は `acme` です。
 - **ReplayWeb.page ↗・Web Capture ↗ と run ↗ の飛び先は、サンドボックスの外です。**
   開いても、代役の行（と合本）は向こうに在りません。
-- 検証の報告の版は `wacz-validator unknown` と出ます（image に `.git` を入れないため）。
+- 検証の報告のバージョンは `wacz-validator unknown` と出ます（image に `.git` を入れないため）。
 - 画面の赤い文は、直し方に capture-ledger のコマンドを挙げます。
   サンドボックスでは、capture-ledger は代役、daemon は `sandbox-validator` のコンテナと読み替えてください。
 - 代役の答えの形は、capture-ledger のコードから写したものです。
@@ -260,8 +260,8 @@ npm run site:check          # push の前に
   「WACZ の検証と中身」の図（`wacz-ledger-first`・`wacz-ledger-first-en`）は、Archify の sequence（呼ぶ順の図）で、下書きは無く、元は JSON（`wacz-ledger-first.sequence.json`・`wacz-ledger-first-en.sequence.json`）だけです。
   矢印の高さ（`y`）と枠（`segments`）は JSON に手で書いてあります。
   JSON を直したら `roster figure svg docs-site/src/figures/wacz-ledger-first.sequence.json --out docs-site/src/figures/wacz-ledger-first.svg` で描き直します（英語の図も `wacz-ledger-first-en` で同じ）。
-  Archify の版は repo の根の `.archify-version` で、roster の物と同じにします。
-  元を直して描き直し忘れた図・版の違う図は、`scripts/check-doc-refs.mjs` が止めます。
+  Archify のバージョンは repo の根の `.archify-version` で、roster の物と同じにします。
+  元を直して描き直し忘れた図・バージョンの違う図は、`scripts/check-doc-refs.mjs` が止めます。
 - **en と ja は同じ PR で直す。**
   対の検査が比べるのはファイル名だけで、中身は見ません。
   逐語訳でなくてよく、同じ事実をそれぞれの言葉で書きます。
@@ -278,7 +278,7 @@ npm run site:check          # push の前に
 
 [API リファレンス](/api-reference/) は `model/` にある workbench 固有の操作と、capture-ledger に中継する操作をまとめたものです。
 ledger の API は capture-ledger で変更します。リリースを取り込むときは
-`npm run openapi:sync -- v0.128.0` のタグを対象の版に替えて実行し、
+`npm run openapi:sync -- v0.128.0` のタグを対象のバージョンに替えて実行し、
 `upstream/capture-ledger/source.json` のコミットと SHA-256、`src/lib.mjs` の POST の許可範囲を確認します。
 固有の操作は Smithy ファイルを編集し、リポジトリのルートで次を実行します。初回は CLI と依存ファイルをダウンロードします。
 
@@ -333,7 +333,7 @@ npm run docs:shots -- start crawls   # 名指した絵だけ
   workbench が自分で隠した字（読む所の長い行や省略）は、切れたと数えません。
   止まったら、`SHOTS` の切り方（`maxWidth`・`maxHeight`・`snap`）か丸の置き場を直すか、代役の台本（`sandbox/scenario.json`）の字を短くします。
   欄から字がはみ出しているなら、workbench の不具合です。
-- **Chrome の版は決めてある**（`docs-shots.mjs` の `CHROME_BUILD`）。
+- **Chrome のバージョンは決めてある**（`docs-shots.mjs` の `CHROME_BUILD`）。
   無ければ、道具が最初に `~/.cache/puppeteer` へ入れます。
   字の形は OS のフォントでも変わるので、撮るのは macOS です。
 - **絵を足すときは、`SHOTS` に 1 つ足して撮り、ja・en の両方の screens.md に載せる。**
@@ -350,7 +350,7 @@ npm run docs:shots -- start crawls   # 名指した絵だけ
 3. タグの push で、`docs.yml` が docs を GitHub Pages に公開する。
 
 main にマージしただけでは、Pages は変わりません。
-公開する docs を、出した版の docs にするためです（github-pages の環境も、`v*` のタグからの配備だけを許します）。
+公開する docs を、出したバージョンの docs にするためです（github-pages の環境も、`v*` のタグからの配備だけを許します）。
 公開し直すときは、タグを指して `gh workflow run docs.yml --ref vX.Y.Z` です。
 落ちた回の re-run は使いません（同じ回に 2 つ目の `github-pages` の artifact を上げるので、deploy が 2 つを見てまた落ちます）。
 

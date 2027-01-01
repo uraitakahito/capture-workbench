@@ -129,7 +129,7 @@ test("規則ごとの数と落とした物の数は「N 本」。英語は URL �
   assert.deepEqual(inEnglish(() => [0, 1, 2, 1204].map(urls)), ["0 URLs", "1 URL", "2 URLs", "1,204 URLs"]);
 });
 
-test("走らせたものの行: 登録済みは版と phase、そのクロール専用の物は phase と大きさ（phase は訳さない）", () => {
+test("走らせたものの行: 登録済みはバージョンと phase、そのクロール専用の物は phase と大きさ（phase は訳さない）", () => {
   const inline = (n) => t("crawls.detail.inline", { phase: "behavior", n });
   assert.equal(inline(1589), "このクロール専用・behavior・1,589 バイト");
   assert.equal(inEnglish(() => inline(1)), "your script · behavior · 1 byte");
@@ -178,7 +178,7 @@ test("当たった行の字: 番号と字、組の頭の行と照らした名。
   // 組の User-agent の行が 2 行以上なら、 / で継ぐ
   assert.equal(robotsLineText({ ...HIDDEN_LINE, agents: "User-agent: a\nUser-agent: b" }).note, "組 1 行目 User-agent: a / User-agent: b・照らした名 *");
   assert.deepEqual(robotsLineText({ line: -1, token: "*" }), { head: "当たった行なし（robots.txt と scheme の違う URL）", note: "" });
-  assert.deepEqual(robotsLineText({ line: null }), { head: "記録なし（この版より前）", note: "" });
+  assert.deepEqual(robotsLineText({ line: null }), { head: "記録なし（このバージョンより前）", note: "" });
   assert.deepEqual(inEnglish(() => robotsLineText({ ...HIDDEN_LINE, line: 1204 })), {
     head: "line 1,204: Disallow: /links/hidden",
     note: "group at line 1: User-agent: * · matched as *",

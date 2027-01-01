@@ -13,11 +13,11 @@
  * 台本の `submit.runsSeconds` 秒走ってから完走になる (台本の行とは別に持つ)。走らせるもの
  * (`scripts`。登録済みの capture scripts の名指しと、このクロール専用の script) も capture-ledger と同じ形で受け、1 本の詳しい所に返す。
  *
- * 登録済みの capture scripts (台本の `catalog`) は版の並びで、source は sandbox/catalog の写しから読む。スクリプトを読むエンドポイント
- * (版の一覧・1 版・受け皿の型) にも答える。対象サイト (`sites`) のある版はサイト用の capture scripts で、capture-ledger と同じく
+ * 登録済みの capture scripts (台本の `catalog`) はバージョンの並びで、source は sandbox/catalog の写しから読む。スクリプトを読むエンドポイント
+ * (バージョンの一覧・1 つのバージョン・受け皿の型) にも答える。対象サイト (`sites`) のあるバージョンはサイト用の capture scripts で、capture-ledger と同じく
  * 起点のホストで選び、合わない名指しは 400 で断る。
  *
- * クロールごとの値 (capture-ledger v0.67.0) も受ける。版の `params` (宣言) を一覧と 1 版のエンドポイントに出し、頼みの `variables` を
+ * クロールごとの値 (capture-ledger v0.67.0) も受ける。バージョンの `params` (宣言) を一覧と 1 つのバージョンのエンドポイントに出し、頼みの `variables` を
  * 宣言に照らして capture-ledger と同じ文で 400 を言う。宣言したシークレットは、台本の `windmillSecrets` (在る secret 変数の名前)
  * と `windmillVariables` (在るが secret でない変数の名前) を Windmill の代わりにして確かめ、受けた行に名前と path を持つ
  * (値はどこにも無い —— capture-ledger と同じ)。シークレットの宣言の `archive` (値を WARC に残すなら `"keep"`。capture-ledger v0.90.0) も
@@ -42,7 +42,7 @@
  * 失敗の時点の絵そのもの (`GET /api/crawls/:id/pages/:page/trace/failure-screenshot`) は、筋書きのページの
  * `failureScreenshot` が名指す sandbox/ の下の WebP を、`{ contentType, base64 }` で返す。
  *
- * 断りの答えの `hints` (CAPTURE-294 の段 5。capture-ledger が `hints` を足した版) も返す —— 人に見せる文 (`hint`。今までと同じ字) に
+ * 断りの答えの `hints` (CAPTURE-294 の段 5。capture-ledger が `hints` を足したバージョン) も返す —— 人に見せる文 (`hint`。今までと同じ字) に
  * 並べて、文ごとの鍵と値の組 (`{ key?, params?, text }`)。workbench は鍵で自分の辞書 (`ledger.hint.<鍵>`) を引いて訳す。
  * 鍵の一覧は下の `HINT_KEYS` (capture-ledger の表の写し)。
  *
@@ -91,9 +91,9 @@ export const idOf = (name) =>
 /**
  * 行の合本の欄 (`replayBundle`)。形は capture-ledger の src/api/crawls.ts の replayBundleOf (v0.73.0。CAPTURE-56) と同じ形 ——
  * 署名の 3 欄 (`signedRev`・`digestKey`・`signError`。v0.74.0 から。workbench は署名の 1 行に読む。CAPTURE-78) は、台本が書かなければ null
- * (署名の設定の無い配備と同じ形)。書けた版も、書けなかった記録も無ければ null。台本の行の `replayBundle` は `{ rev, pages, builtSecondsAgo, error, signedRev, digestKey, signError }` で
+ * (署名の設定の無い配備と同じ形)。書けたバージョンも、書けなかった記録も無ければ null。台本の行の `replayBundle` は `{ rev, pages, builtSecondsAgo, error, signedRev, digestKey, signError }` で
  * （`builtAt` は `scenarioAt` が組む）、鍵は capture-ledger と同じ置き場 (`org/<orgId>/crawls/<crawlId>/r<rev>/replay.json`) に組む。`rev` を省いた行は失敗だけの行
- * (鍵・版・ページの数・時刻が null)。受けた行 (`submittedRow`) は null を持つ。
+ * (鍵・バージョン・ページの数・時刻が null)。受けた行 (`submittedRow`) は null を持つ。
  */
 export const replayBundleOf = (c) => {
   const said = c.replayBundle ?? null;
@@ -114,7 +114,7 @@ export const replayBundleOf = (c) => {
 
 /**
  * 台本の行に、時刻を入れる。台本の時刻は「何秒前」で、now (代役が起きた時刻) を基準に組む。走行中は終わりが無い。一覧の行と
- * 詳しい所が同じ時刻を返すように、どちらもこれを通す。workbench は `builtAt` と `finishedAt` を比べて途中の版を見分ける
+ * 詳しい所が同じ時刻を返すように、どちらもこれを通す。workbench は `builtAt` と `finishedAt` を比べて途中のバージョンを見分ける
  * ので、片方だけを固定の日付にできない。
  */
 export const scenarioAt = (c, now) => ({
@@ -542,8 +542,8 @@ const countsOf = (log) =>
 /**
  * ページの 1 行。欄は capture-ledger の `pageOf` (src/api/crawls.ts。v0.69.0 から。CAPTURE-18) と同じ (id は数字だけの文字列)。
  * `logCounts` は台本の `log` から組み (level ごとの数と dropped)、`log` の無いページは null (数を読んでいない)。
- * `capturedAt` と `bundledRev` (CAPTURE-56) は WACZ の撮った時刻と、その WACZ が最初に入った合本の版で、台本の
- * ページから (WACZ の無いページ・どの版にも入っていないページは null)。`screenshot` は読み込みの後の節目のスクリーンショット
+ * `capturedAt` と `bundledRev` (CAPTURE-56) は WACZ の撮った時刻と、その WACZ が最初に入った合本のバージョンで、台本の
+ * ページから (WACZ の無いページ・どのバージョンにも入っていないページは null)。`screenshot` は読み込みの後の節目のスクリーンショット
  * (capture-ledger の src/api/stage-screenshot.ts の `screenshotOf`。CAPTURE-432) で、筋書きのページが書いたまま。書かないページは
  * null (記録が無い —— 絵の欄の無い WACZ・WACZ の無いページ)。
  */
@@ -1331,7 +1331,7 @@ const shapeProblem = (name, value, schema) => {
  * 名前を変数で渡している → 知らない変数 → 値が宣言の形に合わない → シークレットが多すぎる → 宣言したシークレットが
  * Windmill に在るか → 在るが secret でない → 隠すシークレットを送るのに、配備の形式 (`formats`) が値を置き換えられない
  * 物を頼む (capture-ledger v0.90.0 の `formatsRefusal`)。
- * 宣言は走らせるものから集める。登録済みの capture scripts は版の `params`、このクロール専用の script は変数が source の `defineParams`
+ * 宣言は走らせるものから集める。登録済みの capture scripts はバージョンの `params`、このクロール専用の script は変数が source の `defineParams`
  * (`readDeclared`) でシークレットが `inline.params`。同じ名前の宣言は 1 つにまとめる (名前順)。required でないシークレットが
  * Windmill に無ければ、渡さないだけで断らない (スクリプトは undefined を読む)。形式の 400 が見るのも、Windmill に在って
  * 送る物だけ。通れば、行に固定する `variables` と `secrets` (名前・path・確かめたときの edited_at・途中で替わったか・
@@ -1449,7 +1449,7 @@ const resolveValues = (variables = {}, run, windmill, formats = DEFAULT_FORMATS)
 /**
  * 走らせるものを、capture-ledger (v0.61.0) と同じ順で解く: 形 (schema) → 重ね → 登録されていない id →
  * 起点に合わないサイト用の capture scripts。省けば既定の顔ぶれ (`defaultSet`) で、それが空なら 400。
- * このクロール専用の script は `inline-<name>`・版 1 で、sha256 は source から打つ (capture-ledger と同じ)。対象サイトは持たない。
+ * このクロール専用の script は `inline-<name>`・バージョン 1 で、sha256 は source から打つ (capture-ledger と同じ)。対象サイトは持たない。
  */
 const resolveRun = (scripts, versions, hosts) => {
   if (scripts === undefined) {
@@ -1478,7 +1478,7 @@ const resolveRun = (scripts, versions, hosts) => {
   if (twice.length > 0) {
     return { status: 400, body: { error: "duplicate script ids", ids: twice } };
   }
-  // 名指しは有効かどうかを見ない（capture-ledger v0.64.0 の resolveScripts）—— 既定に入らないスクリプトも、名指せば最新版が走る
+  // 名指しは有効かどうかを見ない（capture-ledger v0.64.0 の resolveScripts）—— 既定に入らないスクリプトも、名指せば最新バージョンが走る
   const catalog = latestOf(versions);
   const missing = [
     ...new Set(
@@ -1554,9 +1554,9 @@ const emptyDefault = (versions) => {
 };
 
 /**
- * 台本のスクリプト（版の並び）に source を読み込む。source は sandbox/catalog の写し（capture-scripts のファイル）で、
+ * 台本のスクリプト（バージョンの並び）に source を読み込む。source は sandbox/catalog の写し（capture-scripts のファイル）で、
  * sha256 と bytes は capture-ledger と同じく source から数える（手で書いた sha256 は、本物の
- * 中身と結び付かない）。欄は capture-ledger の 1 版のエンドポイント（`GET /api/capture-scripts/:id/versions/:version`。v0.61.0 から。
+ * 中身と結び付かない）。欄は capture-ledger の 1 つのバージョンのエンドポイント（`GET /api/capture-scripts/:id/versions/:version`。v0.61.0 から。
  * `params` は v0.67.0 から）と同じ。
  */
 export const catalogOf = (s, read = readBeside) =>
@@ -1573,7 +1573,7 @@ export const catalogOf = (s, read = readBeside) =>
       createdAt: v.createdAt,
       source,
       options: v.options ?? {},
-      // 宣言 (catalog.json の params)。capture-ledger v0.67.0 は版ごとに持ち、一覧と 1 版のエンドポイントに出す。無ければ空
+      // 宣言 (catalog.json の params)。capture-ledger v0.67.0 はバージョンごとに持ち、一覧と 1 つのバージョンのエンドポイントに出す。無ければ空
       params: v.params ?? [],
       // アーカイブに残す物 (capture-ledger v0.130.0)
       archive: v.archive ?? "source",
@@ -1583,7 +1583,7 @@ export const catalogOf = (s, read = readBeside) =>
   });
 
 /**
- * 各 id の最新版を、台本の `catalog` に現れた順で（capture-ledger の既定の実行順。capture-scripts の catalog.json の並びの写し）。
+ * 各 id の最新バージョンを、台本の `catalog` に現れた順で（capture-ledger の既定の実行順。capture-scripts の catalog.json の並びの写し）。
  * 有効かどうかは見ない（capture-ledger の resolveScripts の名指しの側）。
  */
 export const latestOf = (versions) =>
@@ -1592,14 +1592,14 @@ export const latestOf = (versions) =>
   );
 
 /**
- * 有効な各 id の最新版を同じ順で。サイト用の capture scripts も入る（capture-ledger の enabledLatest。既定の顔ぶれの元）。順は
- * 無効な版も数えて決める —— capture-ledger の順は id に 1 つなので、一覧のエンドポイントと既定の順はずれない。
+ * 有効な各 id の最新バージョンを同じ順で。サイト用の capture scripts も入る（capture-ledger の enabledLatest。既定の顔ぶれの元）。順は
+ * 無効なバージョンも数えて決める —— capture-ledger の順は id に 1 つなので、一覧のエンドポイントと既定の順はずれない。
  */
 export const latestEnabled = (versions) => pickable(versions).filter((v) => v.enabled);
 
 /**
- * 一覧のエンドポイント（`GET /api/capture-scripts`）の顔ぶれ。各 id に 1 行で、既定で走る版（有効な版の中の最新）があればそれ、
- * 無ければ最新版を `enabled: false` で（capture-ledger v0.64.0 の pickable）。既定に入らないスクリプトも、名指せば
+ * 一覧のエンドポイント（`GET /api/capture-scripts`）の顔ぶれ。各 id に 1 行で、既定で走るバージョン（有効なバージョンの中の最新）があればそれ、
+ * 無ければ最新バージョンを `enabled: false` で（capture-ledger v0.64.0 の pickable）。既定に入らないスクリプトも、名指せば
  * 走るので載せる。
  */
 export const pickable = (versions) =>
@@ -1627,9 +1627,9 @@ export const scriptRows = (versions) =>
 const onSeed = (sites, hosts) => sites.length === 0 || sites.some((site) => hosts.has(site));
 
 /**
- * 既定の顔ぶれ: 有効な各 id の最新版のうち、対象サイトの無い物と、起点に合うサイト用の物（カタログの順）。
- * **最新版を選んでから対象サイトで絞る** —— capture-ledger の resolveScripts と同じ順。逆にすると、対象サイトを付け直した id の
- * 対象サイトの無い古い版が出てくる。
+ * 既定の顔ぶれ: 有効な各 id の最新バージョンのうち、対象サイトの無い物と、起点に合うサイト用の物（カタログの順）。
+ * **最新バージョンを選んでから対象サイトで絞る** —— capture-ledger の resolveScripts と同じ順。逆にすると、対象サイトを付け直した id の
+ * 対象サイトの無い古いバージョンが出てくる。
  */
 export const defaultSet = (versions, hosts) => latestEnabled(versions).filter((v) => onSeed(v.sites, hosts));
 
@@ -1657,7 +1657,7 @@ export const versionsOf = (versions, id) => {
 };
 
 /**
- * GET /api/capture-scripts/:id/versions/:version。版が 1 以上の整数でなければ 400（文は capture-ledger v0.60.0 の実物から
+ * GET /api/capture-scripts/:id/versions/:version。バージョンが 1 以上の整数でなければ 400（文は capture-ledger v0.60.0 の実物から
  * 写した。ただし負の数は、capture-ledger が `must be >= 1` で言うのを、代役は `must be integer` で言う）、無ければ 404。
  * 有効かどうかは見ない。
  */
@@ -1694,7 +1694,7 @@ export const hostTypesOf = (s, read = readBeside) => {
  * **走行中の 1 本は、受けた行だけで数える** —— 台本の走行中の行は飾りで、それで 409 に
  * すると何も始められない。409 を見たいなら、走っている間にもう 1 度始める。
  *
- * `versions` はスクリプトの版の並び (`catalogOf`)。起点のホスト (capture-ledger と同じく `hostname`。ポートは見ない) で
+ * `versions` はスクリプトのバージョンの並び (`catalogOf`)。起点のホスト (capture-ledger と同じく `hostname`。ポートは見ない) で
  * 既定を選び、名指しを照らす。走らせたものと値は受けた行の `scripts`・`variables`・`secrets` に持ち、一覧の行
  * (`submittedRow`) には出さない。`windmill` は Windmill の代わり (台本の `windmillSecrets`・`windmillVariables`)、
  * `formats` は配備の形式の代わり (台本の `captureFormats`)。
@@ -2311,7 +2311,7 @@ const submitted = [];
 /** 要約を頼まれた 2 本の組 (CAPTURE-462)。代役が動いている間だけ在り、その間は差分の答えにも要約が載る。 */
 const summarized = [];
 
-/** 台本のスクリプトの版の並び。`emptyCatalog` なら空 (スクリプトが無い capture-ledger。読む所には受け皿の型だけが残る)。 */
+/** 台本のスクリプトのバージョンの並び。`emptyCatalog` なら空 (スクリプトが無い capture-ledger。読む所には受け皿の型だけが残る)。 */
 const versionsIn = (s) => (s.emptyCatalog === true ? [] : catalogOf(s));
 
 /** 台本の Windmill の代わり。edited_at は台本の撮った時刻 (capture-ledger は Windmill の答えの edited_at を写す)。 */

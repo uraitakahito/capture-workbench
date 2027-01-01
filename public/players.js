@@ -48,7 +48,7 @@ export const replaywebHref = (origin, { objectKey, sourceUrl, capturedAt }) => {
   return `${base}#${new URLSearchParams({ view: "replay", url: sourceUrl, ts })}`;
 };
 
-/** capture-ledger が指す合本の鍵（`replayBundle.key`）。書けた版が無ければ（null の欄・失敗だけの欄・欄の無い capture-ledger）undefined。 */
+/** capture-ledger が指す合本の鍵（`replayBundle.key`）。書けたバージョンが無ければ（null の欄・失敗だけの欄・欄の無い capture-ledger）undefined。 */
 const bundleKeyOf = (replayBundle) => {
   const key = replayBundle?.key;
   return typeof key === "string" && key !== "" ? key : undefined;
@@ -66,8 +66,8 @@ const bundleKeyOf = (replayBundle) => {
  * - replay は `source` が `.json` で終わると合本（複数の WACZ）として開く（拡張子だけで決める）。capture-ledger の鍵は
  *   `replay.json` で終わる
  * - ページの行を渡さなければ一覧（`#view=pages`）。渡せば、そのページを撮った時刻で合本の中で直に開く
- *   （`#view=replay&url=…&ts=…`）。ただしページの WACZ が capture-ledger の指す版に入っているときだけ —— `bundledRev`（その WACZ が
- *   最初に入った版）が無いか、指す版より大きければ undefined（指す版の合本で開いても、replay は見つけられない）。URL か
+ *   （`#view=replay&url=…&ts=…`）。ただしページの WACZ が capture-ledger の指すバージョンに入っているときだけ —— `bundledRev`（その WACZ が
+ *   最初に入ったバージョン）が無いか、指すバージョンより大きければ undefined（指すバージョンの合本で開いても、replay は見つけられない）。URL か
  *   時刻が読めなければ一覧
  */
 export const replayBundleHref = (origin, replayBundle, page) => {
@@ -83,11 +83,11 @@ export const replayBundleHref = (origin, replayBundle, page) => {
 };
 
 /**
- * クロールの行（一覧か詳しい所の答え）の合本が、途中の版か（CAPTURE-114）。途中の版には後の段で撮るページが入っていないので、
- * そのページへのリンクは replay で Not Found になる。走行中なら途中。終わった行は、指す版を書いた時刻（`builtAt`）が
+ * クロールの行（一覧か詳しい所の答え）の合本が、途中のバージョンか（CAPTURE-114）。途中のバージョンには後の段で撮るページが入っていないので、
+ * そのページへのリンクは replay で Not Found になる。走行中なら途中。終わった行は、指すバージョンを書いた時刻（`builtAt`）が
  * 終わった時刻（`finishedAt`）より前なら途中 —— flow は report（ここでクロールが終わる）の後に replay_bundle（ここで最後の
- * 版を書く）を走らせるので、最後の版は少し遅れて届く。次の版を書けなかった行も、ここに入る。どちらの時刻も capture-ledger の時計。
- * 開ける版が無ければ false（link を出さない）。
+ * バージョンを書く）を走らせるので、最後のバージョンは少し遅れて届く。次のバージョンを書けなかった行も、ここに入る。どちらの時刻も capture-ledger の時計。
+ * 開けるバージョンが無ければ false（link を出さない）。
  */
 export const isPartialBundle = (crawl) => {
   if (bundleKeyOf(crawl.replayBundle) === undefined) return false;
@@ -95,12 +95,12 @@ export const isPartialBundle = (crawl) => {
   return Date.parse(crawl.replayBundle.builtAt) < Date.parse(crawl.finishedAt);
 };
 
-/** 終わった行の最後の版を待つ長さ。これを過ぎたら、来ないものとして速く引き直すのをやめる。 */
+/** 終わった行の最後のバージョンを待つ長さ。これを過ぎたら、来ないものとして速く引き直すのをやめる。 */
 const FINAL_BUNDLE_WAIT_MS = 60_000;
 
 /**
- * 終わったのに、最後の版がまだ見えていないか。見えるまで速く引き直す（`app.js` の `pace`）。走行中でなくなると引き直しは
- * 30 秒ごとになるので、待たないと、最後の版が書かれた後も古い版を開く link が残る。走行中の行は終わった時刻が無いので
+ * 終わったのに、最後のバージョンがまだ見えていないか。見えるまで速く引き直す（`app.js` の `pace`）。走行中でなくなると引き直しは
+ * 30 秒ごとになるので、待たないと、最後のバージョンが書かれた後も古いバージョンを開く link が残る。走行中の行は終わった時刻が無いので
  * 待たない（別に速く引いている）。capture-ledger が書けなかったと言っている行と、終わってから `FINAL_BUNDLE_WAIT_MS` を過ぎた行も待たない。
  */
 export const awaitsFinalBundle = (crawl, now = Date.now()) => {
@@ -126,7 +126,7 @@ export const viewerText = (viewer) => `${viewer.label} ↗`;
 
 /**
  * 1 つの WACZ に包めるのは、この本数まで（capture-ledger の `DEFAULT_MAX_MEMBERS`。CAPTURE-33 の Product Manager の決め）。
- * 超える版は capture-ledger が断る（413）ので、画面は link の代わりに訳を出す。
+ * 超えるバージョンは capture-ledger が断る（413）ので、画面は link の代わりに訳を出す。
  */
 export const PACK_LIMIT = 300;
 /** これを超える本数では、落とした file を開く時に待つことを添える（同じ決め）。 */
@@ -134,7 +134,7 @@ export const PACK_SLOW = 100;
 
 /**
  * クロールの合本を 1 つの WACZ に包んで落とす（CAPTURE-33）。行き先は workbench の中継（`/api/crawls/<id>/replay-bundle/wacz?rev=…`）
- * で、版は capture-ledger が今指す版に固定する（押した後に版が進んでも、見ていた版を落とす）。合本の無い行は undefined。
+ * で、バージョンは capture-ledger が今指すバージョンに固定する（押した後にバージョンが進んでも、見ていたバージョンを落とす）。合本の無い行は undefined。
  * 本数は行の WACZ の数（`waczCount`。合本は記録 0 の WACZ を外すので、合本の本数はこれ以下）で見分ける —— 上限で断るかを
  * 決めるのは capture-ledger。
  */
@@ -176,18 +176,18 @@ export const packRefusalFromBody = (body, count) => {
   return packRefusalText(Object.hasOwn(PACK_ERRORS, error) ? PACK_ERRORS[error] : 0, count);
 };
 
-/** クロールの行の合本の link の字。途中の版なら、番号と「途中」を言う。 */
+/** クロールの行の合本の link の字。途中のバージョンなら、番号と「途中」を言う。 */
 export const replayBundleText = (crawl, viewer) =>
   isPartialBundle(crawl)
     ? t("crawls.bundle.partialLink", { viewer: viewer.label, rev: crawl.replayBundle.rev })
     : viewerText(viewer);
 
-/** 途中の版の link に添える説明（title）。**関数** —— 字は、引くときの言語で辞書から引く（読み込みのときに決めない）。 */
+/** 途中のバージョンの link に添える説明（title）。**関数** —— 字は、引くときの言語で辞書から引く（読み込みのときに決めない）。 */
 export const partialBundleNote = () => t("crawls.bundle.partialNote");
 
 /**
- * 合本を書けなかった理由の 1 行（capture-ledger の `replayBundle.error`。文は言い換えない）。失敗が無ければ undefined。capture-ledger は指す版を
- * 前へだけ進め、失敗の理由は次に書けたら消す —— 書けた版が在れば、再生の link はその（前の）版を開く。
+ * 合本を書けなかった理由の 1 行（capture-ledger の `replayBundle.error`。文は言い換えない）。失敗が無ければ undefined。capture-ledger は指すバージョンを
+ * 前へだけ進め、失敗の理由は次に書けたら消す —— 書けたバージョンが在れば、再生の link はその（前の）バージョンを開く。
  */
 export const replayBundleFailure = (replayBundle) => {
   const error = replayBundle?.error;
@@ -198,19 +198,19 @@ export const replayBundleFailure = (replayBundle) => {
 };
 
 /**
- * クロールの合本の署名の 1 行（CAPTURE-78）。capture-ledger は、終わったクロールの版の `replay.json` の sha256 に wacz-signer の
- * 署名を貰い、自分で検めてから同じ置き場に `replay-digest.json` を置く。言うのは「capture-ledger が署名して検めた版が在るか」まで
- * で、workbench が署名を検めたのではない。見分ける物は capture-ledger の 3 欄（`signedRev` = 署名した最大の版・`signError` =
- * 指す版に署名しなかった理由・指す版 `rev`）と、途中の版か（`isPartialBundle`）:
+ * クロールの合本の署名の 1 行（CAPTURE-78）。capture-ledger は、終わったクロールのバージョンの `replay.json` の sha256 に wacz-signer の
+ * 署名を貰い、自分で検めてから同じ置き場に `replay-digest.json` を置く。言うのは「capture-ledger が署名して検めたバージョンが在るか」まで
+ * で、workbench が署名を検めたのではない。見分ける物は capture-ledger の 3 欄（`signedRev` = 署名した最大のバージョン・`signError` =
+ * 指すバージョンに署名しなかった理由・指すバージョン `rev`）と、途中のバージョンか（`isPartialBundle`）:
  *
- * - `signed` — 指す版に署名が在る（`signedRev === rev`）
- * - `older` — 署名が在るのは前の版まで（`signedRev < rev`）。指す版に署名しなかった訳を添える（下の 3 つのどれか）
- * - `missing` — 終わったのに、どの版にも署名が無い。理由（`signError`）を言い換えずに
- * - `partial` — 途中の版（走行中か、最後の版がまだ届いていない）。capture-ledger は走行中に書いた版に署名しない（`signError` は null）
- * - `unsigned` — 終わった後の版で、署名も理由も無い。署名の設定の無い配備か、署名が入る前（capture-ledger の migration 028 より前）に
- *   書いた版 —— どちらかは workbench からは分からないので、配備の設定を言い切らない
+ * - `signed` — 指すバージョンに署名が在る（`signedRev === rev`）
+ * - `older` — 署名が在るのは前のバージョンまで（`signedRev < rev`）。指すバージョンに署名しなかった訳を添える（下の 3 つのどれか）
+ * - `missing` — 終わったのに、どのバージョンにも署名が無い。理由（`signError`）を言い換えずに
+ * - `partial` — 途中のバージョン（走行中か、最後のバージョンがまだ届いていない）。capture-ledger は走行中に書いたバージョンに署名しない（`signError` は null）
+ * - `unsigned` — 終わった後のバージョンで、署名も理由も無い。署名の設定の無い配備か、署名が入る前（capture-ledger の migration 028 より前）に
+ *   書いたバージョン —— どちらかは workbench からは分からないので、配備の設定を言い切らない
  *
- * 書けた版が無い（合本の欄が無い・失敗だけの欄）か、署名の欄を持たない capture-ledger（v0.74.0 より前）の答えなら undefined ——
+ * 書けたバージョンが無い（合本の欄が無い・失敗だけの欄）か、署名の欄を持たない capture-ledger（v0.74.0 より前）の答えなら undefined ——
  * 言える事が無い。`kind` は色（`state ok|warn|muted`）を決める。
  */
 export const replayBundleSignature = (crawl) => {
@@ -226,7 +226,7 @@ export const replayBundleSignature = (crawl) => {
   }
   const partial = isPartialBundle(crawl);
   if (signedRev !== undefined) {
-    // 指す版に署名が無い訳。理由の文が在れば言い換えない
+    // 指すバージョンに署名が無い訳。理由の文が在れば言い換えない
     const why =
       signError !== undefined
         ? t("crawls.signature.why.error", { error: signError })

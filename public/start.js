@@ -205,11 +205,11 @@ export const pickGroupsOf = (scripts, hosts, suggested) => {
   ].filter((group) => group.ids.length > 0);
 };
 
-/** 中身をアーカイブに残さない capture script か（クロールの行の 1 本・登録済みの 1 版のどちらも、同じ `archive` を持つ）。 */
+/** 中身をアーカイブに残さない capture script か（クロールの行の 1 本・登録済みの 1 つのバージョンのどちらも、同じ `archive` を持つ）。 */
 export const isHidden = (script) => script.archive === "digest";
 
 /**
- * 下敷きにした後の、チェック「中身をアーカイブに残さない」。隠す版の写しなら入れる。残す版の写しでは、書き手が先に入れた
+ * 下敷きにした後の、チェック「中身をアーカイブに残さない」。隠すバージョンの写しなら入れる。残すバージョンの写しでは、書き手が先に入れた
  * チェック（`now`）を消さない。
  */
 export const hiddenAfterTemplate = (doc, now) => now || isHidden(doc);
@@ -245,7 +245,7 @@ export const scriptsOf = (run) => {
 
 /**
  * チェックしたスクリプトが宣言した、クロールごとの値（capture-scripts の `catalog.json` の `params`。capture-ledger の
- * `GET /api/capture-scripts` が版ごとに運ぶ）。`kind`（`variable` か `secret`）で選び、**同じ名前は 1 つにまとめる** ——
+ * `GET /api/capture-scripts` がバージョンごとに運ぶ）。`kind`（`variable` か `secret`）で選び、**同じ名前は 1 つにまとめる** ——
  * 名前の空間は 1 クロールに 1 つ（capture-ledger の決まり）で、2 本のスクリプトが同じ名前を宣言すれば同じ値を読む。必須はどれかが
  * 必須なら必須、説明と値の形（`schema`）と WARC に残すか（`archive`）は最初の宣言の物、`by` は宣言したスクリプトの id。
  * 並びは capture-ledger の並びに宣言の順。`archive` はシークレットだけが持ち、省いた宣言は `null`（隠す。capture-scripts/6 の決まり）に

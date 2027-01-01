@@ -103,11 +103,11 @@ test("知らない severity を「問題なし」に倒さない", async () => {
 });
 
 /**
- * 報告がどの条件で作られたか。**版は報告のまま出す** —— 2026-09-26 まで、workbench は
- * 検証器の版を出していなかった。v0.28.1 の daemon が 2 日動いていても、どの報告からも
+ * 報告がどの条件で作られたか。**バージョンは報告のまま出す** —— 2026-09-26 まで、workbench は
+ * 検証器のバージョンを出していなかった。v0.28.1 の daemon が 2 日動いていても、どの報告からも
  * 分からなかった。
  */
-test("報告を作った検証器の版と profile を、報告のまま出す", async () => {
+test("報告を作った検証器のバージョンと profile を、報告のまま出す", async () => {
   const { judgedUnder } = await import("../public/format.js");
   assert.deepEqual(
     judgedUnder({ validatorVersion: "0.31.0+3.gabcdef1", profile: { name: "browserhive" } }),
@@ -136,7 +136,7 @@ test("一覧から消えた id だけを、覚えた答えから忘れる", () =
   assert.deepEqual([...map.keys()], ["a", "c"]);
 });
 
-test("シークレットを WARC に残すか: keep は残す（warn）、null は隠す（*** と版の注記は title）、archive を返さない capture-ledger の行は何も言わない", () => {
+test("シークレットを WARC に残すか: keep は残す（warn）、null は隠す（*** とバージョンの注記は title）、archive を返さない capture-ledger の行は何も言わない", () => {
   assert.deepEqual(secretArchiveOf("keep"), {
     text: "WARC に残す（keep）",
     kind: "warn",

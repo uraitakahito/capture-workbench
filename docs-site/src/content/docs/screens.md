@@ -208,7 +208,7 @@ the crawl's bundle.
   script with errors gets **Ask for a fix** (直し方を訊く) next to **Back to the form**: only pressing it calls Claude,
   through the ledger, which returns a fix only if it passes the same check. The answer shows the
   reasons, the replaced lines (removed and added, with line numbers), the rounds and the cost, and
-  **Put the fixed version in the form** (直した版を欄に戻す), which works like **Back to the form** with the fixed
+  **Put the fixed version in the form** (直したバージョンを欄に戻す), which works like **Back to the form** with the fixed
   source (the name and phase stay as they were). Only the types were checked: read the diff, and
   capture once to see that the capture script still does what it did. Any other answer (nothing to fix, no fix
   passed, this month's limit reached, a ledger without the route) is one line: the status and the
@@ -605,7 +605,7 @@ a window for reading a registered capture script, and, while **Follow links** is
   order the scripts ran. Failed crawls and the capture scripts the seeds already bring in by default are not counted.
   Suggesting ticks nothing (the ones in the default are ticked by the default, as before). With nothing to suggest it
   says 勧める物はありません (Nothing to suggest). A ledger too old to return `scriptIds` makes it say
-  前に使った物は引けません（capture-ledger が古い版です） (Can't look up what was used before), and only the site capture
+  前に使った物は引けません（capture-ledger が古いバージョンです） (Can't look up what was used before), and only the site capture
   scripts are suggested.
 - **Choose from the rest folds the others into groups.** Capture scripts without sites are grouped by their
   category (`category` in the `catalog.json` of [capture-scripts](https://github.com/uraitakahito/capture-scripts);
@@ -842,7 +842,7 @@ for actions.
 - **Run now (いま撮る) does not wait for quiet.** It queues behind a running crawl, and works on a
   paused schedule.
 - **How to capture is pinned when the schedule is made.** A new capture script version does not change what a
-  run does (it shows as `autoscroll@1 (newer version 2)`; `autoscroll@1（新しい版 2）` on the Japanese screen). **Repin** (固定し直す) moves it up.
+  run does (it shows as `autoscroll@1 (newer version 2)`; `autoscroll@1（新しいバージョン 2）` on the Japanese screen). **Repin** (固定し直す) moves it up.
 - **A row left running is not closed for you,** so that a run that really is running does not get
   closed. If it blocks the next run, **Close the row … left running** (走ったままの行 … を締める) appears, and closes that crawl as failed.
 - **Schedules are made on the new crawl view.** Fill in the form, write a name and a cron expression
@@ -1078,7 +1078,7 @@ On the right is the TypeScript the ledger keeps, before it becomes JavaScript, w
   it was imported, the options it is given (`{}` means the defaults written in the code), and
   whether it is the version that runs by default. A site capture script has its sites beside its name, and
   its default version reads `Runs by default when a seed is on laws.e-gov.go.jp`
-  (起点に laws.e-gov.go.jp があれば既定で走る版). A disabled version reads `Disabled (does not run by default)`
+  (起点に laws.e-gov.go.jp があれば既定で走るバージョン). A disabled version reads `Disabled (does not run by default)`
   (無効（既定では走らない）).
 - **Sites mark a capture script that only makes sense on certain sites.** The sites (`sites`) are a list
   of hostnames, written in the `catalog.json` of

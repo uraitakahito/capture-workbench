@@ -167,7 +167,7 @@ export const countsText = (counts) =>
 /**
  * 走らせなかった理由。`excluded` はこの profile では見ない rule。`skipped` は wacz-validator の `reason` で分ける
  * （v0.59.0 から。CAPTURE-33）: `not-declared` は BrowserHive を名乗らない WACZ・`multi-wacz-package` は包んだ束（中の
- * WACZ で見る）・`profile-version` は版の条件の外。`reason` の無い前の版の答えは、版の条件の外と読む（前の版は、それしか
+ * WACZ で見る）・`profile-version` はバージョンの条件の外。`reason` の無い前のバージョンの答えは、バージョンの条件の外と読む（前のバージョンは、それしか
  * skipped にしなかった）。
  */
 export const notRunText = (rule, profile) => {

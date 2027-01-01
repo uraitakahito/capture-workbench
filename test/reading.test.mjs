@@ -31,7 +31,7 @@ const inEnglish = (fn) => {
   }
 };
 
-test("URL は書いて読むと元に戻る（版を省く・版・版と sha の頭と行・型の 4 つの形）", () => {
+test("URL は書いて読むと元に戻る（バージョンを省く・バージョン・バージョンと sha の頭と行・型の 4 つの形）", () => {
   const forms = [
     { id: "autoscroll" },
     { id: "autoscroll", version: 2 },
@@ -64,7 +64,7 @@ test("受け皿の型と、id が types のスクリプトを取り違えない"
   assert.equal(parseReading("/capture-scripts/types/other.d.ts"), undefined);
 });
 
-test("合わない形は undefined（壊れた %・版の無い sha・ほかの画面の URL）", () => {
+test("合わない形は undefined（壊れた %・バージョンの無い sha・ほかの画面の URL）", () => {
   assert.equal(parseReading("/capture-scripts/%E0"), undefined);
   assert.equal(parseReading("/capture-scripts/autoscroll~c9956819ffea"), undefined);
   assert.equal(parseReading("/capture-scripts/autoscroll@1~XYZ"), undefined);
@@ -76,7 +76,7 @@ test("合わない形は undefined（壊れた %・版の無い sha・ほかの�
   assert.equal(parseReading("/scripts/types/host.d.ts"), undefined);
 });
 
-test("sha の頭は版があるときだけ載せる（版の無い URL は既定の版を指し、確かめる相手が無い）", () => {
+test("sha の頭はバージョンがあるときだけ載せる（バージョンの無い URL は既定のバージョンを指し、確かめる相手が無い）", () => {
   assert.equal(readingHref({ id: "autofetch", sha: "6aa6f4459d92" }), "/capture-scripts/autofetch");
 });
 
@@ -104,7 +104,7 @@ test("見出しの文: 数は 3 桁ずつ、型は phase を持たない", () =>
   ]);
   const { phase: _phase, ...types } = doc;
   assert.equal(metaOf(types)[0], "55 行");
-  // 中身をアーカイブに残さない版だけが、終わりにそう言う
+  // 中身をアーカイブに残さないバージョンだけが、終わりにそう言う
   assert.equal(metaOf({ ...doc, archive: "digest" }).at(-1), "中身はアーカイブに残さない");
   assert.deepEqual(metaOf({ ...doc, archive: "source" }), metaOf(doc));
 });
@@ -115,7 +115,7 @@ test("渡す値が空なら「既定のまま」と言い、あればそのま�
   assert.equal(optionsText({ maxSteps: 60 }), '設定 {"maxSteps":60}');
 });
 
-test("既定の版は、capture-ledger の一覧で既定に入る物の版。既定に入らない id と載っていない id は無い", () => {
+test("既定のバージョンは、capture-ledger の一覧で既定に入る物のバージョン。既定に入らない id と載っていない id は無い", () => {
   const latest = [
     { id: "autoscroll", version: 2, enabled: true, sites: [] },
     { id: "autofetch", version: 1, enabled: false, sites: [] },
@@ -125,8 +125,8 @@ test("既定の版は、capture-ledger の一覧で既定に入る物の版。�
   assert.equal(defaultVersionOf(latest, "nothing"), undefined);
 });
 
-test("既定の顔ぶれとの関係を 3 通りに言う（既定の版・ほかの版が既定・無効）", () => {
-  assert.deepEqual(standingOf({ version: 2, enabled: true, sites: [] }, 2), { text: "既定で走る版", kind: "ok" });
+test("既定の顔ぶれとの関係を 3 通りに言う（既定のバージョン・ほかのバージョンが既定・無効）", () => {
+  assert.deepEqual(standingOf({ version: 2, enabled: true, sites: [] }, 2), { text: "既定で走るバージョン", kind: "ok" });
   assert.deepEqual(standingOf({ version: 1, enabled: true, sites: [] }, 2), {
     text: "既定で走るのは v2",
     kind: "muted",
@@ -137,14 +137,14 @@ test("既定の顔ぶれとの関係を 3 通りに言う（既定の版・ほ�
   });
 });
 
-test("サイト用の capture scripts の既定の版は、起点が対象サイトのホストにあるときだけ既定で走ると言う", () => {
+test("サイト用の capture scripts の既定のバージョンは、起点が対象サイトのホストにあるときだけ既定で走ると言う", () => {
   assert.deepEqual(standingOf({ version: 1, enabled: true, sites: ["site.test", "www.site.test"] }, 1), {
-    text: "起点に site.test・www.site.test があれば既定で走る版",
+    text: "起点に site.test・www.site.test があれば既定で走るバージョン",
     kind: "ok",
   });
 });
 
-test("読む窓のタブの名前は id と版（型は host.d.ts）。URL から読んだ物をそのまま渡せる", () => {
+test("読む窓のタブの名前は id とバージョン（型は host.d.ts）。URL から読んだ物をそのまま渡せる", () => {
   assert.equal(labelOf(parseReading("/capture-scripts/autoscroll@2")), "autoscroll v2");
   assert.equal(labelOf(parseReading("/capture-scripts/autofetch")), "autofetch");
   assert.equal(labelOf(parseReading(TYPES_HREF)), "host.d.ts");
@@ -198,11 +198,11 @@ test("英語の、既定の顔ぶれとの関係（5 通り）", () => {
     text: "Disabled (does not run by default)",
     kind: "warn",
   });
-  // 日本語の 4 つ目（既定に入らない id の、有効な版）
+  // 日本語の 4 つ目（既定に入らない id の、有効なバージョン）
   assert.equal(standingOf({ version: 1, enabled: true, sites: [] }, undefined).text, "既定には入っていない");
 });
 
-test("画面（app.js）が引く字: 版のリンクの印・書きかけの確認の行の数・下敷きの文の繋ぎ", () => {
+test("画面（app.js）が引く字: バージョンのリンクの印・書きかけの確認の行の数・下敷きの文の繋ぎ", () => {
   assert.equal(t("scripts.chip.default", { version: 2 }), "v2（既定）");
   assert.equal(t("scripts.chip.disabled", { version: 1 }), "v1（無効）");
   assert.equal(inEnglish(() => t("scripts.chip.default", { version: 2 })), "v2 (default)");

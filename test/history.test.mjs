@@ -296,7 +296,7 @@ describe("URL の履歴（CAPTURE-462）", () => {
 
   const SUMMARY = { evidence: false, model: "claude-opus-5-5", promptVersion: "change-pair-v1", usd: 0.0123 };
 
-  it("要約の字: 「証拠ではない」と model・版・費用が必ず付く。Claude の 1 行にも「証拠ではない」。要約が無ければ何も出さない", () => {
+  it("要約の字: 「証拠ではない」と model・バージョン・費用が必ず付く。Claude の 1 行にも「証拠ではない」。要約が無ければ何も出さない", () => {
     const lines = summaryLinesOf({ summary: SUMMARY, headline: "料金が上がった" });
     assert.deepEqual(lines, [
       { text: "Claude の要約（証拠ではない）・claude-opus-5-5・change-pair-v1・$0.0123", muted: true },

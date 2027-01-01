@@ -11,7 +11,7 @@
  *   - **どの 2 本を選ぶか**。「前」は必ず「今」より古い、比べられる行
  *
  * **要約は証拠ではない。** 添え書きは変化の画面と同じ字（`changes.js` の `summaryLine`・`pageClaudeLine`）で、必ず
- * 「証拠ではない」と model・決まりの文の版・費用を言う。字は辞書（`i18n/*.json` の `history.*`）に在る。
+ * 「証拠ではない」と model・決まりの文のバージョン・費用を言う。字は辞書（`i18n/*.json` の `history.*`）に在る。
  */
 import { errorText, t } from "./i18n.js";
 import { japaneseNote, pageClaudeLine, significanceMarkOf, summaryLine } from "./changes.js";
@@ -251,7 +251,7 @@ export const summaryRefusal = (status, body) => {
 
 /**
  * 要約の添え書き（差分の答えの `summary` が在るときだけ。無ければ空）。上から、「Claude の要約（証拠ではない）」と model・
- * 決まりの文の版・費用、Claude の 1 行（在れば）、日本語でない画面にだけ「要約は日本語」の断り。`muted` は薄く出す行。
+ * 決まりの文のバージョン・費用、Claude の 1 行（在れば）、日本語でない画面にだけ「要約は日本語」の断り。`muted` は薄く出す行。
  */
 export const summaryLinesOf = (change) => {
   if (change?.summary === null || change?.summary === undefined) return [];
